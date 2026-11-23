@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>折射與透鏡五關迷思提示</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700;900&display=swap">
+<style>:root{
+  --bg:#EFF2F5; --panel:#FFFFFF; --ink:#1B2430; --muted:#566273; --line:#CBD3DD;
+  --wave:#2C5D8A; --wave-soft:#DCE7F2; --rope:#8A4B22; --rope-soft:#F4E6DA;
+  --ok:#2F6B3A; --ok-soft:#E1EFE3;
+  --display:"Noto Serif TC","Songti TC",serif;
+  --body:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.7}
+.wrap{max-width:720px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:18px 48px;display:grid;gap:16px}
+header{display:grid;gap:4px}
+.eyebrow{font-size:12px;letter-spacing:.12em;color:var(--wave);font-weight:700}
+h1{font-family:var(--display);font-size:clamp(22px,5vw,30px);margin:0;line-height:1.3}
+.sub{color:var(--muted);margin:0;font-size:15px}
+section{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;display:grid;gap:12px;min-width:0}
+h2{font-size:19px;margin:0}
+p{margin:0}
+.btn{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 18px;border-radius:10px;font-weight:700;font-size:16px;border:2px solid var(--wave);color:var(--wave);background:transparent;text-align:center}
+.btn.primary{background:var(--wave);color:var(--panel)}
+.btn.rope{border-color:var(--rope);color:var(--rope)}
+.btn.rope.primary{background:var(--rope);color:var(--panel)}
+.btn:focus-visible{outline:3px solid var(--rope);outline-offset:2px}
+.btn[disabled]{opacity:.4;cursor:default}
+.note{font-size:14px;color:var(--muted)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+ol.ans{margin:0;padding-left:1.4em;display:grid;gap:8px}
+b.a{color:var(--ok);background:var(--ok-soft);border-radius:4px;padding:0 4px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{border:1px solid var(--line);padding:6px 8px;text-align:center}
+th{background:var(--bg);font-weight:700}
+.tbl{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+[hidden]{display:none!important}
+
+.opts{display:grid;gap:6px;margin:0;padding:0;list-style:none}
+.opts li{padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.opts li.right{border-color:var(--ok);background:var(--ok-soft);font-weight:700}
+.step{border-left:5px solid var(--rope);background:var(--rope-soft);border-radius:10px;padding:12px 14px;display:grid;gap:4px}
+.step.exp{border-color:var(--ok);background:var(--ok-soft)}
+.step .k{font-size:13px;font-weight:700;letter-spacing:.06em;color:var(--rope)}
+.step.exp .k{color:var(--ok)}
+.nav{display:flex;justify-content:space-between;gap:10px}
+.qno{font-family:ui-monospace,Menlo,monospace;font-weight:700;color:var(--wave)}
+</style></head><body><div class="wrap">
+<header><div class="eyebrow">八年級自然・4-3～4-4 複習單・第 5 關</div><h1 id="title">破解迷思：提示</h1>
+<p class="sub">先看提示一，自己再想一次；還不會再看提示二；最後才看解析。</p></header>
+<section>
+<p><span class="qno" id="no"></span> <span class="note" id="sec"></span></p>
+<p id="stem" style="font-weight:700"></p>
+<ul class="opts" id="opts"></ul>
+</section>
+<section>
+<div class="row"><button class="btn rope primary" id="b1" type="button">看提示一</button></div>
+<div class="step" id="s1" hidden><span class="k">提示一</span><p id="h1"></p></div>
+<div class="row" id="r2" hidden><button class="btn rope" id="b2" type="button">還是不會，看提示二</button></div>
+<div class="step" id="s2" hidden><span class="k">提示二</span><p id="h2"></p></div>
+<div class="row" id="r3" hidden><button class="btn" id="b3" type="button">看答案與解析</button></div>
+<div class="step exp" id="s3" hidden><span class="k">答案與解析</span><p id="ans" style="font-weight:700"></p><p id="exp"></p></div>
+</section>
+<div class="nav"><button class="btn" id="prev" type="button">← 上一題</button><button class="btn" id="next" type="button">下一題 →</button></div>
+</div>
+<script>
+const Q=[{"sec":"4-3","stem":"一道光由空氣「垂直」射入水中，下列何者正確？","opts":["前進方向不變，光速也不變","前進方向不變，但光速變慢","前進方向偏向法線","光會全部反射回空氣中"],"ans":1,"h1":"垂直射入時，入射角是幾度？這時光線和法線是什麼關係？","h2":"對照第 4 關的表：入射角 0° 時折射角是多少？方向沒變，但光從空氣進入水，速度有沒有改變？","exp":"垂直射入時入射角＝0°，前進方向不偏折；但光進入水中，速度仍然會變慢。(A) 是以為「沒偏折就沒有變化」的迷思。"},{"sec":"4-3","stem":"站在岸上用魚叉叉水中的魚，應該對準：","opts":["看到的魚的位置","看到的魚的上方","看到的魚的下方","對準哪裡都一樣"],"ans":2,"h1":"回想第 2 關的游泳池：從岸上看水裡的東西，看起來比實際深還是淺？","h2":"視深比實深淺，表示魚真正的位置在你看到的位置的上方還是下方？","exp":"魚反射的光由水進入空氣時偏離法線，看起來的位置比實際淺，所以真正的魚在看到的魚的下方。"},{"sec":"4-3","stem":"一道光由水中斜射入空氣，下列何者正確？","opts":["折射角比入射角小","折射角比入射角大","不會發生折射","折射角等於入射角"],"ans":1,"h1":"水和空氣，光在哪一個介質中比較快？","h2":"光由慢的介質進入快的介質，折射線會偏向還是偏離法線？偏離法線時，折射角會變大還是變小？","exp":"光由水（慢）進入空氣（快），折射線偏離法線，折射角比入射角大。(A) 是把「空氣進入水」的情形直接套用。"},{"sec":"4-3","stem":"光從一種介質斜射入另一種介質時會發生折射，主要原因是：","opts":["兩種介質的顏色不同","光在兩種介質中的速度不同","交界面不夠平滑","光被介質吸收了一部分"],"ans":1,"h1":"第 4 關的表：光進入水和玻璃，偏折的程度不一樣。水和玻璃的什麼性質不同？","h2":"光在不同介質中跑的快慢不同，在交界處前進方向就會改變。偏折越多，代表速度差越多還是越少？","exp":"折射是因為光在不同介質中的傳播速度不同。速度差越大，偏折越明顯。"},{"sec":"4-3","stem":"潛水的小明在水中，透過水面看見岸上小華的眼睛。下列何者正確？","opts":["小華也能看見小明的眼睛","小華看不到，因為光只能從空氣射入水中","小華看不到，因為光在水面會轉彎","要看水有多深才知道"],"ans":0,"h1":"小明看得見小華，代表光從哪裡跑到哪裡？那條路線上光有沒有轉彎？","h2":"光的可逆性：光沿著原路線反方向走，會走同一條路。從小明眼睛出發的光，沿原路反著走會到哪裡？","exp":"光的路徑具有可逆性，光可以沿同一條路線反方向前進，所以小華也看得見小明的眼睛。"},{"sec":"4-4","stem":"凸透鏡能使平行光會聚，原因是：","opts":["透鏡會吸收一部分的光","光通過透鏡的兩個表面時發生折射，往較厚的一側偏折","光在透鏡表面發生反射","透鏡會自己產生光"],"ans":1,"h1":"透鏡是玻璃做的，光從空氣進入玻璃、再從玻璃出來，會發生什麼現象？","h2":"課本把凸透鏡想成「厚端組合在一起的三稜鏡」。光通過三稜鏡，會往厚的一側還是薄的一側偏折？","exp":"光進出透鏡的兩個表面都會折射，並往較厚的一側偏折；凸透鏡中央厚，所以光往中間會聚。"},{"sec":"4-4","stem":"凸透鏡在屏幕上形成清楚的像後，用黑紙遮住透鏡的上半部，屏幕上的像會：","opts":["只剩下半部","只剩上半部","仍然完整，但變暗","完全消失"],"ans":2,"h1":"物體上「同一點」發出的光，是只通過透鏡的一小塊，還是通過整個透鏡？","h2":"遮住上半部後，物體每一點的光還能從下半部通過、會聚到同一個像點嗎？通過的光變多還是變少？","exp":"物體每一點的光都通過整個透鏡會聚成像。遮住一半，每一點仍有光從另一半通過，所以像完整，只是光變少、變暗。"},{"sec":"4-4","stem":"凸透鏡成實像時，把物體從很遠的地方慢慢移近焦點，像會：","opts":["越來越小，離透鏡越來越近","越來越大，離透鏡越來越遠","大小不變，只有位置改變","越來越大，離透鏡越來越近"],"ans":1,"h1":"看第 4 關的凸透鏡數據表：物距由 40 cm 變成 15 cm，像距怎麼變？","h2":"像距變大時，像變大還是變小？兩個變化是同一個方向嗎？","exp":"物體由遠處移近焦點，像距越來越大（離透鏡越遠），像也越來越大。"},{"sec":"4-4","stem":"把物體放在凸透鏡的焦點上，會：","opts":["形成等大的實像","形成放大的虛像","無法成像","形成縮小的實像"],"ans":2,"h1":"從焦點發出的光，經過凸透鏡後會變成什麼樣子的光？","h2":"這些光射出後互相平行，它們會不會在某一點交會？延長線呢？","exp":"從焦點發出的光經凸透鏡後成為平行光，不會交會，所以無法成像。物體在焦點外成實像、焦點內成虛像。"},{"sec":"4-4","stem":"拿放大鏡看遠方的山，看到的是：","opts":["正立、放大的山","倒立、縮小的山","正立、縮小的山","什麼都看不到"],"ans":1,"h1":"放大鏡是凸透鏡。遠方的山在凸透鏡的焦距內還是焦距外？","h2":"物體在焦距外很遠的地方，凸透鏡成的是正立還是倒立？放大還是縮小？","exp":"遠方的山在焦距外很遠處，凸透鏡成倒立、縮小的實像。放大鏡只有在物體位於焦距內時才看到正立放大的像。"},{"sec":"4-4","stem":"把物體放在凹透鏡前不同的位置觀察，下列何者正確？","opts":["都能在屏幕上接到倒立的實像","都只能看到正立、縮小的虛像","靠近時放大，遠離時縮小","都看不到任何像"],"ans":1,"h1":"凹透鏡會讓光會聚還是發散？發散的光能不能在屏幕上會聚成像？","h2":"光發散後，眼睛看到的是延長線交會的像。課本說物體不論在凹透鏡前何處，看到的像是怎樣的？","exp":"凹透鏡使光發散，屏幕接不到實像；不論物體在何處，都只能看到正立、縮小的虛像，物體越遠像越小。(C) 是把凸透鏡放大鏡的經驗套到凹透鏡上。"},{"sec":"4-4","stem":"近視的人看不清楚遠方的物體，原因和矯正方法是：","opts":["成像在視網膜後方，配戴凸透鏡","成像在視網膜前方，配戴凹透鏡","成像在視網膜前方，配戴凸透鏡","成像在視網膜後方，配戴凹透鏡"],"ans":1,"h1":"近視的人，遠方物體的光提早會聚了，還是太晚會聚？","h2":"光太早會聚（成像在視網膜前），要先讓光「發散」一點才會往後移到視網膜上。哪一種透鏡能使光發散？","exp":"近視時遠方物體成像在視網膜前方，配戴使光發散的凹透鏡矯正；遠視、老花則成像在視網膜後方，配戴凸透鏡。"}];const L=['(A)','(B)','(C)','(D)'];const $=id=>document.getElementById(id);
+let i=0;
+function load(){const m=location.hash.match(/^#q(\d+)$/);i=m?Math.min(Q.length,Math.max(1,+m[1]))-1:0;render();}
+function render(){const q=Q[i];
+  $('no').textContent='第 '+(i+1)+' 題';$('sec').textContent='（'+q.sec+'）';$('stem').textContent=q.stem;
+  $('opts').innerHTML='';q.opts.forEach((o,k)=>{const li=document.createElement('li');li.id='o'+k;li.textContent=L[k]+' '+o;$('opts').appendChild(li);});
+  $('h1').textContent=q.h1;$('h2').textContent=q.h2;$('ans').textContent='答案：'+L[q.ans]+' '+q.opts[q.ans];$('exp').textContent=q.exp;
+  ['s1','s2','s3','r2','r3'].forEach(id=>$(id).hidden=true);$('b1').parentElement.hidden=false;
+  $('prev').disabled=i===0;$('next').disabled=i===Q.length-1;window.scrollTo(0,0);}
+$('b1').onclick=()=>{$('s1').hidden=false;$('b1').parentElement.hidden=true;$('r2').hidden=false;};
+$('b2').onclick=()=>{$('s2').hidden=false;$('r2').hidden=true;$('r3').hidden=false;};
+$('b3').onclick=()=>{$('s3').hidden=false;$('r3').hidden=true;$('o'+Q[i].ans).classList.add('right');};
+$('prev').onclick=()=>{location.hash='q'+i;};$('next').onclick=()=>{location.hash='q'+(i+2);};
+window.addEventListener('hashchange',load);load();
+</script></body></html>
