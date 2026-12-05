@@ -114,6 +114,18 @@ details summary{cursor:pointer;color:var(--muted);font-size:14px}
 .vs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .vs ol{margin:4px 0 0;padding-left:22px}
 
+
+#svg{touch-action:none;user-select:none;-webkit-user-select:none}
+.wall{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.wcard{border:2px solid var(--line);border-radius:12px;padding:12px;background:var(--bg);display:grid;gap:10px;font-size:17px}
+.wcard.agree{border-color:var(--ok);background:var(--ok-soft)}
+.wcard.ask{border-color:var(--rope);background:var(--rope-soft)}
+.wbtn{display:flex;gap:8px}
+.wbtn button{all:unset;cursor:pointer;flex:1;text-align:center;padding:8px;border-radius:10px;border:2px solid var(--line);background:var(--panel);font-weight:700;font-size:15px}
+.wbtn button[aria-pressed="true"]{border-color:var(--wave);background:var(--wave);color:#fff}
+.gaprow{display:grid;grid-template-columns:7.5em 1fr 5em;align-items:center;gap:8px;font-size:15px}
+.gaprow.me{font-weight:700;color:var(--rope)}
+.gaprow svg{width:100%;height:34px}
 </style>
 </head>
 <body>
@@ -125,7 +137,7 @@ details summary{cursor:pointer;color:var(--muted);font-size:14px}
   </div>
   <div class="split">
     <div class="left">
-      <div class="pane" id="paneThermo"><svg id="svg" viewBox="0 0 420 560" role="img" aria-label="自製溫度計"></svg></div>
+      <div class="pane" id="paneThermo"><svg id="svg" viewBox="0 0 680 560" role="img" aria-label="自製溫度計"></svg></div>
       <div class="pane" id="paneData"></div>
       <div class="simbar" id="bar"></div>
     </div>
@@ -136,105 +148,168 @@ details summary{cursor:pointer;color:var(--muted);font-size:14px}
 <script>
 /* ===== 設定 ===== */
 const CONFIG={
-  SHEET_URL:"https://script.google.com/macros/s/AKfycbyUZ5a_5gkESIVHC-83o-YNyWSNxhNF8iSRiDNs0qv6qRc91sH7MBW___YBmnNoq8kMyg/exec",          /* 部署 Google Apps Script 後，把網址貼在這裡；留空則只存在這台 iPad */
-  RUN:"802-1207"         /* 這次上課的代號；教師頁要用同一個代號 */
+  SHEET_URL:"https://script.google.com/macros/s/AKfycbyUZ5a_5gkESIVHC-83o-YNyWSNxhNF8iSRiDNs0qv6qRc91sH7MBW___YBmnNoq8kMyg/exec",
+  RUN:"802-1207"           /* 這次上課的代號；教師頁要用同一個代號 */
 };
-const GATE_CODE="100";   /* 教師導學後公布的通關數字 */
+const GATE_CODE="100";
+const BOT="溫度計偵探精靈";
 const ROLES={adv:{nm:"顧問團"},std:{nm:"一般同學"}};
-const BOT="溫度計偵探精靈";   /* 老師在因材網建立的專屬 e度 精靈名稱 */
 
-/* ===== 器材：只讓每個人的結果不同，課堂上不討論造成差異的原因 ===== */
-const BOTTLE={big:{nm:"大瓶子",f:1.5,r:46},small:{nm:"小瓶子",f:1.0,r:34}};
-const TUBE={thin:{nm:"細管子",f:2.0,w:8},thick:{nm:"粗管子",f:1.0,w:16}};
-const LIQ={alc:{nm:"酒精",f:1.0,col:"#C8362F"},ker:{nm:"煤油",f:0.82,col:"#2C6FA8"}}; /* 不放水：避開 0～4 °C 的反常膨脹 */
-const CUPS=[{id:"cold",nm:"冰箱拿出來的冷水",T:5},{id:"tap",nm:"自來水",T:25},{id:"bath",nm:"洗澡的熱水",T:40},{id:"tea",nm:"泡茶的熱水",T:70},{id:"boil",nm:"剛煮開的水",T:100}];
-const SHUF=["tea","cold","boil","tap","bath"];          /* 排序時的出場順序 */
-const FIX=[{id:"ice",nm:"冰水（冰還沒融完）",T:0},{id:"steam",nm:"正在沸騰的水",T:100}];
-const CAL=["bath","tea"];                               /* 刻好溫標後再量的兩杯 */
+/* ===== 器材：讓每個人的結果不同 ===== */
+const BOTTLE={s:{nm:"小瓶子",f:1.0,r:28},m:{nm:"中瓶子",f:1.4,r:36},l:{nm:"大瓶子",f:1.8,r:44}};
+const TUBE={thin:{nm:"細管子",f:2.2,w:6},mid:{nm:"中管子",f:1.5,w:10},thick:{nm:"粗管子",f:1.0,w:15}};
+const LIQ={alc:{nm:"酒精",f:1.0},ker:{nm:"煤油",f:0.82}};   /* 不放水：避開 0～4 °C 的反常膨脹 */
+const COLORS={red:{nm:"紅",c:"#C8362F"},blue:{nm:"藍",c:"#2C6FA8"},green:{nm:"綠",c:"#2F8A4C"},purple:{nm:"紫",c:"#7A3FA0"},orange:{nm:"橘",c:"#D2691E"}};
+const BASE=0.047;  /* 公分／°C */
+const CUPS=[{id:"cold",nm:"冰箱拿出來的冷水",sh:["冰箱的","冷水"],T:5},{id:"tap",nm:"自來水",sh:["自來水"],T:25},{id:"bath",nm:"洗澡的熱水",sh:["洗澡的","熱水"],T:40},{id:"tea",nm:"泡茶的熱水",sh:["泡茶的","熱水"],T:70},{id:"boil",nm:"剛煮開的水",sh:["剛煮開","的水"],T:100}];
+const FIX=[{id:"ice",nm:"冰水（冰還沒融完）",sh:["冰水","冰未融完"],T:0},{id:"steam",nm:"正在沸騰的水",sh:["沸騰","的水"],T:100}];
 const ALL=[...CUPS,...FIX];
 const cupOf=id=>ALL.find(c=>c.id===id);
-const BASE=0.06; /* 公分／°C */
+const SHUF=["tea","cold","boil","tap","bath"];
+const CAL=["bath","tea"];
 
-/* ===== 狀態（存在這台 iPad 的瀏覽器裡） ===== */
-const KEY="thermo51-v1";
-let st={seat:"",role:"",eq:{},rank:[],meas:{},buddy:"",comm:"",order:"",law:"",c1:"",c2:"",sent:{},task2:false,gate:false,m0:false,m100:false,read:{},same:{},q:{},final:"",i:0,dip:""};
+/* ===== 狀態 ===== */
+const KEY="thermo51-v2";
+let st={seat:"",role:"",eq:{},order:SHUF.slice(),rankDone:false,meas:{},seenHot:false,dipQ:"",buddy:"",comm:"",cmp:"",law:"",c1:"",c2:"",sent:{},task2:false,
+  reacts:{},gate:false,m0:false,m100:false,read:{},same:{},gap:"",q:{},final:"",i:0,dip:""};
 try{const s=JSON.parse(localStorage.getItem(KEY)||"null");if(s)st=Object.assign(st,s);}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st));}catch(e){}};
 const $=id=>document.getElementById(id);
 const num=v=>{const x=parseFloat(String(v??"").replace(/[^\d.\-]/g,""));return isFinite(x)?x:null;};
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const isAdv=()=>st.role==="adv";
-const eqReady=()=>!!(st.eq.bottle&&st.eq.tube&&st.eq.liq);
-const kOf=()=>eqReady()?BASE*BOTTLE[st.eq.bottle].f*TUBE[st.eq.tube].f*LIQ[st.eq.liq].f:BASE;
+const eqReady=()=>!!(st.eq.bottle&&st.eq.tube&&st.eq.liq&&st.eq.col);
+const kWith=(b,t,l)=>BASE*BOTTLE[b].f*TUBE[t].f*LIQ[l].f;
+const kOf=()=>eqReady()?kWith(st.eq.bottle,st.eq.tube,st.eq.liq):BASE;
 const cmOf=T=>kOf()*(T-25);
 const f1=x=>x==null?"—":(Math.round(x*10)/10).toFixed(1);
 const sgn=x=>x==null?"—":(x>0?"+":"")+f1(x);
 
-/* ===== 送到 Google 試算表（教師頁的結論牆、投票分布會讀這裡） ===== */
-async function send(kind,text,extra){
-  const row={run:CONFIG.RUN,seat:st.seat,role:st.role,kind,text,extra:extra||{},t:Date.now()};
-  st.sent[kind]=text;save();
+/* ===== 送出與讀取（Google 試算表） ===== */
+async function post(kind,text){
+  const row={run:CONFIG.RUN,seat:st.seat,role:st.role,kind,text,t:Date.now()};
   if(!CONFIG.SHEET_URL)return true;
   try{await fetch(CONFIG.SHEET_URL,{method:"POST",body:JSON.stringify(row)});return true;}catch(e){return false;}
 }
-
-/* ===== 溫度計繪圖 ===== */
-const Y=cm=>420-(cm+5)*18;           /* 尺：-5～+15 公分 */
-let lv=0,anim=null;
-function target(){const c=cupOf(st.dip);return c?cmOf(c.T):0;}
-function settle(){return Math.abs(lv-target())<0.05;}
-function animate(){
-  cancelAnimationFrame(anim);
-  const step=()=>{const t=target();lv+=(t-lv)*0.12;if(Math.abs(t-lv)<0.02)lv=t;draw();if(lv!==t)anim=requestAnimationFrame(step);else onSettle();};
-  anim=requestAnimationFrame(step);
+async function send(kind,text){st.sent[kind]=text;save();return post(kind,text);}
+async function fetchRows(){
+  if(!CONFIG.SHEET_URL)return null;
+  try{const r=await fetch(CONFIG.SHEET_URL+"?run="+encodeURIComponent(CONFIG.RUN));const j=await r.json();return j.rows||[];}catch(e){return null;}
 }
-let onSettleHook=null;function onSettle(){if(onSettleHook)onSettleHook();}
-function tempCol(T){const a=Math.max(0,Math.min(1,T/100));const r=Math.round(120+135*a),g=Math.round(190-120*a),b=Math.round(235-185*a);return `rgb(${r},${g},${b})`;}
+
+/* ===== 溫度計液面動畫：放進較熱的水，玻璃先膨脹，液面先降一點再上升 ===== */
+let lv=0,anim=null,A={from:0,to:0,t0:0,done:true};
+const target=()=>{const c=cupOf(st.dip);return c?cmOf(c.T):0;};
+function lvAt(ms){const d=A.to-A.from,x=ms/1000,g=0.2,delay=0.45,tl=0.8;
+  /* 玻璃很快膨脹（液面先降），液體稍後才跟上 */
+  return A.from-g*d*(1-Math.exp(-x/0.15))+d*(1+g)*(1-Math.exp(-Math.max(0,x-delay)/tl));}
+function startDip(){
+  A={from:lv,to:target(),t0:performance.now(),done:false};cancelAnimationFrame(anim);
+  const f=()=>{const t=performance.now()-A.t0;
+    if(t>4600){lv=A.to;A.done=true;draw();return;}
+    lv=lvAt(t);draw();anim=requestAnimationFrame(f);};
+  anim=requestAnimationFrame(f);
+}
+const settled=()=>A.done;
+
+/* ===== 繪圖 ===== */
+const Y=cm=>420-(cm+5)*18;   /* 公分尺：-5～+15 */
+const BENCH={cups:[],mode:""};   /* mode: rank / meas / "" */
+let drag=null,thermoPos=null;
+function waterCol(T){const a=Math.max(0,Math.min(1,T/100));return `rgb(${Math.round(130+125*a)},${Math.round(195-120*a)},${Math.round(240-190*a)})`;}
+function slotX(i,n){const w=420,start=255+(w-(n-1)*88)/2;return start+i*88;}
+function beakerSVG(c,x){
+  const top=330,bot=440;let s=`<g class="bk" data-c="${c.id}" transform="translate(${x},0)" style="cursor:${BENCH.mode==="rank"?"grab":"pointer"}">`;
+  s+=`<rect x="-40" y="${top-50}" width="80" height="${bot-top+100}" fill="transparent"/>`;
+  s+=`<path d="M-32 ${top} L-32 ${bot} Q-32 ${bot+8} -24 ${bot+8} L24 ${bot+8} Q32 ${bot+8} 32 ${bot} L32 ${top}" fill="#F4F7FA" stroke="#7D8A9B" stroke-width="2.5"/>`;
+  s+=`<rect x="-30" y="${top+24}" width="60" height="${bot-top-16}" rx="4" fill="${waterCol(c.T)}" opacity=".55"/>`;
+  if(c.id==="ice"||c.id==="cold")for(let k=0;k<(c.id==="ice"?3:1);k++)s+=`<rect x="${-22+k*15}" y="${top+30+(k%2)*10}" width="13" height="13" rx="2" fill="#fff" stroke="#9CC3E6"/>`;
+  if(c.T>=70)for(let k=0;k<3;k++)s+=`<path d="M${-14+k*14} ${top-6} q-6 -10 0 -20 q6 -10 0 -20" fill="none" stroke="#B9C2CD" stroke-width="2.5" stroke-linecap="round"/>`;
+  c.sh.forEach((t,j)=>{s+=`<text x="0" y="${bot+30+j*18}" text-anchor="middle" font-size="15" font-weight="700" fill="#1B2430">${esc(t)}</text>`;});
+  return s+`</g>`;
+}
+function smallThermo(x,y,inCup){
+  const L=COLORS[st.eq.col]||COLORS.red;
+  return `<g id="mini" transform="translate(${x},${y})" style="cursor:grab">
+    <rect x="-30" y="-110" width="60" height="160" fill="transparent"/>
+    <rect x="-8" y="-100" width="16" height="104" rx="8" fill="#F4F7FA" stroke="#7D8A9B" stroke-width="2"/>
+    <circle cx="0" cy="10" r="13" fill="${L.c}" stroke="#7D8A9B" stroke-width="2"/>
+    <rect x="-3" y="-60" width="6" height="66" fill="${L.c}"/>
+    ${inCup?"":`<text x="0" y="44" text-anchor="middle" font-size="13" fill="#566273">拖曳我</text>`}</g>`;
+}
 function draw(){
-  const B=BOTTLE[st.eq.bottle]||BOTTLE.small,T=TUBE[st.eq.tube]||TUBE.thick,L=LIQ[st.eq.liq]||{col:"#9AA5B3"};
-  const cx=150,by=478,top=56,tb=by-B.r+6,w=T.w;const c=cupOf(st.dip);
-  let s=`<rect x="0" y="0" width="420" height="560" fill="#fff"/>`;
-  /* 杯子 */
-  if(c){s+=`<rect x="${cx-86}" y="${by-62}" width="172" height="118" rx="10" fill="${tempCol(c.T)}" opacity=".35" stroke="#566273" stroke-width="2"/>
-    <text x="${cx}" y="${by+76}" text-anchor="middle" font-size="16" font-weight="700" fill="#1B2430">${esc(c.nm)}</text>`;}
-  else s+=`<text x="${cx}" y="${by+76}" text-anchor="middle" font-size="15" fill="#566273">（放在室溫的空氣中）</text>`;
-  /* 管子與瓶子 */
+  const B=BOTTLE[st.eq.bottle]||BOTTLE.m,T=TUBE[st.eq.tube]||TUBE.mid,L=COLORS[st.eq.col]||{c:"#9AA5B3"};
+  const cx=110,by=478,top=56,tb=by-B.r+6,w=T.w,c=cupOf(st.dip),op=eqReady()?.88:.3;
+  let s=`<rect width="680" height="560" fill="#fff"/>`;
+  s+=`<text x="${cx+40}" y="30" text-anchor="middle" font-size="14" fill="#566273">${eqReady()?"我的溫度計（放大圖）":"先選器材"}</text>`;
+  if(c)s+=`<rect x="${cx-62}" y="${by-62}" width="124" height="118" rx="10" fill="${waterCol(c.T)}" opacity=".35" stroke="#566273" stroke-width="2"/>`;
+  s+=`<text x="${cx}" y="${by+76}" text-anchor="middle" font-size="15" font-weight="700" fill="#1B2430">${c?esc(c.nm):"（在室溫的空氣中）"}</text>`;
   s+=`<rect x="${cx-w/2-3}" y="${top-3}" width="${w+6}" height="${tb-top+6}" rx="${w/2+3}" fill="#EEF2F6" stroke="#8A97A8" stroke-width="2"/>`;
-  s+=`<circle cx="${cx}" cy="${by}" r="${B.r+3}" fill="#EEF2F6" stroke="#8A97A8" stroke-width="2"/>`;
-  s+=`<circle cx="${cx}" cy="${by}" r="${B.r}" fill="${L.col}" opacity="${eqReady()?.85:.3}"/>`;
+  s+=`<circle cx="${cx}" cy="${by}" r="${B.r+3}" fill="#EEF2F6" stroke="#8A97A8" stroke-width="2"/><circle cx="${cx}" cy="${by}" r="${B.r}" fill="${L.c}" opacity="${op}"/>`;
   const yl=Math.max(top,Math.min(tb,Y(lv)));
-  s+=`<rect x="${cx-w/2}" y="${yl}" width="${w}" height="${tb-yl+2}" fill="${L.col}" opacity="${eqReady()?.85:.3}"/>`;
-  /* 右側公分尺 */
-  const rx=cx+34;
-  s+=`<rect x="${rx}" y="${Y(15)-6}" width="58" height="${Y(-5)-Y(15)+12}" rx="4" fill="#FBF6EC" stroke="#C9B48A"/>`;
-  for(let v=-5;v<=15;v+=0.5){const y=Y(v),major=Number.isInteger(v);
-    s+=`<line x1="${rx}" y1="${y}" x2="${rx+(major?16:9)}" y2="${y}" stroke="#7A6A48" stroke-width="${major?1.6:1}"/>`;
-    if(major)s+=`<text x="${rx+20}" y="${y+5}" font-size="13" fill="#5A4A2A">${v}</text>`;}
-  s+=`<text x="${rx+29}" y="${Y(15)-14}" text-anchor="middle" font-size="12" fill="#5A4A2A">公分</text>`;
-  /* 液面指示線 */
-  s+=`<line x1="${cx-w/2-14}" y1="${yl}" x2="${rx+58}" y2="${yl}" stroke="#1B2430" stroke-width="1.5" stroke-dasharray="4 3"/>`;
-  /* 左側攝氏刻度（刻好之後才出現） */
-  const lx=cx-w/2-10;
-  if(st.m0){const y0=Y(cmOf(0));s+=`<line x1="${lx-14}" y1="${y0}" x2="${lx}" y2="${y0}" stroke="#2C5D8A" stroke-width="2.5"/><text x="${lx-18}" y="${y0+5}" text-anchor="end" font-size="14" font-weight="700" fill="#2C5D8A">0</text>`;}
-  if(st.m100){const y1=Y(cmOf(100));s+=`<line x1="${lx-14}" y1="${y1}" x2="${lx}" y2="${y1}" stroke="#2C5D8A" stroke-width="2.5"/><text x="${lx-18}" y="${y1+5}" text-anchor="end" font-size="14" font-weight="700" fill="#2C5D8A">100</text>`;}
-  if(st.m0&&st.m100){for(let t=10;t<100;t+=10){const y=Y(cmOf(t));s+=`<line x1="${lx-(t%50?6:10)}" y1="${y}" x2="${lx}" y2="${y}" stroke="#2C5D8A" stroke-width="1.2"/>`;
-      if(t%20===0)s+=`<text x="${lx-14}" y="${y+4}" text-anchor="end" font-size="12" fill="#2C5D8A">${t}</text>`;}
-    s+=`<text x="${lx-10}" y="${Y(cmOf(100))-14}" text-anchor="end" font-size="13" font-weight="700" fill="#2C5D8A">°C</text>`;}
-  $("svg").innerHTML=s;
+  s+=`<rect x="${cx-w/2}" y="${yl}" width="${w}" height="${tb-yl+2}" fill="${L.c}" opacity="${op}"/>`;
+  const rx=cx+30;
+  s+=`<rect x="${rx}" y="${Y(15)-6}" width="54" height="${Y(-5)-Y(15)+12}" rx="4" fill="#FBF6EC" stroke="#C9B48A"/>`;
+  for(let v=-5;v<=15;v+=0.5){const y=Y(v),M=Number.isInteger(v);
+    s+=`<line x1="${rx}" y1="${y}" x2="${rx+(M?15:8)}" y2="${y}" stroke="#7A6A48" stroke-width="${M?1.6:1}"/>`;
+    if(M)s+=`<text x="${rx+19}" y="${y+5}" font-size="13" fill="#5A4A2A">${v}</text>`;}
+  s+=`<text x="${rx+27}" y="${Y(15)-14}" text-anchor="middle" font-size="12" fill="#5A4A2A">公分</text>`;
+  s+=`<line x1="${cx-w/2-12}" y1="${yl}" x2="${rx+54}" y2="${yl}" stroke="#1B2430" stroke-width="1.5" stroke-dasharray="4 3"/>`;
+  const lx=cx-w/2-8;
+  if(st.m0){const y0=Y(cmOf(0));s+=`<line x1="${lx-12}" y1="${y0}" x2="${lx}" y2="${y0}" stroke="#2C5D8A" stroke-width="2.5"/><text x="${lx-15}" y="${y0+5}" text-anchor="end" font-size="14" font-weight="700" fill="#2C5D8A">0</text>`;}
+  if(st.m100){const y1=Y(cmOf(100));s+=`<line x1="${lx-12}" y1="${y1}" x2="${lx}" y2="${y1}" stroke="#2C5D8A" stroke-width="2.5"/><text x="${lx-15}" y="${y1+5}" text-anchor="end" font-size="14" font-weight="700" fill="#2C5D8A">100</text>`;}
+  if(st.m0&&st.m100){for(let t=10;t<100;t+=10){const y=Y(cmOf(t));s+=`<line x1="${lx-(t%50?5:9)}" y1="${y}" x2="${lx}" y2="${y}" stroke="#2C5D8A" stroke-width="1.2"/>`;
+      if(t%20===0)s+=`<text x="${lx-12}" y="${y+4}" text-anchor="end" font-size="11" fill="#2C5D8A">${t}</text>`;}
+    s+=`<text x="${lx-8}" y="${Y(cmOf(100))-14}" text-anchor="end" font-size="13" font-weight="700" fill="#2C5D8A">°C</text>`;}
+  if(BENCH.mode){
+    s+=`<line x1="245" y1="456" x2="676" y2="456" stroke="#C9CFD7" stroke-width="3"/>`;
+    const n=BENCH.cups.length;
+    if(BENCH.mode==="rank"){for(let i=0;i<n;i++){const x=slotX(i,n);s+=`<text x="${x}" y="262" text-anchor="middle" font-size="15" font-weight="700" fill="${i===0?"#B3261E":i===n-1?"#2C5D8A":"#566273"}">${i+1}${i===0?" 最熱":i===n-1?" 最冷":""}</text>`;}
+      s+=`<text x="465" y="232" text-anchor="middle" font-size="13" fill="#566273">← 熱　　　　　　　　　　冷 →</text>`;}
+    BENCH.cups.forEach((id,i)=>{if(drag&&drag.kind==="cup"&&drag.id===id)return;s+=beakerSVG(cupOf(id),slotX(i,n));});
+    if(drag&&drag.kind==="cup")s+=beakerSVG(cupOf(drag.id),drag.x);
+    if(BENCH.mode==="meas"){
+      let p=thermoPos,inCup=false;
+      if(!p){const i=BENCH.cups.indexOf(st.dip);if(i>=0){p={x:slotX(i,n),y:428};inCup=true;}else p={x:465,y:170};}
+      s+=smallThermo(p.x,p.y,inCup);
+    }
+  }
+  const svg=$("svg");svg.setAttribute("viewBox",BENCH.mode?"0 0 680 560":"0 0 300 560");svg.innerHTML=s;
 }
 
-/* ===== 左邊下方：杯子按鈕 ===== */
-function cupBar(ids,hint){
-  $("bar").innerHTML=`<span>${hint||"點杯子，把溫度計放進去"}</span><div class="cupbar">${ids.map(id=>`<button type="button" data-c="${id}" aria-pressed="${st.dip===id}">${esc(cupOf(id).nm)}</button>`).join("")}</div>`;
-  $("bar").querySelector(".cupbar").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;st.dip=b.dataset.c;save();
-    $("bar").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));animate();if(window.onDip)window.onDip();});
+/* ===== 拖曳 ===== */
+function svgPt(e){const svg=$("svg"),pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;return pt.matrixTransform(svg.getScreenCTM().inverse());}
+function nearestSlot(x){const n=BENCH.cups.length;let best=0,d=1e9;for(let i=0;i<n;i++){const dd=Math.abs(slotX(i,n)-x);if(dd<d){d=dd;best=i;}}return best;}
+function dipInto(id){
+  if(st.dip===id)return;st.dip=id;save();startDip();
+  if(cupOf(id).T>25&&!st.seenHot){st.seenHot=true;save();if(window.onHot)setTimeout(window.onHot,2500);}
+}
+function bindBench(){
+  const svg=$("svg");
+  svg.addEventListener("pointerdown",e=>{
+    const p=svgPt(e);
+    if(BENCH.mode==="meas"&&e.target.closest("#mini")){drag={kind:"thermo",moved:false};svg.setPointerCapture(e.pointerId);thermoPos={x:p.x,y:p.y+40};draw();e.preventDefault();return;}
+    const g=e.target.closest(".bk");if(!g)return;
+    if(BENCH.mode==="rank"){drag={kind:"cup",id:g.dataset.c,x:p.x};svg.setPointerCapture(e.pointerId);draw();e.preventDefault();}
+    else if(BENCH.mode==="meas"){thermoPos=null;dipInto(g.dataset.c);draw();}
+  });
+  svg.addEventListener("pointermove",e=>{if(!drag)return;const p=svgPt(e);
+    if(drag.kind==="cup"){drag.x=Math.max(250,Math.min(670,p.x));draw();}
+    else{thermoPos={x:p.x,y:p.y+40};draw();}});
+  const end=e=>{if(!drag)return;const p=svgPt(e);
+    if(drag.kind==="cup"){const to=nearestSlot(drag.x),arr=BENCH.cups.filter(x=>x!==drag.id);arr.splice(to,0,drag.id);BENCH.cups=arr;st.order=arr.slice();save();drag=null;draw();if(window.onRank)window.onRank();}
+    else{drag=null;const n=BENCH.cups.length,tp=thermoPos||{x:p.x,y:p.y};let hit=null;
+      if(tp.y>280&&tp.y<520)BENCH.cups.forEach((id,i)=>{if(Math.abs(slotX(i,n)-tp.x)<44)hit=id;});
+      thermoPos=null;if(hit)dipInto(hit);draw();}};
+  svg.addEventListener("pointerup",end);svg.addEventListener("pointercancel",end);
 }
 
-/* ===== 每個步驟只做一件事 ===== */
+/* ===== 步驟 ===== */
 const STEPS=[];const add=o=>STEPS.push(o);
 function opts(key,list,cur){return `<div class="opts" data-key="${key}">${list.map(([v,l])=>`<button type="button" class="opt" data-v="${v}" aria-pressed="${cur===v}">${l}</button>`).join("")}</div>`;}
-function bindOpts(fn){document.querySelectorAll(".side .opts[data-key]").forEach(g=>g.addEventListener("click",e=>{const b=e.target.closest(".opt");if(!b)return;
-  fn(g.dataset.key,b.dataset.v);save();g.querySelectorAll(".opt").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));navState();}));}
+function bindOpts(fn,root){(root||document.querySelector(".side")).querySelectorAll(".opts[data-key]").forEach(g=>{if(g.dataset.b)return;g.dataset.b=1;g.addEventListener("click",e=>{const b=e.target.closest(".opt");if(!b)return;
+  g.querySelectorAll(".opt").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));fn(g.dataset.key,b.dataset.v);save();navState();});});}
+function stack(){document.querySelectorAll(".side .opts.stack").forEach(g=>{g.style.flexDirection="column";g.querySelectorAll(".opt").forEach(b=>{b.style.justifyContent="flex-start";b.style.fontSize="16px";b.style.textAlign="left";});});}
 
 add({k:"開始",left:"none",render:()=>`
   <h2>先寫下你的座號，選擇身分</h2>
@@ -244,51 +319,60 @@ add({k:"開始",left:"none",render:()=>`
   bind:()=>{$("seat").addEventListener("input",e=>{st.seat=e.target.value.trim();save();navState();});bindOpts((k,v)=>st.role=v);},
   ok:()=>!!(st.seat&&st.role)});
 
-add({k:"第 2 階・組裝",left:"thermo",bar:()=>$("bar").innerHTML=`<span>選好器材，左邊會出現你的溫度計</span>`,render:()=>`
+add({k:"第 2 階・組裝",left:"thermo",bench:"none",render:()=>`
   <h2>組裝你的溫度計</h2>
-  <p>每個人可以選不一樣的組合。</p>
+  <p>每個人可以選不一樣的組合，<span class="lr"></span>會出現你的溫度計。</p>
   <div class="lab">瓶子</div>${opts("bottle",Object.entries(BOTTLE).map(([v,o])=>[v,o.nm]),st.eq.bottle)}
   <div class="lab">管子</div>${opts("tube",Object.entries(TUBE).map(([v,o])=>[v,o.nm]),st.eq.tube)}
-  <div class="lab">液體</div>${opts("liq",Object.entries(LIQ).map(([v,o])=>[v,o.nm]),st.eq.liq)}`,
-  bind:()=>bindOpts((k,v)=>{st.eq[k]=v;draw();}),
+  <div class="lab">液體</div>${opts("liq",Object.entries(LIQ).map(([v,o])=>[v,o.nm]),st.eq.liq)}
+  <div class="lab">加一點顏料</div><div class="opts" data-key="col">${Object.entries(COLORS).map(([v,o])=>`<button type="button" class="opt" data-v="${v}" aria-pressed="${st.eq.col===v}"><span style="display:inline-block;width:18px;height:18px;border-radius:50%;background:${o.c};margin-right:6px"></span>${o.nm}</button>`).join("")}</div>`,
+  bind:()=>bindOpts((k,v)=>{st.eq[k]=v;lv=target();draw();}),
   ok:eqReady});
 
-add({k:"第 2 階・用經驗排序",left:"thermo",bar:()=>$("bar").innerHTML=`<span>先不用溫度計，憑生活經驗排</span>`,render:()=>`
+add({k:"第 2 階・用經驗排序",left:"thermo",bench:"rank",render:()=>`
   <h2>這五杯水，誰最熱？</h2>
-  <p>依照你的生活經驗，<b>從最熱點到最冷</b>：第一個點的是最熱的。</p>
-  <div class="rank" id="rank">${SHUF.map(id=>{const n=st.rank.indexOf(id);return `<button type="button" class="opt" data-c="${id}" aria-pressed="${n>=0}"><span class="no">${n>=0?n+1:""}</span>${esc(cupOf(id).nm)}</button>`;}).join("")}</div>
-  <div><button type="button" class="tiny" id="rerank">重新排</button></div>`,
-  bind:()=>{$("rank").addEventListener("click",e=>{const b=e.target.closest(".opt");if(!b)return;const id=b.dataset.c;if(!st.rank.includes(id)){st.rank.push(id);save();render();}});
-    $("rerank").addEventListener("click",()=>{st.rank=[];save();render();});},
-  ok:()=>st.rank.length===5});
+  <p>先不用溫度計，<b>憑生活經驗</b>，把<span class="lr"></span>的燒杯<b>拖曳</b>排好：<b>最熱的放最左邊，最冷的放最右邊</b>。</p>
+  <div class="card"><b>我現在的排序（熱→冷）</b><ol id="rk"></ol></div>
+  <div class="row"><button class="btn primary" id="done" type="button"></button></div>`,
+  bind:()=>{const upd=()=>{$("rk").innerHTML=st.order.map(id=>`<li>${esc(cupOf(id).nm)}</li>`).join("");$("done").textContent=st.rankDone?"✓ 已確定":"我排好了";};
+    window.onRank=()=>{st.rankDone=false;save();upd();navState();};upd();
+    $("done").addEventListener("click",()=>{st.rankDone=true;save();upd();navState();});},
+  ok:()=>st.rankDone});
 
-add({k:"第 2 階・量量看",left:"thermo",bar:()=>cupBar(CUPS.map(c=>c.id)),render:()=>`
-  <h2>用你的溫度計量五杯水</h2>
-  <p>點<span class="lr"></span>下方的杯子，把溫度計放進去。等液面停下來，讀尺上的數字：<b>比 0 高寫正數，比 0 低寫負數</b>（自來水的液面就是 0）。</p>
-  <table class="mtab"><thead><tr><th>杯子</th><th>液柱變化（公分）</th></tr></thead><tbody>
-  ${CUPS.map(c=>`<tr><td class="nm">${esc(c.nm)}</td><td><input data-c="${c.id}" inputmode="decimal" aria-label="${esc(c.nm)}的液柱變化" value="${st.meas[c.id]?.v??""}" class="${st.meas[c.id]?.ok?"ok":""}"></td></tr>`).join("")}
+add({k:"第 2 階・量量看",left:"thermo",bench:"meas",render:()=>`
+  <h2>把溫度計拖進燒杯裡量</h2>
+  <p>把<span class="lr"></span>的<b>小溫度計拖進燒杯</b>，看放大圖的液面。<b>等液面停住</b>，再讀尺上的數字：比 0 高寫正數、比 0 低寫負數（自來水的液面是 0）。</p>
+  <div id="hotQ"></div>
+  <table class="mtab"><thead><tr><th>燒杯</th><th>液柱變化（公分）</th></tr></thead><tbody>
+  ${CUPS.map(c=>`<tr><td class="nm">${esc(c.nm)}</td><td><input data-c="${c.id}" inputmode="decimal" aria-label="${esc(c.nm)}的液柱變化" value="${esc(st.meas[c.id]?.v??"")}" class="${st.meas[c.id]?.ok?"ok":""}"></td></tr>`).join("")}
   </tbody></table>
   <p class="fb" id="fb" role="status"></p>
   <p class="note">讀到小數點後一位就好，例如 3.5。</p>`,
-  bind:()=>document.querySelectorAll(".mtab input").forEach(inp=>inp.addEventListener("change",()=>{
-    const id=inp.dataset.c,v=num(inp.value),tg=cmOf(cupOf(id).T),ok=v!=null&&Math.abs(v-tg)<=0.3,f=$("fb");
-    st.meas[id]={v:inp.value,ok};save();inp.className=ok?"ok":"no";
-    if(ok){f.className="fb good";f.textContent=`${cupOf(id).nm}：讀對了！`;}
-    else{f.className="fb bad";f.textContent=st.dip!==id?`先點下方的「${cupOf(id).nm}」，把溫度計放進去再讀。`:"再看一次：液面（虛線）對到尺上的哪一格？";}
-    navState();})),
-  ok:()=>CUPS.every(c=>st.meas[c.id]?.ok)});
+  bind:()=>{
+    const hq=()=>{const box=$("hotQ");if(!box)return;if(!st.seenHot){box.innerHTML="";return;}
+      box.innerHTML=`<div class="tip"><b>剛剛放進比較熱的水時，液面一開始怎麼了？</b>${opts("dipQ",[["downup","先下降一點，再上升"],["up","直接上升"],["updown","先上升，再下降"]],st.dipQ)}
+      ${st.dipQ?`<span>${st.dipQ==="downup"?"沒錯！":"再放進另一杯熱水，仔細看一次。"}<b>玻璃瓶比液體先受熱膨脹</b>，裡面的空間變大，所以液面先降一點；接著液體受熱膨脹，液面才上升。</span>`:""}</div>`;
+      bindOpts((k,v)=>{st.dipQ=v;save();hq();},box);};
+    window.onHot=hq;hq();
+    document.querySelectorAll(".mtab input").forEach(inp=>inp.addEventListener("change",()=>{
+      const id=inp.dataset.c,v=num(inp.value),tg=cmOf(cupOf(id).T),ok=v!=null&&Math.abs(v-tg)<=0.3,f=$("fb");
+      st.meas[id]={v:inp.value,ok};save();inp.className=ok?"ok":"no";
+      if(ok){f.className="fb good";f.textContent=`${cupOf(id).nm}：讀對了！`;}
+      else{f.className="fb bad";f.textContent=st.dip!==id?`先把溫度計拖進「${cupOf(id).nm}」再讀。`:(!settled()?"等液面停住再讀。":"再看一次：液面（虛線）對到尺上的哪一格？");}
+      navState();}));},
+  ok:()=>CUPS.every(c=>st.meas[c.id]?.ok)&&!!st.dipQ});
 
-add({k:"第 2 階・對照",left:"thermo",bar:()=>cupBar(CUPS.map(c=>c.id)),render:()=>{
+add({k:"第 2 階・對照",left:"thermo",bench:"meas",render:()=>{
   const byH=[...CUPS].sort((a,b)=>cmOf(b.T)-cmOf(a.T));
   return `<h2>液柱的高低，和你排的冷熱一樣嗎？</h2>
-  <div class="vs"><div class="card"><b>我用經驗排（熱→冷）</b><ol>${st.rank.map(id=>`<li>${esc(cupOf(id).nm)}</li>`).join("")}</ol></div>
+  <div class="vs"><div class="card"><b>我用經驗排（熱→冷）</b><ol>${st.order.map(id=>`<li>${esc(cupOf(id).nm)}</li>`).join("")}</ol></div>
   <div class="card"><b>液柱高→低</b><ol>${byH.map(c=>`<li>${esc(c.nm)}（${sgn(num(st.meas[c.id]?.v))}）</li>`).join("")}</ol></div></div>
-  <div class="lab">兩邊的順序</div>${opts("order",[["same","一樣"],["diff","不一樣"]],st.order)}
+  <div class="lab">兩邊的順序</div>${opts("cmp",[["same","一樣"],["diff","不一樣"]],st.cmp)}
   <div class="lab">溫度越高，液柱……</div>${opts("law",[["up","越高"],["down","越低"],["flat","不變"]],st.law)}`;},
   bind:()=>bindOpts((k,v)=>st[k]=v),
-  ok:()=>!!(st.order&&st.law)});
+  ok:()=>!!(st.cmp&&st.law)});
 
-add({k:"第 2 階・和同學比",left:"thermo",bar:()=>cupBar(["boil"]),render:()=>`
+add({k:"第 2 階・和同學比",left:"thermo",bench:"meas",render:()=>`
   <h2>和旁邊的同學比一比</h2>
   <div class="big">剛煮開的水：我的液柱上升 <b>${sgn(num(st.meas.boil?.v))}</b> 公分</div>
   <div class="field" style="max-width:260px"><span class="lab">同學的剛煮開的水上升幾公分？</span><input id="buddy" inputmode="decimal" value="${esc(st.buddy)}" aria-label="同學的數字"></div>
@@ -297,16 +381,15 @@ add({k:"第 2 階・和同學比",left:"thermo",bar:()=>cupBar(["boil"]),render:
   bind:()=>{$("buddy").addEventListener("input",e=>{st.buddy=e.target.value.trim();save();navState();});bindOpts((k,v)=>st[k]=v);},
   ok:()=>!!(num(st.buddy)!=null&&st.comm)});
 
-/* ===== 第 3 階：帶著數據問 e度 ===== */
+/* ===== 第 3 階：專屬精靈 ===== */
 add({k:"第 3 階・任務一",left:"data",render:()=>`
   <h2>任務一：帶著你的數據問 e度</h2>
-  <div class="tip"><b>請在 e度 選專屬精靈「${BOT}」</b><span>選好，再按<span class="ui">複製</span>，到 e度 對話框貼上。你的身分（${ROLES[st.role]?.nm||""}）和數據都已經寫在裡面。</span></div>
+  <div class="tip"><b>請在 e度 選專屬精靈「${BOT}」</b><span>再按<span class="ui">複製</span>，到 e度 對話框貼上。你的身分（${ROLES[st.role]?.nm||""}）和數據都已經寫在裡面。</span></div>
   <div class="row"><button class="btn primary" id="copy1" type="button">複製我的數據給 e度</button></div>
   <p class="fb" id="fb1" role="status"></p>
   <details><summary>看看要貼給 e度 的內容</summary><pre id="pre1" tabindex="0"></pre></details>
-  <p class="note">e度 討論完會問你要不要挑戰任務二，先把任務一的結論送出再說。</p>
   <p class="note">e度 問你數據時，看<span class="lr"></span>的「我的數據」回答。<b>每一句都要讀完再回答。</b></p>
-  <div class="tip"><b>📌 討論到最後，e度 會給你一句結論</b><span>把那一句貼在這裡（也可以用自己的話寫），按「送出」。</span></div>
+  <div class="tip"><b>📌 最後 e度 會整理你的想法，問你「這是你想說的嗎？」</b><span>確認後，把<b>你自己的結論</b>貼在下面，按「送出」。</span></div>
   <textarea id="c1" aria-label="任務一結論">${esc(st.c1)}</textarea>
   <div class="row"><button class="btn" id="send1" type="button">送出任務一結論</button><span class="note" id="s1">${st.sent.c1?"✓ 已送出":""}</span></div>`,
   bind:()=>{$("pre1").textContent=prompt1();$("copy1").addEventListener("click",()=>copyTxt(prompt1(),"fb1","pre1"));
@@ -319,12 +402,12 @@ add({k:"第 3 階・任務二",left:"data",render:()=>{
   const open=isAdv()||st.task2;
   return `<h2>任務二：科學家為什麼選冰點和沸點？</h2>
   ${isAdv()?`<div class="tip"><b>顧問團必做</b><span>回到同一個 e度 對話，貼上任務二的開頭。等一下老師會請你分享。</span></div>`
-  :`<p>任務一完成了！<b>還有時間的話</b>，可以挑戰任務二；老師喊停時，就直接按「下一步」。</p>
+  :`<p>任務一完成了！<b>還有時間的話</b>可以挑戰任務二；不挑戰就按「下一步」，去看大家的結論。</p>
     ${open?"":`<div class="row"><button class="btn" id="try2" type="button">我要挑戰任務二</button></div>`}`}
   ${open?`<div class="row"><button class="btn primary" id="copy2" type="button">複製任務二的開頭</button></div>
   <p class="fb" id="fb2" role="status"></p>
   <details><summary>看看要貼給 e度 的內容</summary><pre id="pre2" tabindex="0"></pre></details>
-  <textarea id="c2" aria-label="任務二結論" placeholder="把 e度 最後給你的結論貼在這裡，或用自己的話寫">${esc(st.c2)}</textarea>
+  <textarea id="c2" aria-label="任務二結論" placeholder="e度 和你確認後，把你自己的結論貼在這裡">${esc(st.c2)}</textarea>
   <div class="row"><button class="btn" id="send2" type="button">送出任務二結論</button><span class="note" id="s2">${st.sent.c2?"✓ 已送出":""}</span></div>`:""}`;},
   bind:()=>{if($("try2"))$("try2").addEventListener("click",()=>{st.task2=true;save();render();});
     if($("copy2")){$("pre2").textContent=prompt2();$("copy2").addEventListener("click",()=>copyTxt(prompt2(),"fb2","pre2"));
@@ -333,36 +416,69 @@ add({k:"第 3 階・任務二",left:"data",render:()=>{
         $("s2").textContent="送出中…";await send("c2",st.c2.trim());$("s2").textContent="✓ 已送出";navState();});}},
   ok:()=>!isAdv()||!!st.sent.c2});
 
+/* ===== 結論牆：我認同／我有疑問 ===== */
+function wallStep(kind,title,hint){
+  add({k:title,left:"none",render:()=>`
+    <h2>${title}</h2>
+    <p>${hint}對每一則按 <b>👍 我認同</b> 或 <b>❓ 我有疑問</b>，按錯可以改。</p>
+    <div class="row"><button class="btn" id="rf" type="button">重新整理</button><span class="note" id="wst"></span></div>
+    <div class="wall" id="wall"><p class="note">讀取中…</p></div>`,
+    bind:()=>{const load=async()=>{const rows=await fetchRows();if(!$("wall"))return;
+        if(rows===null){$("wall").innerHTML=`<p class="note">${CONFIG.SHEET_URL?"讀取失敗，按「重新整理」再試一次。":"這台 iPad 沒有連上結論牆。"}</p>`;return;}
+        const m=new Map();rows.filter(r=>r.kind===kind&&String(r.seat)!==String(st.seat)).forEach(r=>m.set(String(r.seat),r));
+        const L=[...m.values()];$("wst").textContent=`共 ${L.length} 則`;
+        if(!L.length){$("wall").innerHTML=`<p class="note">還沒有其他同學送出，等一下再按「重新整理」。</p>`;return;}
+        $("wall").innerHTML=L.map(r=>{const key=kind+":"+r.seat,v=st.reacts[key];
+          return `<div class="wcard${v?" "+v:""}"><div>${esc(r.text)}</div><div class="wbtn" data-k="${esc(key)}" data-to="${esc(r.seat)}">
+          <button type="button" data-v="agree" aria-pressed="${v==="agree"}">👍 我認同</button><button type="button" data-v="ask" aria-pressed="${v==="ask"}">❓ 我有疑問</button></div></div>`;}).join("");};
+      $("wall").addEventListener("click",e=>{const b=e.target.closest("button[data-v]");if(!b)return;const g=b.closest(".wbtn"),key=g.dataset.k,v=b.dataset.v;
+        if(st.reacts[key]===v)return;
+        st.reacts[key]=v;save();g.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));g.closest(".wcard").className="wcard "+v;
+        post("react",JSON.stringify({to:g.dataset.to,tk:kind,v}));});
+      $("rf").addEventListener("click",load);load();window.wallTimer=setInterval(load,15000);},
+    ok:()=>true});
+}
+wallStep("c1","看看大家的結論（任務一）","這些是同學和 e度 討論後，自己寫下的結論。");
+
 add({k:"教師導學",left:"none",render:()=>`
   <h2>🛑 停！抬頭看老師</h2>
-  <div class="gate"><span>老師會把大家送出的結論投影出來，並說明溫度計的原理和攝氏溫標。聽完後老師會公布通關數字。</span>
+  <div class="gate"><span>老師會用結論牆帶大家討論，並說明溫度計的原理和攝氏溫標。聽完後老師會公布通關數字。</span>
   <div class="field" style="max-width:180px"><span class="lab">通關數字</span><input id="code" inputmode="numeric" aria-label="通關數字" value="${st.gate?GATE_CODE:""}"></div></div>
   <p class="fb${st.gate?" good":""}" id="fb" role="status">${st.gate?"可以繼續了！":""}</p>`,
   bind:()=>$("code").addEventListener("input",e=>{st.gate=e.target.value.trim()===GATE_CODE;save();navState();
     const f=$("fb");f.className="fb"+(st.gate?" good":"");f.textContent=st.gate?"可以繼續了！":"";}),
   ok:()=>st.gate});
 
-/* ===== 第 4 階：刻上攝氏溫標 ===== */
+/* ===== 第 4 階：重點整理 → 刻上攝氏溫標 ===== */
+add({k:"第 4 階・重點整理",left:"none",render:()=>`
+  <h2>刻溫標之前，先整理一下</h2>
+  <div class="card" style="font-size:18px;line-height:1.8">
+  <div>① 溫度越高，溫度計裡的液體<b>膨脹越多</b>，液柱<b>上升越多</b>，兩者的變化有規律。</div>
+  <div>② 每支溫度計的器材不同，<b>只說液柱上升幾公分，大家說不出同一個溫度</b>，所以需要<b>統一的溫標</b>。</div>
+  <div>③ 冰水（冰還沒融完）和沸騰的水，<b>溫度固定不變</b>，而且<b>在任何地方都做得出來</b>，所以拿來當<b>兩個固定點</b>。</div>
+  <div>④ 攝氏溫標：冰水定為 0 °C、沸騰的水定為 100 °C，中間平分成 100 等分。</div></div>
+  <p>接下來，在你自己的溫度計上刻出攝氏溫標。</p>`,ok:()=>true});
+
 function markStep(key,cup,val){
-  add({k:`第 4 階・標 ${val}`,left:"thermo",bar:()=>cupBar([cup]),render:()=>`
-    <h2>把溫度計放進「${esc(cupOf(cup).nm)}」，在液面標 ${val}</h2>
-    <p>點<span class="lr"></span>下方的杯子，等液面停下來，再按「標上 ${val}」。</p>
+  add({k:`第 4 階・標 ${val}`,left:"thermo",bench:"fix:"+cup,render:()=>`
+    <h2>把溫度計拖進「${esc(cupOf(cup).nm)}」，在液面標 ${val}</h2>
+    <p>等液面停住，再按「標上 ${val}」。</p>
     <div class="row"><button class="btn primary" id="mk" type="button" ${st[key]?"disabled":""}>${st[key]?"✓ 已標上 "+val:"標上 "+val}</button></div>
     <p class="fb" id="fb" role="status"></p>
-    ${key==="m100"&&st.m100?`<p>中間已經自動平分成 100 格。左邊藍色的就是你的<b>攝氏溫標</b>。</p>`:""}`,
-    bind:()=>{$("mk").addEventListener("click",()=>{const f=$("fb");
-      if(st.dip!==cup||!settle()){f.className="fb bad";f.textContent=st.dip!==cup?`先點下方的「${cupOf(cup).nm}」`:"等液面停下來再標";return;}
-      st[key]=true;save();draw();render();});},
+    ${key==="m100"&&st.m100?`<p>中間已經自動平分成 100 等分。放大圖左邊藍色的，就是你的<b>攝氏溫標</b>。</p>`:""}`,
+    bind:()=>$("mk").addEventListener("click",()=>{const f=$("fb");
+      if(st.dip!==cup||!settled()){f.className="fb bad";f.textContent=st.dip!==cup?`先把溫度計拖進「${cupOf(cup).nm}」`:"等液面停住再標";return;}
+      st[key]=true;save();draw();render();}),
     ok:()=>!!st[key]});
 }
 markStep("m0","ice",0);
 markStep("m100","steam",100);
 
-add({k:"第 4 階・再量一次",left:"thermo",bar:()=>cupBar(CAL),render:()=>`
+add({k:"第 4 階・再量一次",left:"thermo",bench:"cal",render:()=>`
   <h2>用刻好溫標的溫度計，再量兩杯水</h2>
-  <p>這次讀<b>左邊藍色的攝氏刻度</b>。</p>
-  <table class="mtab"><thead><tr><th>杯子</th><th>讀數（°C）</th></tr></thead><tbody>
-  ${CAL.map(id=>`<tr><td class="nm">${esc(cupOf(id).nm)}</td><td><input data-c="${id}" inputmode="numeric" value="${st.read[id]?.v??""}" class="${st.read[id]?.ok?"ok":""}" aria-label="${esc(cupOf(id).nm)}的讀數"></td></tr>`).join("")}
+  <p>把溫度計拖進燒杯，這次讀<b>放大圖左邊藍色的攝氏刻度</b>。</p>
+  <table class="mtab"><thead><tr><th>燒杯</th><th>讀數（°C）</th></tr></thead><tbody>
+  ${CAL.map(id=>`<tr><td class="nm">${esc(cupOf(id).nm)}</td><td><input data-c="${id}" inputmode="numeric" value="${esc(st.read[id]?.v??"")}" class="${st.read[id]?.ok?"ok":""}" aria-label="${esc(cupOf(id).nm)}的讀數"></td></tr>`).join("")}
   </tbody></table>
   <p class="fb" id="fb" role="status"></p>
   <div class="lab">和旁邊同學比：讀數一樣嗎？</div>${opts("rd",[["same","一樣"],["diff","不一樣"]],st.same.rd)}
@@ -370,23 +486,40 @@ add({k:"第 4 階・再量一次",left:"thermo",bar:()=>cupBar(CAL),render:()=>`
   bind:()=>{document.querySelectorAll(".mtab input").forEach(inp=>inp.addEventListener("change",()=>{
       const id=inp.dataset.c,v=num(inp.value),ok=v!=null&&Math.abs(v-cupOf(id).T)<=3,f=$("fb");
       st.read[id]={v:inp.value,ok};save();inp.className=ok?"ok":"no";
-      f.className="fb "+(ok?"good":"bad");f.textContent=ok?"讀對了！":(st.dip!==id?`先點下方的「${cupOf(id).nm}」再讀。`:"看液面（虛線）對到左邊藍色刻度的哪裡？");navState();}));
+      f.className="fb "+(ok?"good":"bad");f.textContent=ok?"讀對了！":(st.dip!==id?`先把溫度計拖進「${cupOf(id).nm}」再讀。`:"看液面（虛線）對到藍色刻度的哪裡？");navState();}));
     bindOpts((k,v)=>st.same[k]=v);},
   ok:()=>CAL.every(id=>st.read[id]?.ok)&&st.same.rd&&st.same.ht});
+
+add({k:"第 4 階・管子粗細",left:"none",render:()=>{
+  const b=st.eq.bottle||"m",l=st.eq.liq||"alc",gapOf=t=>kWith(b,t,l)*10;
+  const my=gapOf(st.eq.tube||"mid");
+  const bars=Object.entries(TUBE).map(([t,o])=>{const g=gapOf(t);return `<div class="gaprow${t===st.eq.tube?" me":""}"><span>${o.nm}${t===st.eq.tube?"（我的）":""}</span>
+    <svg viewBox="0 0 220 34" role="img" aria-label="${o.nm}每 10 °C 相隔 ${f1(g)} 公分"><line x1="10" y1="17" x2="210" y2="17" stroke="#C9CFD7" stroke-width="2"/>
+    ${[0,1,2,3].map(k=>{const x=10+k*g*14;return x<=212?`<line x1="${x}" y1="6" x2="${x}" y2="28" stroke="#2C5D8A" stroke-width="2.5"/>`:"";}).join("")}</svg><b>${f1(g)} 公分</b></div>`;}).join("");
+  return `<h2>管子粗細和刻度間距</h2>
+  <p>你的溫度計，<b>每 10 °C 相隔 ${f1(my)} 公分</b>。下面是和你<b>同樣的瓶子、同樣的液體</b>，只換管子時，每 10 °C 的間距：</p>
+  <div class="card">${bars}</div>
+  <div class="lab">管子越細，每 10 °C 的間距越……</div>${opts("gap",[["wide","寬"],["narrow","窄"],["same","一樣"]],st.gap)}
+  <p class="note">間距越寬，越容易看出很小的溫度變化。</p>`;},
+  bind:()=>bindOpts((k,v)=>st.gap=v),
+  ok:()=>!!st.gap});
 
 /* ===== 第 5 階：迷思題與收尾 ===== */
 const QS=[
   {q:"甲、乙兩支自製溫度計放進同一杯熱水，甲的液柱上升 3 公分，乙上升 6 公分。下列何者正確？",
    o:["乙那邊的水比較熱","甲的溫度計壞了","兩支溫度計還沒有共同的溫標，公分數不能直接比較溫度","上升越多公分的溫度計越準"]},
   {q:"攝氏溫標為什麼選冰水和沸騰的水當作兩個固定點？",
-   o:["因為冰水最冷、沸水最熱","因為它們的溫度固定不變，而且在任何地方都做得出來","因為攝氏只有這兩種水可以用","因為水最便宜"]}
+   o:["因為冰水最冷、沸水最熱","因為它們的溫度固定不變，而且在任何地方都做得出來","因為攝氏只有這兩種水可以用","因為水最便宜"]},
+  {q:"把溫度計放進熱水，液面先下降一點，再上升。下列何者正確？",
+   o:["這杯水其實比較冷","溫度計壞了","玻璃瓶先受熱膨脹，裡面的空間變大，液面才先下降","液體遇熱會先收縮"]},
+  {q:"小明的細管溫度計和小華的粗管溫度計都刻好攝氏溫標，放進同一杯水。下列何者正確？",
+   o:["細管的刻度間距比較寬，所以讀到的溫度比較高","粗管的液柱比較粗，所以比較準","要換成一樣粗的管子才能比較","兩支讀到的溫度一樣，細管比較容易看出很小的溫度變化"]}
 ];
 add({k:"第 5 階・迷思題",left:"none",render:()=>`
   <h2>想一想，選一個答案</h2>
-  ${QS.map((x,i)=>`<div class="stmt"><b>${i+1}. ${x.q}</b>${opts("q"+(i+1),x.o.map((t,j)=>["ABCD"[j],`(${"ABCD"[j]}) ${t}`]),st.q["q"+(i+1)])}</div>`).join("")}`,
-  bind:()=>{document.querySelectorAll(".side .opts").forEach(g=>{g.style.flexDirection="column";g.querySelectorAll(".opt").forEach(b=>{b.style.justifyContent="flex-start";b.style.fontSize="16px";});});
-    bindOpts((k,v)=>{st.q[k]=v;send(k,v);});},
-  ok:()=>!!(st.q.q1&&st.q.q2)});
+  ${QS.map((x,i)=>`<div class="stmt"><b>${i+1}. ${x.q}</b><div class="opts stack" data-key="q${i+1}">${x.o.map((t,j)=>`<button type="button" class="opt" data-v="${"ABCD"[j]}" aria-pressed="${st.q["q"+(i+1)]==="ABCD"[j]}">(${"ABCD"[j]}) ${t}</button>`).join("")}</div></div>`).join("")}`,
+  bind:()=>{stack();bindOpts((k,v)=>{st.q[k]=v;send(k,v);});},
+  ok:()=>QS.every((_,i)=>st.q["q"+(i+1)])});
 
 add({k:"第 5 階・回答開頭的問題",left:"none",render:()=>`
   <h2>回到開頭的問題：溫度計是如何測量溫度的？</h2>
@@ -398,6 +531,8 @@ add({k:"第 5 階・回答開頭的問題",left:"none",render:()=>`
       $("sF").textContent="送出中…";await send("final",st.final.trim());$("sF").textContent="✓ 已送出";navState();});},
   ok:()=>!!st.sent.final});
 
+wallStep("final","看看大家怎麼回答","這些是同學對「溫度計是如何測量溫度的？」的回答。");
+
 add({k:"完成",left:"data",render:()=>`
   <h2>完成！</h2>
   <p>你的溫度計已經刻好攝氏溫標。<b>下一節課會用這支溫度計做 5-2 的熱量實驗</b>，請用同一台 iPad 打開這個網頁。</p>
@@ -405,57 +540,60 @@ add({k:"完成",left:"data",render:()=>`
   bind:()=>{let armed=false;$("reset").addEventListener("click",e=>{if(!armed){armed=true;e.target.textContent="再按一次確認清除";return;}
     try{localStorage.removeItem(KEY);}catch(_){}location.reload();});},last:true});
 
-/* ===== 我的數據（問 e度 時顯示在左邊） ===== */
+/* ===== 我的數據 ===== */
+function eqTxt(){return eqReady()?`${BOTTLE[st.eq.bottle].nm}、${TUBE[st.eq.tube].nm}、${LIQ[st.eq.liq].nm}（${COLORS[st.eq.col].nm}色）`:"—";}
 function renderData(){
-  const eq=eqReady()?`${BOTTLE[st.eq.bottle].nm}、${TUBE[st.eq.tube].nm}、${LIQ[st.eq.liq].nm}`:"—";
   $("paneData").innerHTML=`<div class="dcard"><h2>我的數據</h2>
-    <div class="mine"><div><b>器材：</b>${eq}</div><div><b>我用經驗排（熱→冷）：</b>${st.rank.map(id=>cupOf(id).nm).join(" ＞ ")||"—"}</div></div>
-    <table><thead><tr><th>杯子</th><th>液柱變化（公分）</th>${st.m100?"<th>攝氏讀數</th>":""}</tr></thead><tbody>
+    <div class="mine"><div><b>器材：</b>${eqTxt()}</div><div><b>我用經驗排（熱→冷）：</b>${st.order.map(id=>cupOf(id).nm).join(" ＞ ")}</div></div>
+    <table><thead><tr><th>燒杯</th><th>液柱變化（公分）</th>${st.m100?"<th>攝氏讀數</th>":""}</tr></thead><tbody>
     ${CUPS.map(c=>`<tr><td style="text-align:left">${esc(c.nm)}</td><td><b>${sgn(num(st.meas[c.id]?.v))}</b></td>${st.m100?`<td>${CAL.includes(c.id)?esc(st.read[c.id]?.v??"—")+" °C":""}</td>`:""}</tr>`).join("")}
     </tbody></table>
     <div class="mine"><div><b>同學的剛煮開的水：</b>上升 ${esc(st.buddy||"—")} 公分</div></div></div>`;
 }
 
-/* ===== 貼給專屬精靈的訊息（精靈的引導規則寫在因材網的精靈設定裡） ===== */
+/* ===== 貼給專屬精靈的訊息（引導規則寫在精靈設定裡） ===== */
 function promptData(){
-  const eq=eqReady()?`${BOTTLE[st.eq.bottle].nm}、${TUBE[st.eq.tube].nm}、液體是${LIQ[st.eq.liq].nm}`:"";
-  return `【器材】${eq}
-【我用生活經驗排的冷熱順序（熱→冷）】${st.rank.map(id=>cupOf(id).nm).join(" ＞ ")}
+  return `【器材】${eqTxt()}
+【我用生活經驗排的冷熱順序（熱→冷）】${st.order.map(id=>cupOf(id).nm).join(" ＞ ")}
 【我量到的液柱變化】（自來水的液面當作 0 公分）
 ${CUPS.map(c=>`${c.nm}：${sgn(num(st.meas[c.id]?.v))} 公分`).join("\n")}
 【和同學比較】剛煮開的水，我的液柱上升 ${f1(num(st.meas.boil?.v))} 公分，同學的上升 ${st.buddy||"?"} 公分（我們的器材不一樣）。`;
 }
-function prompt1(){
-  return `【身分】${ROLES[st.role]?.nm||"一般同學"}
+const prompt1=()=>`【身分】${ROLES[st.role]?.nm||"一般同學"}
 【任務】任務一
 ${promptData()}
 請開始帶我。`;
-}
-function prompt2(){
-  return `我要開始任務二。
+const prompt2=()=>`我要開始任務二。
 【身分】${ROLES[st.role]?.nm||"一般同學"}
 【提醒】剛煮開的水，我的液柱上升 ${f1(num(st.meas.boil?.v))} 公分，同學的上升 ${st.buddy||"?"} 公分。`;
-}
 function copyTxt(txt,fbId,preId){
   const f=$(fbId);
   const fb=()=>{$(preId).closest("details").open=true;const rg=document.createRange();rg.selectNodeContents($(preId));const sl=getSelection();sl.removeAllRanges();sl.addRange(rg);f.className="fb bad";f.textContent="已幫你選取文字，請長按後選「拷貝」。";};
   try{navigator.clipboard.writeText(txt).then(()=>{f.className="fb good";f.textContent="已複製！到 e度 對話框貼上就可以開始。";},fb);}catch(e){fb();}
 }
 
-/* ===== 左邊切換 ===== */
-function setLeft(mode){
+/* ===== 版面切換 ===== */
+function setBench(b){
+  thermoPos=null;drag=null;
+  if(!b||b==="none"){BENCH.mode="";BENCH.cups=[];}
+  else if(b==="rank"){BENCH.mode="rank";BENCH.cups=st.order.slice();}
+  else if(b==="meas"){BENCH.mode="meas";BENCH.cups=st.order.slice();}
+  else if(b==="cal"){BENCH.mode="meas";BENCH.cups=CAL.slice();}
+  else if(b.startsWith("fix:")){BENCH.mode="meas";BENCH.cups=[b.slice(4)];}
+}
+function setLeft(s){
+  const mode=s.left;
   document.querySelector(".split").classList.toggle("noleft",mode==="none");
   $("paneThermo").classList.toggle("on",mode==="thermo");$("paneData").classList.toggle("on",mode==="data");
-  if(mode==="thermo"){draw();}
+  if(mode==="thermo"){setBench(s.bench);draw();
+    $("bar").innerHTML=`<span>${BENCH.mode==="rank"?"拖曳燒杯，最熱的放最左邊":BENCH.mode==="meas"?"把小溫度計拖進燒杯（也可以直接點燒杯）":"選好器材，看看你的溫度計"}</span>`;}
   if(mode==="data"){renderData();$("bar").innerHTML=`<span>e度 問你數據時，看這裡回答</span>`;}
 }
-
-/* ===== 步驟切換 ===== */
 function go(d){st.i=Math.max(0,Math.min(STEPS.length-1,st.i+d));save();render();}
 function navState(){const s=STEPS[st.i],nx=$("next");if(nx)nx.disabled=!(s.ok?s.ok():true);}
 function render(){
-  const s=STEPS[st.i];window.onDip=null;
-  setLeft(s.left);if(s.left==="thermo"){if(s.bar)s.bar();else $("bar").innerHTML="";}
+  const s=STEPS[st.i];window.onHot=null;window.onRank=null;clearInterval(window.wallTimer);
+  setLeft(s);
   let h=`<div class="step"><div class="kicker">${s.k}</div>${s.render()}`;
   h+=`<div class="nav"><button type="button" class="btn" id="prev"${st.i?"":" disabled"}>上一步</button>${s.last?"":`<button type="button" class="btn primary" id="next">下一步</button>`}</div></div>`;
   $("side").innerHTML=h;$("side").scrollTop=0;
@@ -466,7 +604,8 @@ function render(){
   $("progTxt").textContent=`${st.i+1}／${STEPS.length}`;
   $("progBar").style.width=(100*(st.i+1)/STEPS.length)+"%";
 }
-lv=target();
+bindBench();
+lv=target();A.done=true;
 if(st.i>=STEPS.length)st.i=0;
 render();
 </script>
