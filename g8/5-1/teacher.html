@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>溫度計偵探站・教師投影</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=IBM+Plex+Mono:wght@500;600&display=swap">
+<style>
+/* 投影用：上方流程與倒數，下方切換「結論牆／投票分布／一句話／通關數字」 */
+:root{--paper:#F6F7F9;--card:#fff;--ink:#141B26;--muted:#5A6676;--rule:#D3D9E1;--blue:#2C5D8A;--blue-soft:#DCE7F2;--rope:#8A4B22;--rope-soft:#F4E6DA;--ok:#2F6B3A;--ok-soft:#E1EFE3;
+  --body:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;--num:"IBM Plex Mono",ui-monospace,Menlo,monospace;color-scheme:light}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{background:var(--paper);color:var(--ink);font-family:var(--body);font-size:clamp(15px,1.3vw,22px);line-height:1.5}
+.app{height:100%;display:grid;grid-template-rows:auto auto minmax(0,1fr);gap:12px;padding:14px max(16px,env(safe-area-inset-right,0px)) 14px max(16px,env(safe-area-inset-left,0px))}
+.head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px}
+.head h1{margin:0;font-size:1.3em;font-weight:900}
+.head .run{font-family:var(--num);font-size:.75em;color:var(--muted)}
+.clock{margin-left:auto;display:flex;align-items:center;gap:10px}
+.clock .t{font-family:var(--num);font-size:2em;font-weight:600;font-variant-numeric:tabular-nums;min-width:4.2ch;text-align:right}
+.clock .t.alarm{color:#B3261E}
+button{font:inherit;cursor:pointer}
+.b{border:2px solid var(--blue);background:transparent;color:var(--blue);border-radius:10px;padding:4px 14px;font-weight:700}
+.b.on{background:var(--blue);color:#fff}
+.flow{display:grid;grid-template-columns:2fr 5fr 11fr 10fr 6fr 6fr 5fr;gap:6px}
+.node{all:unset;cursor:pointer;border:2px solid var(--rule);background:var(--card);border-radius:10px;padding:6px 8px;display:grid;gap:0;min-width:0}
+.node .nm{font-weight:900;font-size:.8em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.node .mn{font-family:var(--num);font-size:.68em;color:var(--muted)}
+.node.now{background:var(--ink);border-color:var(--ink);color:#fff}.node.now .mn{color:#C9D3DF}
+.node.done{opacity:.45}
+.node:focus-visible,.b:focus-visible,.tab:focus-visible{outline:3px solid var(--rope);outline-offset:2px}
+.main{display:grid;grid-template-rows:auto minmax(0,1fr);gap:10px;min-height:0}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.tab{all:unset;cursor:pointer;padding:6px 14px;border-radius:999px;border:2px solid var(--rule);background:var(--card);font-weight:700;font-size:.9em}
+.tab[aria-selected="true"]{background:var(--blue);border-color:var(--blue);color:#fff}
+.status{margin-left:auto;font-size:.75em;color:var(--muted)}
+.panel{min-height:0;overflow:auto;background:var(--card);border:1px solid var(--rule);border-radius:14px;padding:16px}
+.wall{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px}
+.cardw{all:unset;cursor:pointer;display:grid;gap:6px;align-content:start;border:2px solid var(--rule);border-radius:12px;padding:12px;background:var(--paper);font-size:.95em;line-height:1.55}
+.cardw .who{font-size:.72em;color:var(--muted);font-weight:700}
+.cardw .who .adv{color:var(--rope)}
+.cardw.pick{border-color:var(--rope);background:var(--rope-soft)}
+.empty{color:var(--muted);text-align:center;padding:40px 10px}
+.big{position:fixed;inset:0;background:rgba(20,27,38,.72);display:none;place-items:center;padding:4vw;z-index:9}
+.big.on{display:grid}
+.big .box{background:#fff;border-radius:20px;padding:4vw;max-width:1100px;font-size:clamp(28px,3.4vw,54px);font-weight:700;line-height:1.5}
+.big .box small{display:block;font-size:.4em;color:var(--muted);font-weight:500;margin-top:16px}
+.q{display:grid;gap:10px;margin-bottom:26px}
+.q h3{margin:0;font-size:1em}
+.barrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(120px,38%) 4ch;gap:10px;align-items:center;font-size:.9em}
+.barrow .track{height:26px;background:var(--paper);border-radius:6px;overflow:hidden}
+.barrow .fill{height:100%;background:var(--blue)}
+.barrow.right .fill{background:var(--ok)}
+.barrow .n{font-family:var(--num);text-align:right}
+.gate{display:grid;place-items:center;height:100%;text-align:center;gap:10px}
+.gate .code{font-family:var(--num);font-size:clamp(90px,18vw,260px);font-weight:600;line-height:1}
+.lead{display:grid;gap:10px;font-size:.95em}
+.lead ol{margin:0;padding-left:1.4em;display:grid;gap:6px}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="head">
+    <h1>溫度計偵探站・5-1 溫度與溫度計</h1>
+    <span class="run" id="run"></span>
+    <div class="clock"><span class="t" id="t">--:--</span><button class="b" id="play" type="button">開始</button><button class="b" id="plus" type="button">＋1 分</button></div>
+  </div>
+  <div class="flow" id="flow"></div>
+  <div class="main">
+    <div class="tabs" role="tablist" id="tabs"></div>
+    <div class="panel" id="panel"></div>
+  </div>
+</div>
+<div class="big" id="big"><div class="box" id="bigBox"></div></div>
+
+<script>
+const CONFIG={SHEET_URL:"",RUN:"802-1207"};  /* 和學生頁用同一個網址與代號 */
+const GATE_CODE="100";
+const FLOW=[["開場",2],["第1階 名詞定義",5],["第2階 自製溫度計",11],["第3階 e度",10],["教師導學",6],["第4階 刻攝氏溫標",6],["第5階 迷思與收尾",5]];
+const QS=[
+  {q:"1. 甲上升 3 公分、乙上升 6 公分，放在同一杯熱水",o:["乙那邊的水比較熱","甲的溫度計壞了","還沒有共同溫標，公分數不能直接比較","上升越多越準"],a:"C"},
+  {q:"2. 攝氏溫標為什麼選冰水和沸水當固定點？",o:["冰水最冷、沸水最熱","溫度固定不變，任何地方都做得出來","只有這兩種水能用","水最便宜"],a:"B"}];
+const TABS=[["c1","結論牆・任務一"],["c2","結論牆・任務二"],["lead","導學提示"],["gate","通關數字"],["vote","迷思投票"],["final","一句話"]];
+const DEMO=new URLSearchParams(location.search).has("demo");
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let cur=0,left=FLOW[0][1]*60,running=false,tab="c1",rows=[],showNames=false,reveal=false,picked=new Set();
+$("run").textContent=`代號 ${CONFIG.RUN}${DEMO?"（示範資料）":""}`;
+
+/* ===== 流程與倒數 ===== */
+function drawFlow(){$("flow").innerHTML=FLOW.map(([n,m],i)=>`<button class="node${i===cur?" now":i<cur?" done":""}" data-i="${i}" type="button"><span class="nm">${n}</span><span class="mn">${m} 分</span></button>`).join("");}
+$("flow").addEventListener("click",e=>{const b=e.target.closest(".node");if(!b)return;cur=+b.dataset.i;left=FLOW[cur][1]*60;running=true;drawFlow();tick();
+  const auto={3:"c1",4:"lead",6:"vote"}[cur];if(auto)setTab(auto);});
+function tick(){const m=Math.floor(Math.abs(left)/60),s=Math.abs(left)%60;$("t").textContent=(left<0?"-":"")+String(m).padStart(2,"0")+":"+String(s).padStart(2,"0");
+  $("t").classList.toggle("alarm",left<=0);$("play").textContent=running?"暫停":"開始";$("play").classList.toggle("on",running);}
+setInterval(()=>{if(running){left--;tick();}},1000);
+$("play").addEventListener("click",()=>{running=!running;tick();});
+$("plus").addEventListener("click",()=>{left+=60;tick();});
+
+/* ===== 讀資料 ===== */
+function demoRows(){const s1=["溫度越高，液柱越高。","溫度上升越多，液體膨脹越多，液柱上升越多，有規律。","熱脹冷縮，所以液柱會升高。","煮開的水溫度最高，液柱也最高。","溫度差越大，液柱變化越大。"],
+  s2=["冰水和沸水的溫度固定不變，哪裡都做得出來，所以適合當基準。","自來水的溫度每天都不一樣，不能當基準。","要兩個點才能在中間平分刻度。"];
+  const r=[];for(let i=1;i<=24;i++){r.push({seat:String(i),role:i<=5?"adv":"std",kind:"c1",text:s1[i%s1.length]});
+    if(i<=5||i%4===0)r.push({seat:String(i),role:i<=5?"adv":"std",kind:"c2",text:s2[i%s2.length]});
+    r.push({seat:String(i),role:"std",kind:"q1",text:"ABCC"[i%4]});r.push({seat:String(i),role:"std",kind:"q2",text:"ABBB"[i%4]});
+    if(i%2)r.push({seat:String(i),role:"std",kind:"final",text:"液體受熱膨脹，溫度越高液柱越高，再用溫標換成大家都懂的溫度。"});}
+  return r;}
+async function load(){
+  if(DEMO){rows=demoRows();$("st").textContent="示範資料";draw();return;}
+  if(!CONFIG.SHEET_URL){$("st").textContent="尚未設定試算表網址";draw();return;}
+  try{const r=await fetch(CONFIG.SHEET_URL+"?run="+encodeURIComponent(CONFIG.RUN));const j=await r.json();rows=j.rows||[];
+    $("st").textContent="更新於 "+new Date().toLocaleTimeString("zh-TW",{hour:"2-digit",minute:"2-digit",second:"2-digit"});}catch(e){$("st").textContent="讀取失敗，稍後自動重試";}
+  draw();}
+function latest(kind){const m=new Map();rows.filter(r=>r.kind===kind).forEach(r=>m.set(String(r.seat),r));return [...m.values()].sort((a,b)=>(+a.seat||0)-(+b.seat||0));}
+
+/* ===== 面板 ===== */
+function setTab(t){tab=t;picked.clear();drawTabs();draw();}
+function drawTabs(){$("tabs").innerHTML=TABS.map(([k,n])=>`<button class="tab" role="tab" data-t="${k}" aria-selected="${tab===k}" type="button">${n}</button>`).join("")
+  +`<button class="tab" id="names" type="button" aria-pressed="${showNames}">${showNames?"隱藏座號":"顯示座號"}</button><span class="status" id="st"></span>`;}
+$("tabs").addEventListener("click",e=>{const b=e.target.closest(".tab");if(!b)return;if(b.id==="names"){showNames=!showNames;drawTabs();draw();load();return;}setTab(b.dataset.t);load();});
+function wall(kind,empty){const L=latest(kind);if(!L.length)return `<p class="empty">${empty}</p>`;
+  return `<p class="status" style="margin:0 0 10px">共 ${L.length} 則・點一下放大，再點一次關閉；長按（或右鍵）標記想討論的卡片</p><div class="wall">${L.map(r=>`<button class="cardw${picked.has(r.seat+kind)?" pick":""}" type="button" data-k="${esc(r.seat+kind)}" data-txt="${esc(r.text)}" data-who="${esc(r.seat)}"><span class="who">${showNames?"座號 "+esc(r.seat):"＃"}${r.role==="adv"?' <span class="adv">顧問團</span>':""}</span><span>${esc(r.text)}</span></button>`).join("")}</div>`;}
+function draw(){
+  const P=$("panel");
+  if(tab==="c1")P.innerHTML=wall("c1","學生送出任務一結論後，會出現在這裡。");
+  else if(tab==="c2")P.innerHTML=wall("c2","顧問團和挑戰任務二的同學送出後，會出現在這裡。");
+  else if(tab==="final")P.innerHTML=wall("final","學生送出「溫度計是如何測量溫度的？」後，會出現在這裡。");
+  else if(tab==="gate")P.innerHTML=`<div class="gate"><div>導學結束，輸入通關數字繼續</div><div class="code">${GATE_CODE}</div></div>`;
+  else if(tab==="lead")P.innerHTML=`<div class="lead"><b>教師導學（6 分）</b><ol>
+    <li>任務一結論牆：先挑一則只寫「溫度越高，液柱越高」的，問：「只知道這個，同學能知道這杯水幾度嗎？」</li>
+    <li>說明溫度計原理：液體受熱膨脹，溫度上升越多、液柱上升越多，兩者的變化有規律。</li>
+    <li>切到任務二結論牆，請一兩位顧問團分享：為什麼選冰點和沸點？</li>
+    <li>說明攝氏溫標的設立：冰水（冰未融完）定為 0、沸水定為 100，中間平分 100 等分。</li>
+    <li>切到「通關數字」，學生進入第 4 階，在自己的溫度計刻上攝氏溫標。</li></ol></div>`;
+  else if(tab==="vote"){P.innerHTML=`<div style="margin-bottom:12px"><button class="b${reveal?" on":""}" id="rv" type="button">${reveal?"隱藏答案":"顯示答案"}</button></div>`+QS.map((x,i)=>{const L=latest("q"+(i+1)),n=L.length||1;
+      return `<div class="q"><h3>${x.q}（${L.length} 人）</h3>${x.o.map((t,j)=>{const v="ABCD"[j],c=L.filter(r=>r.text===v).length;
+        return `<div class="barrow${reveal&&v===x.a?" right":""}"><span>(${v}) ${t}</span><span class="track"><span class="fill" style="display:block;width:${100*c/n}%"></span></span><span class="n">${c}</span></div>`;}).join("")}</div>`;}).join("");
+    $("rv").addEventListener("click",()=>{reveal=!reveal;draw();});}
+  P.querySelectorAll(".cardw").forEach(b=>{b.addEventListener("click",()=>{$("bigBox").innerHTML=`${b.dataset.txt}<small>${showNames?"座號 "+b.dataset.who:""}</small>`;$("big").classList.add("on");});
+    b.addEventListener("contextmenu",e=>{e.preventDefault();const k=b.dataset.k;picked.has(k)?picked.delete(k):picked.add(k);b.classList.toggle("pick");});});
+}
+$("big").addEventListener("click",()=>$("big").classList.remove("on"));
+drawFlow();tick();drawTabs();load();setInterval(()=>{if(!$("big").classList.contains("on"))load();},5000);
+</script>
+</body>
+</html>
