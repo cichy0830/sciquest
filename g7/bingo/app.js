@@ -233,6 +233,7 @@
     closeModal();
     if (parts[0] === "g" && parts[1]) return viewTablet(+parts[1]);
     if (parts[0] === "board") return viewBoard();
+    if (parts[0] === "flow") return viewFlow();
     if (parts[0] === "result") return viewResult();
     if (parts[0] === "sheets") return viewSheets();
     if (parts[0] === "me") return viewMe(parts[1] ? +parts[1] : null);
@@ -243,11 +244,20 @@
   window.addEventListener("hashchange", route);
   var rerender = null;
   Store.on(function () { if (rerender) rerender(); });
-  var wasPlaying = null;
+  var wasPlaying = null, lastPhase = null;
+  // 時間到：全螢幕閃爍提示（戰況頁、流程頁、平板都會出現）
+  function flashTimeUp(msg) {
+    var old = document.getElementById("flash"); if (old) old.remove();
+    var d = document.createElement("div"); d.id = "flash"; d.className = "flash"; d.innerHTML = "<b>" + esc(msg) + "</b><small>點一下關閉</small>";
+    d.onclick = function () { d.remove(); }; document.body.appendChild(d);
+    setTimeout(function () { if (d.parentNode) d.remove(); }, 8000);
+  }
   setInterval(function () {
     var st = derive(Store.get()), playing = canPlay(st);
     document.querySelectorAll("[data-timer]").forEach(function (e) { e.textContent = st.endAt ? fmt(timeLeft(st)) : "--:--"; });
     if (wasPlaying !== null && playing !== wasPlaying && rerender) rerender(); // 時間到時鎖住格子
+    if (lastPhase !== null && st.phase !== lastPhase && (lastPhase === "members" || lastPhase === "sprint") && /^#\/(flow|board)/.test(location.hash)) flashTimeUp(lastPhase === "members" ? "組員輪時間到！換組長衝刺" : "時間到！停止作答");
+    lastPhase = st.phase;
     wasPlaying = playing;
     autoAdvance(st);
   }, 500);
@@ -272,7 +282,7 @@
   }
   function navBar() {
     var g = GROUPS().map(function (x) { return '<a href="#/g/' + x.id + '">第' + x.id + '組</a>'; }).join("");
-    return '<div class="nav noprint"><a href="#/">首頁</a><a href="#/me">個人訂正</a>' + g + '<a href="#/board">戰況頁</a><a href="#/wall">任務牆</a><a href="#/result">結算</a><a href="#/sheets">策略單</a><a href="#/setup">分組</a></div>';
+    return '<div class="nav noprint"><a href="#/">首頁</a><a href="#/me">個人訂正</a>' + g + '<a href="#/flow">流程頁</a><a href="#/board">戰況頁</a><a href="#/wall">任務牆</a><a href="#/result">結算</a><a href="#/sheets">策略單</a><a href="#/setup">分組</a></div>';
   }
 
   // ---------- 首頁 ----------
@@ -285,6 +295,7 @@
         return '<a href="#/g/' + g.id + '" style="border-color:' + GROUP_COLORS[g.id] + '"><b style="color:' + GROUP_COLORS[g.id] + '">第 ' + g.id + " 組平板</b>" + g.members.map(function (m) { return m.role + " " + m.seat; }).join("、") + "</a>";
       }).join("") +
       '<a href="#/me" style="border-color:#1E2630"><b>📝 個人訂正（學生自己的平板）</b>選座號 → 和 e度 訂正錯題 → 貼到任務牆</a>' +
+      '<a href="#/flow"><b>流程頁（投影）</b>目前在做什麼：給學生和觀課老師看</a>' +
       '<a href="#/board"><b>戰況頁</b>老師控制：開始挑戰（自動計時）</a>' +
       '<a href="#/wall"><b>任務牆・待導學</b>各題訂正貼文、需要導學的題目</a>' +
       '<a href="#/setup"><b>分組設定</b>輸入各組顧問、組長、組員座號</a>' +
@@ -395,6 +406,97 @@
     return '<div class="q">' + esc(q.q) + "</div>" + t;
   }
 
+
+  // ---------- 流程頁（投影：學生現在要做／給觀課老師） ----------
+  var FLOW = [
+    { n: "開場", m: 6, d: ["看策略單：確認自己的組別、角色和要訂正的題目", "顧問帶本組分工：誰先訂正哪幾題"],
+      o: "分組沿用第二次段考期間的組別，每組有顧問、組長、組員。賓果盤是 704、705 錯誤率最高的 25 題；組員只能打自己答錯、而且已經訂正的題，訂正是得分的前提。" },
+    { n: "e度 訂正", m: 17, d: ["打開「個人訂正」，點一題 → 按「複製」", "貼到 e度，說出當時為什麼這樣選", "把【訂正紀錄】貼回任務牆", "顧問教本組多人錯的題；審查官審查任務牆貼文"],
+      o: "e度 不直接給答案：先問學生為什麼這樣選，再請他翻講義核對，最後一起判斷錯因（觀念錯、名詞混淆、讀題讀圖錯、粗心、猜的）。學生的原話保留在任務牆。沒有配組的顧問擔任審查官，用 ✓／❓ 檢查同學的訂正。", tab: "prog" },
+    { n: "就位", m: 1, d: ["拿起比賽平板", "決定第一位上場的組員"],
+      o: "每組一台比賽平板；學生自己的平板仍可以看任務牆。" },
+    { n: "組員輪", m: 0, game: "members", d: ["組員輪流上場，每人最多 4 題，答滿自動換人", "只能打自己答錯、而且已貼任務牆的題", "答錯一次可以補救，再錯就封格"],
+      o: "系統依讀卡資料鎖題：沒訂正就不能打。出的是仿題而不是原題，檢驗學生是否真的懂。時間到自動進入組長衝刺。" },
+    { n: "組長衝刺", m: 0, game: "sprint", d: ["組長連打 4 題，任選本組未佔、未封的格子", "目標：連成線！"],
+      o: "組長可以打不是自己錯的題，負責補線。3 位組員各 4 題，加上組長 4 題，共 16 格，剛好可以連成 5 條線，連成 5 條線加送一次扭蛋。" },
+    { n: "失守格救援", m: 6, d: ["看大螢幕：失守最多的格子", "答對的同學上台說明怎麼想", "全班沒人答對的題：聽老師導學"],
+      o: "由答對的同學說明，取代老師直接講解；任務牆上的訂正紀錄可以作為說明的依據。審查官標 ❓ 的題目也列在待導學。" },
+    { n: "公布名次", m: 3, d: ["公布名次（同分比連線數）", "獲勝組抽扭蛋；連成 5 條線的組加送一次"],
+      o: "課後下載 e度 對話紀錄，統計錯因並保留學生原話，作為自然領域會議試題檢討的資料。" }
+  ];
+  FLOW[3].m = META.memberMinutes; FLOW[4].m = META.sprintMinutes;
+  var fl = { cur: +(safeGet("bingo:flow:" + CLS) || 0), endAt: 0, pausedLeft: FLOW[0].m * 60000, running: false, tab: "now", lastGame: null };
+  function viewFlow() {
+    rerender = draw; draw();
+    function syncGame(st) {
+      var g = st.phase;
+      if (g !== fl.lastGame) {
+        if (g === "members") fl.cur = 3; else if (g === "sprint") fl.cur = 4;
+        else if (g === "ended" && (fl.lastGame === "members" || fl.lastGame === "sprint")) { fl.cur = 5; startStage(5); }
+        fl.lastGame = g; safeSet("bingo:flow:" + CLS, fl.cur);
+      }
+    }
+    function left(st) {
+      var S = FLOW[fl.cur];
+      if (S.game) return st.phase === S.game && st.endAt ? st.endAt - Date.now() : S.m * 60000;
+      return fl.running ? fl.endAt - Date.now() : fl.pausedLeft;
+    }
+    function startStage(i) { fl.cur = i; fl.pausedLeft = FLOW[i].m * 60000; fl.endAt = Date.now() + fl.pausedLeft; fl.running = !FLOW[i].game; fl.tab = FLOW[i].tab || "now"; safeSet("bingo:flow:" + CLS, i); }
+    function draw() {
+      var st = derive(Store.get()); syncGame(st);
+      var S = FLOW[fl.cur];
+      app.innerHTML = '<div class="wrap flowp" style="max-width:1700px">' + navBar() +
+        '<div class="top"><h1>' + CLS + ' 班・段考訂正賓果</h1>' + clsSwitch() +
+        '<span class="ftimer" id="ft" style="margin-left:auto"></span>' +
+        (S.game ? (st.phase === "idle" && S.game === "members" ? '<button id="fgo">開始挑戰（自動計時）</button>' : '<span class="pill">' + phaseName(st.phase) + "・自動計時</span>")
+          : '<button id="fplay">' + (fl.running ? "暫停" : "開始") + '</button><button class="ghost" id="fplus">＋1 分</button>') + "</div>" +
+        '<div class="flowbar">' + FLOW.map(function (x, i) {
+          return '<button class="fnode' + (i === fl.cur ? " now" : i < fl.cur ? " done" : "") + (x.game ? " game" : "") + '" data-i="' + i + '"><b>' + x.n + "</b><small>" + x.m + " 分" + (x.game ? "・自動" : "") + "</small></button>";
+        }).join("") + "</div>" +
+        '<div class="ftabs"><button class="' + (fl.tab === "now" ? "" : "ghost") + '" data-t="now">學生現在要做</button><button class="' + (fl.tab === "prog" ? "" : "ghost") + '" data-t="prog">訂正進度</button>' +
+        '<a class="ghostlink" href="#/result">結算・失守格 →</a><a class="ghostlink" href="#/wall">任務牆・待導學 →</a></div>' +
+        '<div class="fpanel">' + (fl.tab === "prog" ? progHTML() :
+          '<div class="kick">' + S.n + '・學生現在要做</div><ol class="fdo">' + S.d.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + "</ol>" +
+          '<div class="fobs"><b>給觀課老師</b>' + esc(S.o) + "</div>") + "</div></div>";
+      bindClsSwitch();
+      app.querySelectorAll(".fnode").forEach(function (b) { b.onclick = function () { startStage(+b.dataset.i); draw(); }; });
+      app.querySelectorAll("[data-t]").forEach(function (b) { b.onclick = function () { fl.tab = b.dataset.t; draw(); }; });
+      var pl = document.getElementById("fplay"), pu = document.getElementById("fplus"), go = document.getElementById("fgo");
+      if (pl) pl.onclick = function () { if (fl.running) { fl.pausedLeft = fl.endAt - Date.now(); fl.running = false; } else { fl.endAt = Date.now() + fl.pausedLeft; fl.running = true; } draw(); };
+      if (pu) pu.onclick = function () { if (fl.running) fl.endAt += 60000; else fl.pausedLeft += 60000; tickFlow(); };
+      if (go) go.onclick = function () { Store.push({ type: "phase", phase: "members", endAt: Date.now() + META.memberMinutes * 60000 }); };
+      tickFlow();
+    }
+    function tickFlow() {
+      var el = document.getElementById("ft"); if (!el) return;
+      var st = derive(Store.get()), ms = left(st), over = ms <= 0;
+      var s = Math.ceil(Math.abs(ms) / 1000);
+      el.textContent = (over && ms < 0 ? "-" : "") + Math.floor(s / 60) + ":" + ("0" + s % 60).slice(-2);
+      var alarm = over && (FLOW[fl.cur].game ? false : fl.running);
+      if (alarm && fl.flashed !== fl.cur + ":" + fl.endAt) { fl.flashed = fl.cur + ":" + fl.endAt; flashTimeUp(FLOW[fl.cur].n + " 時間到！"); }
+      document.querySelector(".flowp").classList.toggle("alarm", alarm);
+      el.classList.toggle("warn", !over && ms <= 60000 && (fl.running || FLOW[fl.cur].game && st.phase === FLOW[fl.cur].game));
+      if (st.phase !== fl.lastGame) draw();
+    }
+    if (!window.__flowTick) window.__flowTick = setInterval(function () { if (location.hash.indexOf("#/flow") === 0) tickFlow(); }, 250);
+  }
+  function progHTML() {
+    var W = CLASS().wrong || {}, seats = Object.keys(W).filter(function (k) { return W[k].length; });
+    var done = seats.filter(function (k) { return W[k].every(function (n) { return hasPosted(k, n); }); }).length;
+    var total = 0, posted = 0;
+    var cells = LAYOUT.slice().sort(function (a, b) { return a.examNo - b.examNo; }).map(function (it) {
+      var who = Object.keys(W).filter(function (k) { return W[k].indexOf(it.examNo) >= 0; });
+      var p = who.filter(function (k) { return hasPosted(k, it.examNo); }).length, vd = verdicts(it.examNo);
+      var bad = Object.keys(vd).filter(function (k) { return vd[k].v === "bad"; }).length, ok = Object.keys(vd).filter(function (k) { return vd[k].v === "ok"; }).length;
+      total += who.length; posted += p;
+      var pct = who.length ? p / who.length : 1;
+      return '<a class="pcell" href="#/wall/' + it.examNo + '"><span class="no">' + it.examNo + '</span><span class="u">' + esc(it.unit) + '</span><span class="bar"><i style="width:' + Math.round(pct * 100) + '%"></i></span><span class="c">已訂正 ' + p + "/" + who.length + "</span>" +
+        '<span class="c">審查 ✓' + ok + (bad ? ' <b class="bad">❓' + bad + "</b>" : "") + "</span></a>";
+    }).join("");
+    return '<div class="psum"><div><b>' + posted + "</b> / " + total + "<small>則錯題已貼任務牆</small></div><div><b>" + done + "</b> / " + seats.length + "<small>位同學訂正完所有盤上錯題</small></div></div>" +
+      '<div class="pgrid">' + cells + "</div>";
+  }
+
   // ---------- 戰況頁 ----------
   function viewBoard() {
     rerender = draw; draw();
@@ -464,7 +566,7 @@
       app.innerHTML = '<div class="wrap" style="max-width:1400px">' + navBar() +
         '<div class="top"><h1>結算・失守格救援</h1>' + trialBadge() + "</div>" +
         '<div class="res-sec"><h2>名次</h2><div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:8px">' + rank.map(function (x, i) {
-          return '<div class="pill" style="font-size:20px;padding:8px 16px;background:' + GROUP_COLORS[x.g] + ';color:#fff">' + (i + 1) + ". 第 " + x.g + " 組　" + x.s.score + " 分（" + x.s.cellsOwned + " 格、" + x.s.lines + " 線）</div>";
+          return '<div class="pill" style="font-size:20px;padding:8px 16px;background:' + GROUP_COLORS[x.g] + ';color:#fff">' + (i + 1) + ". 第 " + x.g + " 組　" + x.s.score + " 分（" + x.s.cellsOwned + " 格、" + x.s.lines + " 線）" + (x.s.lines >= 5 ? "　🎁 加送扭蛋" : "") + "</div>";
         }).join("") + "</div></div>" +
         section("失守格救援：請答對的同學分享", "答錯或失守最多的格子排在前面。點題號放大仿題，請答對的同學上台說明怎麼想。", lostRows, true) +
         section("全班沒人答對：教師導學", "有人挑戰、但沒有人答對的格子。", noneRows, false) +

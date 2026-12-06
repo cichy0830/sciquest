@@ -8,7 +8,7 @@ window.BINGO = {
   "title": "第二次段考 訂正賓果",
   "trial": true,
   "memberShots": 4,
-  "leaderShots": 3,
+  "leaderShots": 4,
   "defaultClass": "705",
   "memberMinutes": 9,
   "sprintMinutes": 3,
