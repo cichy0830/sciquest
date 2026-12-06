@@ -18,6 +18,40 @@
   if (classNames.indexOf(CLS) < 0) CLS = classNames[0];
   function CLASS() { return B.classes[CLS]; }
 
+  // ---------- 一鍵切換上課班級 ----------
+  // 網址沒有指定 ?cls= 的裝置（組別平板、戰況頁、任務牆…）會跟著老師按的班級自動切換；
+  // 學生個人訂正頁的網址帶 ?cls=，固定在自己的班級，不受影響。
+  var FOLLOW = !params.get("cls"), CTLRUN = (META.run || "g7bingo") + "-ctl", CTLKEY = "bingo:ctl:" + CTLRUN;
+  function applyCtl(c) {
+    if (!c || !B.classes[c] || c === CLS) return;
+    safeSet("bingo:cls", c);
+    if (FOLLOW) location.reload();
+  }
+  function pollCtl() {
+    if (!META.api) return applyCtl(safeGet(CTLKEY));
+    fetch(META.api + "?run=" + encodeURIComponent(CTLRUN) + "&_=" + Date.now()).then(function (r) { return r.json(); }).then(function (d) {
+      var c = null; (d.rows || []).forEach(function (row) { try { var o = JSON.parse(row.text); if (o.type === "class") c = o.cls; } catch (e) {} });
+      applyCtl(c);
+    }).catch(function () {});
+  }
+  function setClass(c) {
+    var go = function () { safeSet("bingo:cls", c); location.href = location.pathname + location.hash; };
+    if (!META.api) { safeSet(CTLKEY, c); return go(); }
+    fetch(META.api, { method: "POST", body: JSON.stringify({ run: CTLRUN, seat: "T", role: "bingo", kind: "ev", text: JSON.stringify({ type: "class", cls: c, t: Date.now() }), t: Date.now() }) })
+      .then(go, function () { alert("網路連線失敗，請再按一次"); });
+  }
+  function clsSwitch() {
+    return '<span class="clsw noprint">上課班級：' + classNames.slice().sort().map(function (c) {
+      return '<button class="' + (c === CLS ? "" : "ghost") + '" data-cls="' + c + '">' + c + "</button>";
+    }).join("") + "</span>";
+  }
+  function bindClsSwitch() {
+    document.querySelectorAll("[data-cls]").forEach(function (b) {
+      b.onclick = function () { if (b.dataset.cls !== CLS || !FOLLOW) { b.textContent = "切換中…"; setClass(b.dataset.cls); } };
+    });
+  }
+  if (FOLLOW) { setTimeout(pollCtl, 800); setInterval(pollCtl, 4000); window.addEventListener("storage", function (e) { if (e.key === CTLKEY) applyCtl(e.newValue); }); }
+
   // ---------- 賓果板配置：錯誤率最高的題目放在能連最多線的格子 ----------
   var LINES = [];
   for (var r = 0; r < 5; r++) LINES.push([0, 1, 2, 3, 4].map(function (c) { return r * 5 + c; }));
@@ -267,7 +301,7 @@
         : st.phase === "members" ? (act ? "上場中：組員 " + act + "（已答 " + (G.seatShots[act] || 0) + "/" + META.memberShots + "）— 黃框是你可以打的題；灰色「先貼任務牆」的題，要先用自己的平板貼完才能打。" : "請先在右邊選「誰上場」。每人最多 " + META.memberShots + " 題，答滿會自動鎖住、換下一位。")
         : "組長衝刺：組長選最有利的格子，連打 " + META.leaderShots + " 題！";
       app.innerHTML = '<div class="wrap">' + navBar() +
-        '<div class="tab-head"><span class="gname" style="background:' + color + '">第 ' + gid + ' 組</span><span class="pill">' + phaseName(st.phase) + "</span>" + trialBadge() + '<span class="timer" data-timer>' + (st.endAt ? fmt(timeLeft(st)) : "--:--") + "</span></div>" +
+        '<div class="tab-head"><span class="gname" style="background:' + color + '">' + CLS + ' 第 ' + gid + ' 組</span><span class="pill">' + phaseName(st.phase) + "</span>" + trialBadge() + '<span class="timer" data-timer>' + (st.endAt ? fmt(timeLeft(st)) : "--:--") + "</span></div>" +
         '<div class="banner">' + msg + "</div>" +
         '<div class="tab-main"><div class="board">' + LAYOUT.map(function (it, pos) { return cellHTML(it, pos, G.cells[pos], color, playing && !!act, canSet, act); }).join("") + "</div>" +
         '<div class="side">' + (st.phase === "members" ? '<h3>誰上場？</h3><div class="who-btns">' + members.map(function (m) {
@@ -356,7 +390,7 @@
       var st = derive(Store.get());
       var groups = GROUPS(), best = Math.max.apply(null, groups.map(function (g) { return st.groups[g.id].score; }));
       app.innerHTML = '<div class="wrap" style="max-width:1600px">' + navBar() +
-        '<div class="top"><h1>' + esc(META.title) + '</h1><span class="pill">' + phaseName(st.phase) + "</span>" + trialBadge() +
+        '<div class="top"><h1>' + CLS + " 班・" + esc(META.title) + '</h1><span class="pill">' + phaseName(st.phase) + "</span>" + trialBadge() + clsSwitch() +
         '<span class="timer bigtimer" data-timer style="margin-left:auto">' + (st.endAt ? fmt(timeLeft(st)) : "--:--") + "</span></div>" +
         '<div class="ctrl noprint" style="margin-bottom:14px">' +
         (st.phase === "idle" ? '<button id="b-mem">開始挑戰（組員輪 ' + META.memberMinutes + ' 分 → 組長衝刺 ' + META.sprintMinutes + ' 分，自動計時）</button>' :
@@ -376,6 +410,7 @@
       var bm = document.getElementById("b-mem"), be = document.getElementById("b-end");
       if (bm) bm.onclick = function () { Store.push({ type: "phase", phase: "members", endAt: Date.now() + META.memberMinutes * 60000 }); };
       if (be) be.onclick = function () { Store.push({ type: "phase", phase: "ended", endAt: 0 }).then(function () { location.hash = "#/result"; }); };
+      bindClsSwitch();
       document.getElementById("b-reset").onclick = function () {
         openModal('<h2>重設全部紀錄？</h2><p class="q">所有組的格子、分數和作答紀錄都會清空，無法復原。</p><div class="actions"><button class="ghost" id="c">取消</button><button class="warn" id="y">清空</button></div>');
         document.getElementById("c").onclick = closeModal;
@@ -637,12 +672,13 @@
     rerender = null;
     var G = GROUPS(), seats = Object.keys(CLASS().wrong);
     function seatsOf(g, role) { return g.members.filter(function (m) { return m.role === role; }).map(function (m) { return +m.seat; }).join(" "); }
-    app.innerHTML = '<div class="wrap">' + navBar() + '<div class="top"><h1>' + CLS + ' 班・分組設定</h1></div>' +
+    app.innerHTML = '<div class="wrap">' + navBar() + '<div class="top"><h1>' + CLS + ' 班・分組設定</h1>' + clsSwitch() + '</div>' +
       '<p class="muted">輸入座號，多個座號用空白隔開。按「儲存」後，各組平板、戰況頁、策略單都會改用這份分組。本班座號：' + seats.map(function (x) { return +x; }).join(" ") + "</p>" +
       '<table class="setup"><tr><th>組別</th><th>顧問</th><th>組長</th><th>組員</th></tr>' + [1, 2, 3, 4, 5].map(function (i) {
         var g = G.filter(function (x) { return x.id === i; })[0] || { members: [] };
         return "<tr><td>第 " + i + ' 組</td><td><input data-g="' + i + '" data-r="顧問" value="' + seatsOf(g, "顧問") + '"></td><td><input data-g="' + i + '" data-r="組長" value="' + seatsOf(g, "組長") + '"></td><td><input data-g="' + i + '" data-r="組員" value="' + seatsOf(g, "組員") + '"></td></tr>';
       }).join("") + '</table><div class="actions" style="justify-content:flex-start"><button id="save">儲存分組</button><span id="sv" class="muted"></span></div></div>';
+    bindClsSwitch();
     document.getElementById("save").onclick = function () {
       var out = [1, 2, 3, 4, 5].map(function (i) { return { id: i, members: [] }; }), used = {}, err = "";
       app.querySelectorAll("input[data-g]").forEach(function (inp) {
