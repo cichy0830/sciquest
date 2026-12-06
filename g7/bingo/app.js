@@ -608,14 +608,20 @@
       if (!seat) return chooseSeat();
       if (isReviewer(seat)) return reviewerPage();
       var wrong = (CLASS().wrong[seat] || []).filter(function (n) { return boardNos().indexOf(n) >= 0; });
-      if (no && wrong.indexOf(no) >= 0) return itemPage(no);
+      var others = ((CLASS().wrongAll || {})[seat] || []).filter(function (n) { return boardNos().indexOf(n) < 0; });
+      if (no && wrong.indexOf(no) >= 0) return itemPage(no, false);
+      if (no && others.indexOf(no) >= 0) return itemPage(no, true);
       var done = wrong.filter(function (n) { return hasPosted(seat, n); }).length;
       app.innerHTML = '<div class="wrap me">' + navBar() + '<div class="top"><h1>' + CLS + " 班 " + seat + ' 號・個人訂正</h1><button class="ghost" id="chg">換座號</button></div>' +
         '<div class="banner">你在賓果盤上有 <b>' + wrong.length + '</b> 題答錯，已貼任務牆 <b>' + done + "</b> 題。<br>點一題 → 複製開頭給 e度 → 和 e度 討論 → 把 e度 整理的【訂正紀錄】貼回來。<b>貼過任務牆的題目，比賽時才能作答。</b></div>" +
         '<div class="melist">' + wrong.map(function (n) {
           var it = LAYOUT.filter(function (x) { return x.examNo === n; })[0], ok = hasPosted(seat, n);
           return '<a class="mi' + (ok ? " ok" : "") + '" href="#/me/' + n + '"><span class="no">' + n + "</span><span>" + esc(it.unit) + "</span><b>" + (ok ? "✓ 已貼" : "未訂正") + "</b><small>任務牆 " + wallPosts(n).length + " 則</small></a>";
-        }).join("") + "</div>" + (wrong.length ? "" : '<p class="muted">賓果盤上沒有你答錯的題目，可以去幫組員，或到任務牆看看大家的訂正。</p>') + "</div>";
+        }).join("") + "</div>" + (wrong.length ? "" : '<p class="muted">賓果盤上沒有你答錯的題目，可以去幫組員，或到任務牆看看大家的訂正。</p>') +
+        (others.length ? '<h2 style="margin-top:22px">其他錯題（不在賓果盤，回家可以繼續和 e度 訂正）</h2><div class="melist">' + others.map(function (n) {
+          var o = B.others[n] || {};
+          return '<a class="mi" href="#/me/' + n + '"><span class="no">' + n + "</span><span>" + esc(o.unit || "") + "</span><small>不在賓果盤</small></a>";
+        }).join("") + "</div>" : "") + "</div>";
       document.getElementById("chg").onclick = function () { seat = ""; safeSet("bingo:me:" + CLS, ""); draw(); };
     }
     function reviewerPage() {
@@ -644,10 +650,10 @@
         seats.map(function (x) { return '<button class="ghost" data-s="' + x + '">' + (+x) + "</button>"; }).join("") + "</div></div>";
       app.querySelectorAll("[data-s]").forEach(function (b) { b.onclick = function () { seat = b.dataset.s; safeSet("bingo:me:" + CLS, seat); draw(); }; });
     }
-    function itemPage(n) {
-      var it = LAYOUT.filter(function (x) { return x.examNo === n; })[0];
+    function itemPage(n, off) {
+      var it = off ? B.others[n] : LAYOUT.filter(function (x) { return x.examNo === n; })[0];
       var mine = wallPosts(n).filter(function (p) { return p.seat === seat; })[0];
-      var opener = "我要訂正自然科第二次段考第 " + n + " 題。\n題目：" + (it.stem || "") + "\n選項：" + (it.opts || "") + "\n" + pickText(seat, n) + "。";
+      var opener = "我要訂正自然科第二次段考第 " + n + " 題" + (off ? "（這題不在賓果盤上）" : "") + "。\n題目：" + (it.stem || "") + "\n選項：" + (it.opts || "") + (it.fig ? "\n圖的說明：" + it.fig : "") + "\n" + pickText(seat, n) + "。";
       app.innerHTML = '<div class="wrap me">' + navBar() + '<div class="top"><a class="ghostlink" href="#/me">← 我的錯題</a><h1>第 ' + n + " 題 <span class=\"pill\">" + esc(it.unit) + "</span></h1>" + (mine ? '<span class="pill okp">✓ 已貼任務牆</span>' : "") + "</div>" +
         '<div class="step3"><div class="st"><b>① 複製開頭，貼到 e度</b><div class="copyline">' + esc(opener).replace(/\n/g, "<br>") + '</div><button id="cp">複製</button><span class="muted" id="cpm"></span></div>' +
         '<div class="st"><b>② 和 e度 討論</b><p class="muted" style="margin:4px 0">說出你當時為什麼這樣選，回答 e度 的提問。e度 最後會整理一段【訂正紀錄】。</p></div>' +
@@ -656,6 +662,16 @@
         '<label class="muted">我的訂正（會貼到任務牆）</label><textarea id="fix" style="min-height:90px">' + esc(mine ? mine.fix : "") + "</textarea>" +
         '<div class="actions" style="justify-content:flex-start"><button id="send">' + (mine ? "更新任務牆" : "貼到任務牆") + '</button><span id="sm" class="muted"></span></div></div></div>' +
         '<h2 style="margin-top:22px">任務牆：大家怎麼訂正第 ' + n + " 題</h2>" + '<div id="wl">' + wallCards(n, false, null, seat) + "</div></div>";
+      if (off) {
+        var sts = app.querySelectorAll(".step3 .st"); if (sts[2]) sts[2].remove();
+        var h2 = app.querySelector(".me > h2"), wl = document.getElementById("wl"); if (h2) h2.remove(); if (wl) wl.remove();
+        app.querySelector(".step3").insertAdjacentHTML("beforeend", '<div class="banner">這一題不在今天的賓果盤上，不用貼任務牆。可以現在和 e度 訂正；今天沒做完，也歡迎回家後繼續用 e度 訂正。</div>');
+        document.getElementById("cp").onclick = function () {
+          var done = function () { document.getElementById("cpm").textContent = "已複製，去 e度 貼上"; };
+          if (navigator.clipboard) navigator.clipboard.writeText(opener).then(done, function () { fallbackCopy(opener); done(); }); else { fallbackCopy(opener); done(); }
+        };
+        rerender = null; return;
+      }
       var cause = mine ? mine.cause : "";
       function paintCause() { app.querySelectorAll(".cb").forEach(function (b) { b.className = (b.dataset.c === cause ? "" : "ghost ") + "cb"; }); }
       paintCause();
