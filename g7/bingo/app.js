@@ -148,6 +148,15 @@
     var g = null; Store.all().forEach(function (e) { if (e.type === "groups") g = e.groups; });
     return g || CLASS().groups;
   }
+  function REVIEWERS() {
+    var r = null; Store.all().forEach(function (e) { if (e.type === "groups" && e.reviewers) r = e.reviewers; });
+    return r || CLASS().reviewers || [];
+  }
+  function isReviewer(seat) { return REVIEWERS().indexOf(seat) >= 0; }
+  function verdicts(no) {
+    var m = {}; Store.all().forEach(function (e) { if (e.type === "react" && e.no === no && (e.v === "ok" || e.v === "bad") && isReviewer(e.seat)) m[e.to] = e; });
+    return m;
+  }
   // 任務牆：每位同學每題只算最後一則
   function wallPosts(no) {
     var m = {}; Store.all().forEach(function (e) { if (e.type === "fix" && (no == null || e.no === no)) m[e.seat + ":" + e.no] = e; });
@@ -257,7 +266,10 @@
     });
   }
 
-  function trialBadge() { return Store.all().some(function (e) { return e.type === "groups"; }) ? "" : '<span class="pill trial">暫定分組（請到「分組設定」輸入）</span>'; }
+  function trialBadge() {
+    var miss = GROUPS().filter(function (g) { return !g.members.length; }).map(function (g) { return g.id; });
+    return miss.length ? '<span class="pill trial">第 ' + miss.join("、") + " 組還沒有名單（請到「分組設定」輸入）</span>" : "";
+  }
   function navBar() {
     var g = GROUPS().map(function (x) { return '<a href="#/g/' + x.id + '">第' + x.id + '組</a>'; }).join("");
     return '<div class="nav noprint"><a href="#/">首頁</a><a href="#/me">個人訂正</a>' + g + '<a href="#/board">戰況頁</a><a href="#/wall">任務牆</a><a href="#/result">結算</a><a href="#/sheets">策略單</a><a href="#/setup">分組</a></div>';
@@ -547,7 +559,7 @@
 
   // ---------- 任務牆卡片（共用） ----------
   function wallCards(no, showSeat, hi, mySeat) {
-    var L = wallPosts(no), R = reactions(no);
+    var L = wallPosts(no), R = reactions(no), VD = verdicts(no), rev = mySeat && isReviewer(mySeat);
     if (!L.length) return '<p class="muted">還沒有人貼這一題。</p>';
     return '<div class="wallg">' + L.map(function (p) {
       var x = R[p.seat] || { agree: 0, ask: 0 }, ask = x.ask >= 2 && x.ask >= x.agree;
@@ -555,11 +567,21 @@
       return '<div class="wcard' + (hi && hi[p.seat] ? " hi" : "") + (ask ? " ask" : "") + '" data-big="' + esc(p.fix) + '">' +
         '<div class="wwho">' + (showSeat ? p.seat + " 號" : "＃") + (p.cause ? '<span class="cause">' + esc(p.cause) + "</span>" : "") + "</div>" +
         '<div class="wtxt">' + esc(p.fix) + "</div>" +
+        (VD[p.seat] ? '<div class="vd ' + VD[p.seat].v + '">審查官 ' + (VD[p.seat].v === "ok" ? "✓ 觀念正確" : "❓ " + esc(VD[p.seat].note || "需要再釐清")) + "</div>" : "") +
+        (rev && !mine ? '<div class="revbar"><button class="mini" data-rv="ok" data-to="' + p.seat + '" data-no="' + no + '">✓ 正確</button><input class="rvnote" placeholder="有問題的話，寫一句提醒" data-to="' + p.seat + '"><button class="mini" data-rv="bad" data-to="' + p.seat + '" data-no="' + no + '">❓ 有問題</button></div>' : "") +
         '<div class="wrc">' + (mySeat && !mine ? '<button class="mini" data-r="agree" data-to="' + p.seat + '" data-no="' + no + '">👍 ' + x.agree + '</button><button class="mini" data-r="ask" data-to="' + p.seat + '" data-no="' + no + '">❓ ' + x.ask + "</button>"
           : "<span>👍 " + x.agree + "</span><span>❓ " + x.ask + "</span>") + "</div></div>";
     }).join("") + "</div>";
   }
   function bindCards(mySeat) {
+    document.querySelectorAll("[data-rv]").forEach(function (b) {
+      b.onclick = function (e) {
+        e.stopPropagation();
+        var inp = document.querySelector('.rvnote[data-to="' + b.dataset.to + '"]'), note = inp ? inp.value.trim() : "";
+        if (b.dataset.rv === "bad" && !note) { inp.focus(); inp.placeholder = "請先寫一句：哪裡有問題？"; return; }
+        Store.push({ type: "react", seat: mySeat, to: b.dataset.to, no: +b.dataset.no, v: b.dataset.rv, note: note });
+      };
+    });
     document.querySelectorAll("[data-r]").forEach(function (b) {
       b.onclick = function (e) { e.stopPropagation(); Store.push({ type: "react", seat: mySeat, to: b.dataset.to, no: +b.dataset.no, v: b.dataset.r }); };
     });
@@ -580,10 +602,11 @@
   }
   function viewMe(no) {
     var seat = safeGet("bingo:me:" + CLS) || "";
-    rerender = function () { if (!document.querySelector(".modal") && !document.activeElement.matches("textarea")) draw(); };
+    rerender = function () { if (!document.querySelector(".modal") && !document.activeElement.matches("textarea,input")) draw(); };
     draw();
     function draw() {
       if (!seat) return chooseSeat();
+      if (isReviewer(seat)) return reviewerPage();
       var wrong = (CLASS().wrong[seat] || []).filter(function (n) { return boardNos().indexOf(n) >= 0; });
       if (no && wrong.indexOf(no) >= 0) return itemPage(no);
       var done = wrong.filter(function (n) { return hasPosted(seat, n); }).length;
@@ -594,6 +617,26 @@
           return '<a class="mi' + (ok ? " ok" : "") + '" href="#/me/' + n + '"><span class="no">' + n + "</span><span>" + esc(it.unit) + "</span><b>" + (ok ? "✓ 已貼" : "未訂正") + "</b><small>任務牆 " + wallPosts(n).length + " 則</small></a>";
         }).join("") + "</div>" + (wrong.length ? "" : '<p class="muted">賓果盤上沒有你答錯的題目，可以去幫組員，或到任務牆看看大家的訂正。</p>') + "</div>";
       document.getElementById("chg").onclick = function () { seat = ""; safeSet("bingo:me:" + CLS, ""); draw(); };
+    }
+    function reviewerPage() {
+      if (no) return reviewItem(no);
+      var items = LAYOUT.map(function (it) {
+        var posts = wallPosts(it.examNo), vd = verdicts(it.examNo), done = posts.filter(function (p) { return vd[p.seat]; }).length;
+        return { it: it, n: posts.length, todo: posts.length - done };
+      }).sort(function (a, b) { return b.todo - a.todo || b.n - a.n || a.it.examNo - b.it.examNo; });
+      app.innerHTML = '<div class="wrap me">' + navBar() + '<div class="top"><h1>' + CLS + " 班 " + seat + ' 號・任務牆審查官</h1><button class="ghost" id="chg">換座號</button></div>' +
+        '<div class="banner">你的任務：看各題任務牆上同學貼的訂正。<b>觀念正確</b>按「✓ 正確」；<b>有錯或講不清楚</b>寫一句提醒再按「❓ 有問題」。你標 ❓ 的題目，會出現在老師的「待導學」清單。待審多的題目排在前面。</div>' +
+        '<div class="melist">' + items.map(function (x) {
+          return '<a class="mi' + (x.n && !x.todo ? " ok" : "") + '" href="#/me/' + x.it.examNo + '"><span class="no">' + x.it.examNo + "</span><span>" + esc(x.it.unit) + "</span><b>" + (x.todo ? "待審 " + x.todo + " 則" : x.n ? "✓ 審完" : "還沒有貼文") + "</b><small>任務牆 " + x.n + " 則</small></a>";
+        }).join("") + "</div></div>";
+      document.getElementById("chg").onclick = function () { seat = ""; safeSet("bingo:me:" + CLS, ""); draw(); };
+    }
+    function reviewItem(n) {
+      var it = LAYOUT.filter(function (x) { return x.examNo === n; })[0];
+      app.innerHTML = '<div class="wrap me">' + navBar() + '<div class="top"><a class="ghostlink" href="#/me">← 全部題目</a><h1>審查第 ' + n + ' 題 <span class="pill">' + esc(it.unit) + "</span></h1></div>" +
+        '<div class="banner">正解與觀念：' + esc(it.concept) + "</div>" + '<div id="wl">' + wallCards(n, true, null, seat) + "</div></div>";
+      bindCards(seat);
+      rerender = function () { var w = document.getElementById("wl"); if (w && !document.activeElement.matches("input")) { w.innerHTML = wallCards(n, true, null, seat); bindCards(seat); } };
     }
     function chooseSeat() {
       var seats = Object.keys(CLASS().wrong).sort();
@@ -651,18 +694,19 @@
         groups.forEach(function (g) { var c = st.groups[g.id].cells[pos]; tries = tries.concat(c.tries); });
         tries.forEach(function (t) { if (t.ok) right++; else wrongN++; });
         var R = reactions(it.examNo), ask = 0; Object.keys(R).forEach(function (k) { ask += R[k].ask; });
-        return { it: it, pos: pos, posts: wallPosts(it.examNo).length, wrong: wrongN, right: right, ask: ask };
+        var VD = verdicts(it.examNo), bad = Object.keys(VD).filter(function (k) { return VD[k].v === "bad"; }).length;
+        return { it: it, pos: pos, posts: wallPosts(it.examNo).length, wrong: wrongN, right: right, ask: ask, bad: bad };
       });
-      var need = info.filter(function (x) { return x.wrong >= 2 || (x.wrong > 0 && x.right === 0); }).sort(function (a, b) { return (a.right ? 1 : 0) - (b.right ? 1 : 0) || b.wrong - a.wrong; });
+      var need = info.filter(function (x) { return x.wrong >= 2 || (x.wrong > 0 && x.right === 0) || x.bad > 0; }).sort(function (a, b) { return (a.right ? 1 : 0) - (b.right ? 1 : 0) || b.wrong - a.wrong; });
       var cur = no ? info.filter(function (x) { return x.it.examNo === no; })[0] : null;
       app.innerHTML = '<div class="wrap" style="max-width:1500px">' + navBar() + '<div class="top"><h1>任務牆' + (cur ? "・第 " + no + " 題" : "・待導學") + '</h1><span class="pill">' + phaseName(st.phase) + '</span><span class="timer" data-timer>' + (st.endAt ? fmt(timeLeft(st)) : "--:--") + '</span><button class="ghost" id="seatT" style="margin-left:auto">' + (wallSeat ? "隱藏座號" : "顯示座號") + "</button></div>" +
         (cur ? '<p><a href="#/wall">← 回到全部題目</a>　遊戲答錯 ' + cur.wrong + " 次・答對 " + cur.right + " 次・❓ " + cur.ask + "</p>" + wallCards(no, wallSeat) :
-        '<div class="res-sec"><h2>需要導學（答錯 2 次以上，或有人挑戰但沒人答對）</h2>' + (need.length ? '<div class="needs">' + need.map(chip).join("") + "</div>" : '<p class="muted">目前沒有。</p>') + "</div>" +
+        '<div class="res-sec"><h2>需要導學（答錯 2 次以上、有人挑戰但沒人答對、或審查官標 ❓）</h2>' + (need.length ? '<div class="needs">' + need.map(chip).join("") + "</div>" : '<p class="muted">目前沒有。</p>') + "</div>" +
         '<div class="res-sec"><h2>全部題目（點題號看貼文）</h2><div class="needs">' + info.slice().sort(function (a, b) { return a.it.examNo - b.it.examNo; }).map(chip).join("") + "</div></div>") + "</div>";
       document.getElementById("seatT").onclick = function () { wallSeat = !wallSeat; draw(); };
       bindCards();
       function chip(x) {
-        return '<a class="nchip' + (x.right === 0 && x.wrong > 0 ? " none" : "") + '" href="#/wall/' + x.it.examNo + '"><span class="no">' + x.it.examNo + "</span><span>" + esc(x.it.unit) + "</span><small>貼文 " + x.posts + "・❓" + x.ask + "<br>答錯 " + x.wrong + "・答對 " + x.right + "</small></a>";
+        return '<a class="nchip' + (x.right === 0 && x.wrong > 0 ? " none" : "") + '" href="#/wall/' + x.it.examNo + '"><span class="no">' + x.it.examNo + "</span><span>" + esc(x.it.unit) + "</span><small>貼文 " + x.posts + "・❓" + x.ask + (x.bad ? "・審查❓" + x.bad : "") + "<br>答錯 " + x.wrong + "・答對 " + x.right + "</small></a>";
       }
     }
   }
@@ -677,7 +721,7 @@
       '<table class="setup"><tr><th>組別</th><th>顧問</th><th>組長</th><th>組員</th></tr>' + [1, 2, 3, 4, 5].map(function (i) {
         var g = G.filter(function (x) { return x.id === i; })[0] || { members: [] };
         return "<tr><td>第 " + i + ' 組</td><td><input data-g="' + i + '" data-r="顧問" value="' + seatsOf(g, "顧問") + '"></td><td><input data-g="' + i + '" data-r="組長" value="' + seatsOf(g, "組長") + '"></td><td><input data-g="' + i + '" data-r="組員" value="' + seatsOf(g, "組員") + '"></td></tr>';
-      }).join("") + '</table><div class="actions" style="justify-content:flex-start"><button id="save">儲存分組</button><span id="sv" class="muted"></span></div></div>';
+      }).join("") + '<tr><td>審查官</td><td colspan="3"><input id="revs" value="' + REVIEWERS().map(function (x) { return +x; }).join(" ") + '" placeholder="沒分到組的顧問座號"></td></tr></table><div class="actions" style="justify-content:flex-start"><button id="save">儲存分組</button><span id="sv" class="muted"></span></div></div>';
     bindClsSwitch();
     document.getElementById("save").onclick = function () {
       var out = [1, 2, 3, 4, 5].map(function (i) { return { id: i, members: [] }; }), used = {}, err = "";
@@ -689,10 +733,17 @@
           used[s2] = 1; out[+inp.dataset.g - 1].members.push({ seat: s2, role: inp.dataset.r });
         });
       });
+      var revs = [];
+      document.getElementById("revs").value.split(/[\s,，、]+/).filter(Boolean).forEach(function (x) {
+        var s2 = String(+x).padStart(2, "0");
+        if (seats.indexOf(s2) < 0) err = err || ("座號 " + x + " 不在本班名單");
+        if (used[s2]) err = err || ("座號 " + x + " 重複了");
+        used[s2] = 1; revs.push(s2);
+      });
       var sv = document.getElementById("sv");
       if (err) { sv.textContent = err; return; }
       sv.textContent = "儲存中…";
-      Store.push({ type: "groups", groups: out }).then(function (r) { sv.textContent = r.ok ? "✓ 已儲存（各台平板幾秒內會更新）" : r.error; });
+      Store.push({ type: "groups", groups: out, reviewers: revs }).then(function (r) { sv.textContent = r.ok ? "✓ 已儲存（各台平板幾秒內會更新）" : r.error; });
     };
   }
 
