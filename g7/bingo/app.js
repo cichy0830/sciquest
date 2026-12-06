@@ -88,10 +88,12 @@
       try { raw = r ? JSON.parse(r) : []; } catch (e) { raw = []; }
     }
     function saveLocal() { if (!mem) safeSet(key, JSON.stringify(raw)); if (bc) try { bc.postMessage("x"); } catch (e) {} }
+    // 試算表會把座號 "01" 存成數字 1，讀回時補回兩位數
+    function padSeat(x) { x = String(x); return /^\d$/.test(x) ? "0" + x : x; }
     function rowToEv(r) {
       var o; try { o = JSON.parse(r.text); } catch (e) { return null; }
       if (r.kind === "ev") return o;
-      if (r.kind === "fix" || r.kind === "react") { o.type = r.kind; o.seat = String(r.seat); return o; }
+      if (r.kind === "fix" || r.kind === "react") { o.type = r.kind; o.seat = padSeat(r.seat); return o; }
       return null;
     }
     if (!api) {
