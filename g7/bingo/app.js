@@ -647,9 +647,9 @@
     function itemPage(n) {
       var it = LAYOUT.filter(function (x) { return x.examNo === n; })[0];
       var mine = wallPosts(n).filter(function (p) { return p.seat === seat; })[0];
-      var opener = "我要訂正自然科第二次段考第 " + n + " 題，" + pickText(seat, n) + "。";
+      var opener = "我要訂正自然科第二次段考第 " + n + " 題。\n題目：" + (it.stem || "") + "\n選項：" + (it.opts || "") + "\n" + pickText(seat, n) + "。";
       app.innerHTML = '<div class="wrap me">' + navBar() + '<div class="top"><a class="ghostlink" href="#/me">← 我的錯題</a><h1>第 ' + n + " 題 <span class=\"pill\">" + esc(it.unit) + "</span></h1>" + (mine ? '<span class="pill okp">✓ 已貼任務牆</span>' : "") + "</div>" +
-        '<div class="step3"><div class="st"><b>① 複製開頭，貼到 e度</b><div class="copyline">' + esc(opener) + '</div><button id="cp">複製</button><span class="muted" id="cpm"></span></div>' +
+        '<div class="step3"><div class="st"><b>① 複製開頭，貼到 e度</b><div class="copyline">' + esc(opener).replace(/\n/g, "<br>") + '</div><button id="cp">複製</button><span class="muted" id="cpm"></span></div>' +
         '<div class="st"><b>② 和 e度 討論</b><p class="muted" style="margin:4px 0">說出你當時為什麼這樣選，回答 e度 的提問。e度 最後會整理一段【訂正紀錄】。</p></div>' +
         '<div class="st"><b>③ 把【訂正紀錄】整段貼在這裡</b><textarea id="paste" placeholder="長按 → 貼上 e度 的【訂正紀錄】">' + "</textarea>" +
         '<div class="cz">錯因：' + CAUSES.map(function (c) { return '<button class="ghost cb" data-c="' + c + '">' + c + "</button>"; }).join("") + "</div>" +
