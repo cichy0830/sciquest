@@ -780,11 +780,11 @@ window.BINGO = {
      "id": 1,
      "members": [
       {
-       "seat": "13",
+       "seat": "17",
        "role": "顧問"
       },
       {
-       "seat": "05",
+       "seat": "03",
        "role": "組長"
       },
       {
@@ -792,7 +792,32 @@ window.BINGO = {
        "role": "組員"
       },
       {
+       "seat": "18",
+       "role": "組員"
+      },
+      {
        "seat": "11",
+       "role": "組員"
+      }
+     ]
+    },
+    {
+     "id": 2,
+     "members": [
+      {
+       "seat": "27",
+       "role": "顧問"
+      },
+      {
+       "seat": "07",
+       "role": "組長"
+      },
+      {
+       "seat": "14",
+       "role": "組員"
+      },
+      {
+       "seat": "09",
        "role": "組員"
       },
       {
@@ -802,35 +827,10 @@ window.BINGO = {
      ]
     },
     {
-     "id": 2,
-     "members": [
-      {
-       "seat": "10",
-       "role": "顧問"
-      },
-      {
-       "seat": "26",
-       "role": "組長"
-      },
-      {
-       "seat": "09",
-       "role": "組員"
-      },
-      {
-       "seat": "01",
-       "role": "組員"
-      },
-      {
-       "seat": "18",
-       "role": "組員"
-      }
-     ]
-    },
-    {
      "id": 3,
      "members": [
       {
-       "seat": "17",
+       "seat": "16",
        "role": "顧問"
       },
       {
@@ -838,11 +838,36 @@ window.BINGO = {
        "role": "組長"
       },
       {
-       "seat": "06",
+       "seat": "02",
        "role": "組員"
       },
       {
-       "seat": "07",
+       "seat": "08",
+       "role": "組員"
+      },
+      {
+       "seat": "06",
+       "role": "組員"
+      }
+     ]
+    },
+    {
+     "id": 4,
+     "members": [
+      {
+       "seat": "13",
+       "role": "顧問"
+      },
+      {
+       "seat": "25",
+       "role": "組長"
+      },
+      {
+       "seat": "05",
+       "role": "組員"
+      },
+      {
+       "seat": "04",
        "role": "組員"
       },
       {
@@ -852,35 +877,10 @@ window.BINGO = {
      ]
     },
     {
-     "id": 4,
-     "members": [
-      {
-       "seat": "16",
-       "role": "顧問"
-      },
-      {
-       "seat": "25",
-       "role": "組長"
-      },
-      {
-       "seat": "14",
-       "role": "組員"
-      },
-      {
-       "seat": "02",
-       "role": "組員"
-      },
-      {
-       "seat": "04",
-       "role": "組員"
-      }
-     ]
-    },
-    {
      "id": 5,
      "members": [
       {
-       "seat": "27",
+       "seat": "10",
        "role": "顧問"
       },
       {
@@ -888,22 +888,22 @@ window.BINGO = {
        "role": "組長"
       },
       {
+       "seat": "23",
+       "role": "組員"
+      },
+      {
        "seat": "22",
        "role": "組員"
       },
       {
-       "seat": "08",
-       "role": "組員"
-      },
-      {
-       "seat": "23",
+       "seat": "01",
        "role": "組員"
       }
      ]
     }
    ],
    "reviewers": [
-    "03"
+    "26"
    ],
    "wrong": {
     "01": [
@@ -1666,50 +1666,92 @@ window.BINGO = {
    "groups": [
     {
      "id": 1,
-     "members": []
-    },
-    {
-     "id": 2,
      "members": [
       {
        "seat": "02",
        "role": "顧問"
       },
       {
-       "seat": "13",
+       "seat": "03",
        "role": "組長"
+      },
+      {
+       "seat": "15",
+       "role": "組員"
       },
       {
        "seat": "01",
        "role": "組員"
       },
       {
-       "seat": "04",
+       "seat": "07",
+       "role": "組員"
+      }
+     ]
+    },
+    {
+     "id": 2,
+     "members": [
+      {
+       "seat": "16",
+       "role": "顧問"
+      },
+      {
+       "seat": "22",
+       "role": "組長"
+      },
+      {
+       "seat": "13",
        "role": "組員"
       },
       {
-       "seat": "05",
+       "seat": "08",
+       "role": "組員"
+      },
+      {
+       "seat": "04",
        "role": "組員"
       }
      ]
     },
     {
      "id": 3,
-     "members": []
+     "members": [
+      {
+       "seat": "23",
+       "role": "顧問"
+      },
+      {
+       "seat": "05",
+       "role": "組長"
+      },
+      {
+       "seat": "26",
+       "role": "組員"
+      },
+      {
+       "seat": "14",
+       "role": "組員"
+      },
+      {
+       "seat": "27",
+       "role": "組員"
+      }
+     ]
     },
     {
      "id": 4,
      "members": [
       {
-       "seat": "25",
+       "seat": "24",
        "role": "顧問"
       },
       {
-       "seat": "10",
+       "seat": "20",
        "role": "組長"
       },
       {
-       "seat": "20",
+       "seat": "12",
        "role": "組員"
       },
       {
@@ -1717,7 +1759,7 @@ window.BINGO = {
        "role": "組員"
       },
       {
-       "seat": "14",
+       "seat": "21",
        "role": "組員"
       }
      ]
@@ -1726,7 +1768,7 @@ window.BINGO = {
      "id": 5,
      "members": [
       {
-       "seat": "18",
+       "seat": "19",
        "role": "顧問"
       },
       {
@@ -1734,7 +1776,7 @@ window.BINGO = {
        "role": "組長"
       },
       {
-       "seat": "08",
+       "seat": "18",
        "role": "組員"
       },
       {
@@ -1748,7 +1790,10 @@ window.BINGO = {
      ]
     }
    ],
-   "reviewers": [],
+   "reviewers": [
+    "25",
+    "10"
+   ],
    "wrong": {
     "01": [
      2,
