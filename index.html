@@ -23,7 +23,7 @@ a{color:inherit}
 .hide{display:none!important}
 
 /* ---------- 首頁 ---------- */
-.home{max-width:1080px;margin:0 auto;padding:40px 20px 64px}
+.home{max-width:1320px;margin:0 auto;padding:40px 20px 64px}
 .brand{display:flex;flex-wrap:wrap;align-items:flex-end;gap:6px 20px;margin-bottom:28px}
 .brand h1{margin:0;font-family:var(--lat),sans-serif;font-weight:800;font-size:clamp(44px,8vw,76px);line-height:.95;letter-spacing:-.02em}
 .brand h1 .q{color:var(--g8)}
@@ -75,20 +75,25 @@ a.sem:hover{border-color:var(--c);box-shadow:0 0 0 1px var(--c)}
 .term[data-g="7"]{--c:var(--g7);--cb:var(--g7bg)}
 .term[data-g="9"]{--c:var(--g9);--cb:var(--g9bg)}
 .band{background:var(--c);color:#fff}
-.band .in{max-width:760px;margin:0 auto;padding:18px 20px 26px;display:grid;gap:8px}
+.band .in{max-width:1360px;margin:0 auto;padding:18px 20px 26px;display:grid;gap:8px}
 .back{justify-self:start;color:#fff;font-size:14px;font-weight:700;text-decoration:none;padding:2px 12px 2px 8px;border:1px solid rgba(255,255,255,.55);border-radius:999px}
 .back:hover{background:rgba(255,255,255,.14)}
 .band h1{margin:6px 0 0;display:flex;align-items:center;gap:14px;font-size:clamp(26px,5vw,34px);font-weight:900;line-height:1.2}
 .band h1 .num{font-family:var(--lat),sans-serif;font-weight:800;font-size:1.9em;line-height:.8}
 .band p{margin:0;opacity:.88}
-.body{max-width:760px;margin:0 auto;padding:20px 20px 64px;display:grid;gap:14px}
-.legend{display:grid;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 16px}
+.body{max-width:1360px;margin:0 auto;padding:20px 24px 64px;display:grid;gap:14px}
+.topbar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 20px;align-items:center}
+.chap{display:grid;gap:10px}
+.chap.now{background:var(--cb);border:2px solid var(--c);border-radius:16px;padding:6px 16px 16px}
+.chap.now h3 .badge{display:inline-block;margin-left:10px;background:var(--c);color:#fff;font-size:13px;padding:1px 10px;border-radius:999px;vertical-align:2px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;align-items:stretch}
+.legend{display:grid;grid-template-columns:1fr 1fr;gap:8px 24px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 16px}
 .legend div{display:flex;gap:10px;align-items:baseline;font-size:14px;color:var(--muted)}
 .filter{display:flex;flex-wrap:wrap;gap:8px}
 .filter button{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:999px;padding:4px 14px;cursor:pointer}
 .filter button.on{background:var(--c);border-color:var(--c);color:#fff}
 .body h3{font-size:16px;margin:16px 0 0;padding-left:10px;border-left:4px solid var(--c);line-height:1.4}
-.unit{position:relative;display:grid;gap:4px;padding:14px 16px;background:var(--panel);border:1px solid var(--line);border-left:5px solid var(--line);border-radius:12px}
+.unit{position:relative;display:grid;align-content:start;gap:4px;padding:14px 16px;background:var(--panel);border:1px solid var(--line);border-left:5px solid var(--line);border-radius:12px}
 .unit.edu{border-left-color:var(--edu)}
 .unit.sim{border-left-color:var(--sim)}
 .unit.chk{border-left-color:#D97706}
@@ -102,6 +107,7 @@ a.sem:hover{border-color:var(--c);box-shadow:0 0 0 1px var(--c)}
 .none{padding:28px 20px;border:2px dashed var(--line);border-radius:12px;color:var(--muted);text-align:center}
 
 @media (max-width:860px){
+  .topbar,.legend{grid-template-columns:1fr}
   .grades{grid-template-columns:1fr;grid-template-rows:none;gap:28px}
   .grade{grid-row:auto;grid-template-rows:none;grid-template-columns:1fr 1fr;gap:12px}
   .ghead{grid-column:1/-1}
@@ -141,11 +147,11 @@ a.sem:hover{border-color:var(--c);box-shadow:0 0 0 1px var(--c)}
     <p id="tSub"></p>
   </div></div>
   <div class="body">
-    <div class="legend">
+    <div class="topbar"><div class="legend">
       <div><span class="tag edu">🤖 e度聯動</span>操作完模擬器，帶著自己的數據到因材網 e度，和 AI 討論釐清迷思。</div>
       <div><span class="tag sim">🔬 模擬實驗</span>照課本實驗操作，先預測、再動手、從數據找規律，網頁內就能完成。</div>
     </div>
-    <div class="filter" id="filter" role="group" aria-label="篩選類型"></div>
+    <div class="filter" id="filter" role="group" aria-label="篩選類型"></div></div>
     <div id="list"></div>
   </div>
 </section>
@@ -278,13 +284,15 @@ function renderTerm(g, s){
     return;
   }
   const shown = list.filter(u => filterOn === "all" || u.type === filterOn);
-  document.getElementById("list").innerHTML = chaptersOf(shown).map(([ch]) =>
-    `<h3>${esc(ch)}</h3>` + shown.filter(u => u.ch === ch).map(u => `
+  /* 章節由新到舊：最後加入的章節（正在學習）放最上面 */
+  const chs = chaptersOf(shown).reverse();
+  document.getElementById("list").innerHTML = chs.map(([ch], ci) =>
+    `<section class="chap${ci===0 && s===CUR ? ' now' : ''}"><h3>${esc(ch)}${ci===0 && s===CUR ? '<span class="badge">正在學習</span>' : ''}</h3><div class="cards">` + shown.filter(u => u.ch === ch).map(u => `
       <div class="unit ${u.type}">
         <div class="top"><a class="main" href="${esc(u.href)}">${esc(u.title)}</a>${u.type ? tagHTML(u.type) : ""}</div>
         <span class="desc">${esc(u.desc)}</span>
         ${u.extra ? `<div class="extra">${u.extra.map(x => `<a href="${esc(x.href)}">${esc(x.label)}</a>`).join("")}</div>` : ""}
-      </div>`).join("")
+      </div>`).join("") + `</div></section>`
   ).join("") || `<div class="none">這個類型在本學期還沒有頁面。</div>`;
 }
 
