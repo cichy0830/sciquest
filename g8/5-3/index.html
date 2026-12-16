@@ -140,7 +140,8 @@ const ROSTER={20:[1,"顧問"],17:[1,"組長"],10:[1,"組員"],19:[1,"組員"],21
   23:[3,"顧問"],11:[3,"組長"],18:[3,"組員"],4:[3,"組員"],26:[3,"組員"],
   22:[4,"顧問"],25:[4,"組長"],3:[4,"組員"],6:[4,"組員"],24:[4,"組員"],
   16:[5,"顧問"],9:[5,"組長"],8:[5,"組員"],7:[5,"組員"],14:[5,"組員"],
-  5:["顧問團","自由顧問"],15:["顧問團","自由顧問"]};
+  5:["顧問團","自由顧問"],15:["顧問團","自由顧問"],
+  99:["測試","老師"]};  /* 99＝教師測試號碼：成績的組別會記成「測試」，方便在試算表刪除 */
 const SEATS=Object.keys(ROSTER).map(Number).sort((a,b)=>a-b);
 const who=seat=>ROSTER[parseInt(seat,10)]||null;
 const grpLabel=g=>typeof g==="number"?`第 ${g} 組`:g;
@@ -349,13 +350,13 @@ const MYTHS=[
   {id:"dbl",q:"50 g 的水上升 10 °C 需要 500 卡，100 g 的水上升 10 °C 需要 1000 卡。下列何者正確？",o:["需要的熱量變 2 倍，但比熱仍然是 1","比熱變成 2","比熱變成 0.5","質量大的水，比熱比較小"],why:"質量變大，需要的熱量變多；但比熱是物質的特性，水的比熱一直是 1。"}
 ];
 
-function whoText(seat){const w=who(seat);return `${seat} 號・${grpLabel(w[0])}・${w[1]}。不是你的話，請改點正確的座號。`;}
+function whoText(seat){const w=who(seat);if(+seat===99)return "老師測試模式：成績會送到試算表，組別記為「測試」。";return `${seat} 號・${grpLabel(w[0])}・${w[1]}。不是你的話，請改點正確的座號。`;}
 /* 1 開始 */
 add({k:"開始",scene:{kind:"none"},render:()=>`
   <h2>比熱探究站</h2>
   ${mine?`<div class="card"><b>已載入你在 5-1 刻好的溫度計</b><span>${BOTTLE[EQ.bottle].nm}、${TUBE[EQ.tube].nm}、${LIQ[EQ.liq].nm}（${COLORS[EQ.col].nm}色）</span></div>`
   :`<div class="tip"><b>這台平板上找不到你 5-1 做的溫度計</b><span>今天先用一支預設溫度計（中瓶子、中管子、酒精），一樣可以做完全部的實驗。</span></div>`}
-  <div class="stmt"><b>點你的座號</b>${opts("seatpick",SEATS.map(n=>[String(n),String(n)]),String(st.seat||""))}
+  <div class="stmt"><b>點你的座號</b>${opts("seatpick",SEATS.map(n=>[String(n),n===99?"老師測試":String(n)]),String(st.seat||""))}
     <p class="fb ${st.seat?"good":""}" id="who">${st.seat?whoText(st.seat):"組別會依老師的分組名單自動帶入。"}</p></div>
   <p>今天要加熱水和甘油。溫度計放進去、液面停住後，<b>網頁會自動顯示讀數</b>（到小數第一位），並記進表格和圖上。</p>
   <div class="tip"><b>每一題第一次的答案，都會算進小組的評分</b><span>答錯可以再改，但那一題小組就拿不到分數。想清楚再作答！</span></div>`,
@@ -502,7 +503,7 @@ add({k:"完成",scene:{kind:"none"},render:()=>{
   const when=`${t.getMonth()+1}/${t.getDate()} ${String(t.getHours()).padStart(2,"0")}:${String(t.getMinutes()).padStart(2,"0")}`;
   return `<h2>完成！</h2>
   <div class="card" style="gap:10px">
-    <div class="row" style="justify-content:space-between"><b style="font-size:20px">${esc(st.seat&&who(st.seat)?grpLabel(who(st.seat)[0]):"？")}${st.seat?`・${esc(st.seat)} 號`:""}</b><span class="note">完成時間 ${when}</span></div>
+    <div class="row" style="justify-content:space-between"><b style="font-size:20px">${+st.seat===99?"老師測試":`${esc(st.seat&&who(st.seat)?grpLabel(who(st.seat)[0]):"？")}${st.seat?`・${esc(st.seat)} 號`:""}`}</b><span class="note">完成時間 ${when}</span></div>
     <div class="row" style="align-items:baseline;gap:14px"><span style="font-size:44px;font-weight:900;line-height:1">${R.score}</span><span>分</span><span style="font-size:26px;letter-spacing:.1em">${R.stars}</span></div>
     <span class="note">第一次就答對 ${R.ok} 題，共 ${R.n} 題</span>
     <div class="tw"><table><thead><tr><th style="text-align:left">區塊</th><th>第一次就答對</th><th>答對率</th></tr></thead><tbody>
