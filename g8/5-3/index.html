@@ -1,0 +1,540 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>比熱探究站</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700;900&display=swap">
+<style>
+/* 版面：左（直向時為上）是實驗桌與溫度計；右（下）一次只顯示一個步驟。沿用 5-2 熱量探究站的樣式。 */
+:root{
+  --bg:#EFF2F5; --panel:#FFFFFF; --ink:#1B2430; --muted:#566273; --line:#CBD3DD;
+  --wave:#2C5D8A; --wave-soft:#DCE7F2; --rope:#8A4B22; --rope-soft:#F4E6DA;
+  --ok:#2F6B3A; --ok-soft:#E1EFE3;
+  --display:"Noto Serif TC","Songti TC",serif;
+  --body:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.6}
+.app{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr)}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;padding:8px max(14px,env(safe-area-inset-right,0px)) 8px max(14px,env(safe-area-inset-left,0px));padding-top:max(8px,env(safe-area-inset-top,0px));background:var(--panel);border-bottom:1px solid var(--line)}
+.top .eyebrow{font-size:12px;letter-spacing:.12em;color:var(--wave);font-weight:700}
+.top h1{font-family:var(--display);font-size:clamp(19px,2.6vw,24px);margin:0;line-height:1.3}
+.prog{margin-left:auto;display:flex;gap:6px;align-items:center;font-size:13px;color:var(--muted)}
+.prog .bar{width:120px;height:8px;border-radius:99px;background:var(--line);overflow:hidden}
+.prog .bar i{display:block;height:100%;background:var(--wave);width:0}
+.split{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(330px,1fr);min-height:0}
+@media (max-width:900px), (orientation:portrait){.split{grid-template-columns:1fr;grid-template-rows:minmax(0,46fr) minmax(0,54fr)}}
+.left{position:relative;min-height:0;background:var(--panel);border-right:1px solid var(--line);display:grid;grid-template-rows:minmax(0,1fr) auto}
+@media (max-width:900px), (orientation:portrait){.left{border-right:0;border-bottom:3px solid var(--rope)}}
+.pane{min-height:0;display:none}
+.pane.on{display:block}
+.simbar{display:flex;gap:8px 14px;flex-wrap:wrap;align-items:center;justify-content:space-between;font-size:13px;color:var(--muted);padding:5px 12px;background:var(--panel);border-top:1px solid var(--line)}
+.side{overflow-y:auto;-webkit-overflow-scrolling:touch;min-height:0;padding:14px max(14px,env(safe-area-inset-right,0px)) 30px max(14px,env(safe-area-inset-left,0px))}
+.step{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;display:grid;gap:14px}
+.kicker{font-size:13px;font-weight:700;letter-spacing:.08em;color:var(--rope)}
+.step h2{margin:0;font-size:22px;line-height:1.45;text-wrap:balance}
+.step p{margin:0}
+.note{font-size:14px;color:var(--muted)}
+.big{font-size:19px;line-height:1.65;padding:14px;border-radius:12px;background:var(--bg);border:2px solid var(--line)}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opts.col{flex-direction:column}
+.opt{all:unset;box-sizing:border-box;cursor:pointer;min-height:52px;min-width:88px;padding:8px 16px;border:2px solid var(--line);border-radius:12px;background:var(--bg);font-weight:700;font-size:18px;display:inline-flex;align-items:center;justify-content:center;text-align:center}
+.opts.col .opt{justify-content:flex-start;text-align:left;font-size:16px;font-weight:500}
+.opt[aria-pressed="true"]{border-color:var(--wave);background:var(--wave);color:var(--panel)}
+.opt:focus-visible,.btn:focus-visible,input:focus-visible{outline:3px solid var(--rope);outline-offset:2px}
+.lab{font-size:14px;color:var(--muted);font-weight:700}
+.field{display:grid;gap:4px}
+.field input{font:inherit;font-size:24px;font-weight:700;width:100%;padding:8px 10px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);text-align:center;font-variant-numeric:tabular-nums}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:50px;padding:0 20px;border-radius:12px;font-weight:700;font-size:17px;text-decoration:none;cursor:pointer;border:2px solid var(--wave);font-family:var(--body);background:transparent;color:var(--wave)}
+.btn.primary{background:var(--wave);color:var(--panel)}
+.btn.sm{min-height:40px;padding:0 12px;font-size:15px}
+.btn[disabled]{opacity:.35;cursor:not-allowed}
+.nav{display:flex;justify-content:space-between;gap:10px;margin-top:4px}
+.fb{min-height:1.5em;font-weight:700;border-radius:10px}
+.fb.good{color:var(--ok);background:var(--ok-soft);padding:8px 12px}
+.fb.bad{color:var(--rope);background:var(--rope-soft);padding:8px 12px}
+.gate{border:2px dashed var(--rope);border-radius:12px;padding:14px;display:grid;gap:8px;background:var(--rope-soft)}
+.tip{border-left:5px solid var(--rope);background:var(--rope-soft);border-radius:10px;padding:10px 12px;display:grid;gap:4px}
+.tip b{color:var(--rope)}
+.card{border-left:5px solid var(--wave);background:var(--wave-soft);border-radius:10px;padding:12px 14px;display:grid;gap:6px}
+.stmt{display:grid;gap:6px;padding:10px 12px;border:2px solid var(--line);border-radius:12px;background:var(--bg)}
+.kicker{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.chip{font-size:13px;font-weight:700;color:var(--ok);background:var(--ok-soft);border-radius:999px;padding:3px 10px;letter-spacing:0}
+.chip:empty{display:none}
+[id^=if_]:empty{display:none}
+.tiny{all:unset;cursor:pointer;font-size:13px;color:var(--muted);text-decoration:underline}
+table{border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:tabular-nums}
+th,td{border-bottom:1px solid var(--line);padding:6px 3px;text-align:center}
+th{color:var(--muted);font-weight:500;font-size:13px}
+td.nm{text-align:left;font-weight:700;font-size:14px;white-space:nowrap}
+.tw{overflow-x:auto}
+.formula{font-size:24px;font-weight:900;text-align:center;letter-spacing:.04em}
+.side input[data-in]{font:inherit;font-size:20px;font-weight:700;padding:4px 6px;border:2px solid var(--line);border-radius:8px;text-align:center;background:var(--bg)}
+.side input[data-in].ok{border-color:var(--ok);background:var(--ok-soft)}
+.side input[data-in].no{border-color:var(--rope);background:var(--rope-soft)}
+.hint{font-size:15px;color:var(--rope);background:var(--rope-soft);border-radius:8px;padding:6px 10px}
+.graph{width:100%;max-width:560px;height:auto;display:block;margin:0 auto;background:#fff;border:1px solid var(--line);border-radius:10px}
+.split.noleft{grid-template-columns:1fr!important;grid-template-rows:1fr!important}.split.noleft .left{display:none}
+#paneThermo{background:#fff;overflow:hidden}
+#paneThermo svg{width:100%;height:100%;display:block}
+#svg{touch-action:none;user-select:none;-webkit-user-select:none}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="top">
+    <span class="eyebrow">八年級自然・5-3 比熱</span>
+    <h1>比熱探究站：誰比較容易變燙？</h1>
+    <div class="prog" aria-label="進度"><span id="progTxt"></span><span class="bar"><i id="progBar"></i></span></div>
+  </div>
+  <div class="split">
+    <div class="left">
+      <div class="pane" id="paneThermo"><svg id="svg" viewBox="0 0 680 560" role="img" aria-label="溫度計與加熱實驗"></svg></div>
+      <div class="simbar" id="bar"></div>
+    </div>
+    <div class="side" id="side" aria-live="polite"></div>
+  </div>
+</div>
+
+<script>
+/* ===== 5-3 比熱探究站 ===== */
+const GATE_A="58";
+/* 成績收集：貼上你自己的 Google Apps Script 網頁應用程式網址（結尾是 /exec）。留空的話，成績只顯示在平板畫面上。 */
+const SHEET_URL="https://script.google.com/macros/s/AKfycbzZGAgghUFeZt6ZDBaPF1qcKsfm2bypffpz4qIMybeLjJNozrLprggo5p16QTBnoUXM-Q/exec";
+/* 器材（與 5-1、5-2 相同） */
+const BOTTLE={s:{nm:"小瓶子",f:1.0,r:28},m:{nm:"中瓶子",f:1.4,r:36},l:{nm:"大瓶子",f:1.8,r:44}};
+const TUBE={thin:{nm:"細管子",f:2.2,w:6},mid:{nm:"中管子",f:1.5,w:10},thick:{nm:"粗管子",f:1.0,w:15}};
+const LIQ={alc:{nm:"酒精",f:1.0},ker:{nm:"煤油",f:0.82}};
+const COLORS={red:{nm:"紅",c:"#C8362F"},blue:{nm:"藍",c:"#2C6FA8"},green:{nm:"綠",c:"#2F8A4C"},purple:{nm:"紫",c:"#7A3FA0"},orange:{nm:"橘",c:"#D2691E"}};
+const BASE=0.047;
+const DEF={bottle:"m",tube:"mid",liq:"alc",col:"red"};
+
+/* 實驗 5-1：水和甘油各 50 g，初溫 20 °C，爐火每分鐘 400 卡，每 30 秒讀一次，共 5 次 */
+const RATE=400, DT_S=30, N=5, M=50, T0=20;
+const SUB={water:{nm:"水",S:1.0},gly:{nm:"甘油",S:0.58}};
+const r1=x=>Math.round(x*10)/10;
+const dT=(sub,n)=>r1(RATE*(DT_S/60)*n/(M*SUB[sub].S)); /* 上升溫度，取到小數一位 */
+const f1=x=>x.toFixed(1);
+
+/* 讀取 5-1 的溫度計（同一台平板） */
+let mine=null;
+try{const s=JSON.parse(localStorage.getItem("thermo51-v2")||"null");
+  if(s&&s.eq&&BOTTLE[s.eq.bottle]&&TUBE[s.eq.tube]&&LIQ[s.eq.liq]&&COLORS[s.eq.col]&&s.m100)mine={eq:s.eq,seat:s.seat||""};}catch(e){}
+const EQ=mine?mine.eq:DEF;
+const k=BASE*BOTTLE[EQ.bottle].f*TUBE[EQ.tube].f*LIQ[EQ.liq].f;
+const cmOf=T=>k*(T-25);
+let seat0=mine?mine.seat:"";
+if(!seat0){try{const s=JSON.parse(localStorage.getItem("heat52-v1")||"null");if(s&&s.seat)seat0=s.seat;}catch(e){}}
+
+/* 狀態 */
+const KEY="sheat53-v1";
+let st={i:0,seat:seat0,group:"",n:{water:0,gly:0},q:{},in:{},gA:false,first:{},sec:{},seed:"",done:""};
+try{const s=JSON.parse(localStorage.getItem(KEY)||"null");if(s)st=Object.assign(st,s);}catch(e){}
+if(!st.seed)st.seed=Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+st.first=st.first||{};st.sec=st.sec||{};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st));}catch(e){}};
+save();
+const $=id=>document.getElementById(id);
+const num=v=>{const x=parseFloat(String(v??"").replace(/[^\d.\-]/g,""));return isFinite(x)?x:null;};
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+/* ===== 左邊的實驗桌 ===== */
+let scene={kind:"none"};
+function sceneT(){if(scene.kind==="heat")return T0+dT(scene.sub,scene.n||0);return 25;}
+/* 液面動畫：先降後升 */
+let lv=cmOf(25),anim=null,A={from:lv,to:lv,t0:0,done:true};
+function lvAt(ms){const d=A.to-A.from,x=ms/1000,g=0.2,delay=0.45,tl=0.8;
+  return A.from-g*d*(1-Math.exp(-x/0.15))+d*(1+g)*(1-Math.exp(-Math.max(0,x-delay)/tl));}
+function move(){A={from:lv,to:cmOf(sceneT()),t0:performance.now(),done:false};cancelAnimationFrame(anim);
+  const f=()=>{const t=performance.now()-A.t0;if(t>4600){lv=A.to;A.done=true;draw();if(window.onSettle)window.onSettle();return;}lv=lvAt(t);draw();anim=requestAnimationFrame(f);};
+  anim=requestAnimationFrame(f);}
+const Y=cm=>420-(cm+5)*18;
+function waterCol(T){const a=Math.max(0,Math.min(1,T/100));return `rgb(${Math.round(130+125*a)},${Math.round(195-120*a)},${Math.round(240-190*a)})`;}
+function glyCol(T){const a=Math.max(0,Math.min(1,T/100));return `rgb(${Math.round(232+20*a)},${Math.round(214-90*a)},${Math.round(150-90*a)})`;}
+function draw(){
+  const B=BOTTLE[EQ.bottle],T=TUBE[EQ.tube],L=COLORS[EQ.col];
+  const cx=110,by=478,top=56,tb=by-B.r+6,w=T.w;
+  const isG=scene.kind==="heat"&&scene.sub==="gly";
+  const TT=sceneT(),liqCol=isG?glyCol(TT):waterCol(TT);
+  let s=`<rect width="680" height="560" fill="#fff"/>`;
+  s+=`<text x="${cx+40}" y="30" text-anchor="middle" font-size="14" fill="#566273">${mine?"我的溫度計（5-1 刻好的）":"預設溫度計"}</text>`;
+  s+=`<rect x="${cx-62}" y="${by-62}" width="124" height="118" rx="10" fill="${liqCol}" opacity=".3" stroke="#566273" stroke-width="2"/>`;
+  s+=`<rect x="${cx-w/2-3}" y="${top-3}" width="${w+6}" height="${tb-top+6}" rx="${w/2+3}" fill="#EEF2F6" stroke="#8A97A8" stroke-width="2"/>`;
+  s+=`<circle cx="${cx}" cy="${by}" r="${B.r+3}" fill="#EEF2F6" stroke="#8A97A8" stroke-width="2"/><circle cx="${cx}" cy="${by}" r="${B.r}" fill="${L.c}" opacity=".88"/>`;
+  const yl=Math.max(top,Math.min(tb,Y(lv)));
+  s+=`<rect x="${cx-w/2}" y="${yl}" width="${w}" height="${tb-yl+2}" fill="${L.c}" opacity=".88"/>`;
+  /* 攝氏刻度（右側） */
+  const rx=cx+w/2+8;
+  for(let t=0;t<=100;t+=2){const y=Y(cmOf(t));if(y<top||y>tb)continue;const Mj=t%10===0;
+    s+=`<line x1="${rx}" y1="${y}" x2="${rx+(Mj?14:7)}" y2="${y}" stroke="#2C5D8A" stroke-width="${Mj?1.6:1}"/>`;
+    if(t%20===0)s+=`<text x="${rx+18}" y="${y+5}" font-size="13" fill="#2C5D8A">${t}</text>`;}
+  s+=`<text x="${rx+18}" y="${Math.max(top+10,Y(cmOf(100))-14)}" font-size="13" font-weight="700" fill="#2C5D8A">°C</text>`;
+  /* 讀數：液面停住後自動顯示，到小數一位 */
+  if(A.done&&scene.kind==="heat"){
+    s+=`<g transform="translate(${rx+40},${yl-18})"><rect width="100" height="36" rx="8" fill="#1B2430"/><text x="50" y="25" text-anchor="middle" font-size="19" font-weight="700" fill="#fff">${f1(TT)} °C</text></g>`;}
+  /* 實驗桌 */
+  s+=`<line x1="250" y1="452" x2="676" y2="452" stroke="#C9CFD7" stroke-width="3"/>`;
+  if(scene.kind==="heat"){
+    const nm=SUB[scene.sub].nm,n=scene.n||0,cw=110,top2=330,bot=440;
+    s+=`<g transform="translate(460,0)">`;
+    s+=`<rect x="${-cw/2-8}" y="${top2-14}" width="${cw+16}" height="${bot-top2+30}" rx="10" fill="none" stroke="#B3261E" stroke-width="3" stroke-dasharray="6 4"/>`;
+    s+=`<path d="M${-cw/2} ${top2} L${-cw/2} ${bot} L${cw/2} ${bot} L${cw/2} ${top2}" fill="#F4F7FA" stroke="#7D8A9B" stroke-width="2.5"/>`;
+    s+=`<rect x="${-cw/2+2}" y="${bot-58}" width="${cw-4}" height="56" fill="${liqCol}" opacity="${isG?.85:.6}"/>`;
+    s+=`</g>`;
+    s+=`<text x="465" y="300" text-anchor="middle" font-size="18" font-weight="700" fill="#1B2430">50 g 的${nm}</text>`;
+    s+=`<rect x="410" y="452" width="100" height="10" fill="#7D8A9B"/>`;
+    s+=`<path d="M440 505 Q460 470 480 505 Z" fill="${scene.fire?"#E8833A":"#E9ECF0"}" stroke="#7D8A9B"/>`;
+    s+=`<rect x="430" y="505" width="60" height="22" rx="4" fill="#9AA5B3"/>`;
+    s+=`<text x="465" y="110" text-anchor="middle" font-size="17" font-weight="700" fill="#1B2430">爐火每分鐘提供 ${RATE} 卡（每 30 秒 ${RATE/2} 卡）</text>`;
+    s+=`<text x="465" y="146" text-anchor="middle" font-size="22" font-weight="700" fill="#B3261E">已加熱 ${n*DT_S} 秒</text>`;
+    s+=`<text x="465" y="178" text-anchor="middle" font-size="16" fill="#566273">爐火已提供 ${RATE/2*n} 卡</text>`;
+  }
+  $("svg").innerHTML=s;
+}
+
+/* ===== 數據表與溫度–時間圖 ===== */
+const TIMES=[0,1,2,3,4,5];
+function dataTable(){
+  const cell=(sub,j,rise)=>j<=st.n[sub]?`<b>${f1(rise?dT(sub,j):T0+dT(sub,j))}</b>`:"";
+  return `<div class="tw"><table><thead><tr><th>加熱時間（秒）</th>${TIMES.map(j=>`<th>${j*DT_S}</th>`).join("")}</tr></thead><tbody>
+  <tr><td class="nm">水的溫度（°C）</td>${TIMES.map(j=>`<td>${cell("water",j,false)}</td>`).join("")}</tr>
+  <tr><td class="nm">水上升 ΔT（°C）</td>${TIMES.map(j=>`<td>${cell("water",j,true)}</td>`).join("")}</tr>
+  <tr><td class="nm">甘油的溫度（°C）</td>${TIMES.map(j=>`<td>${cell("gly",j,false)}</td>`).join("")}</tr>
+  <tr><td class="nm">甘油上升 ΔT（°C）</td>${TIMES.map(j=>`<td>${cell("gly",j,true)}</td>`).join("")}</tr></tbody></table></div>`;
+}
+function graph(){
+  const W=540,H=320,x0=62,x1=515,yb=262,yt=28,TMAX=150,DMAX=40;
+  const X=t=>x0+(x1-x0)*t/TMAX,Yg=d=>yb-(yb-yt)*d/DMAX;
+  let s=`<svg class="graph" viewBox="0 0 ${W} ${H}" role="img" aria-label="上升溫度與加熱時間的關係圖">`;
+  for(let d=0;d<=DMAX;d+=5){const y=Yg(d);s+=`<line x1="${x0}" y1="${y}" x2="${x1}" y2="${y}" stroke="${d%10?"#E6EAEF":"#CBD3DD"}" stroke-width="1"/>`;
+    if(d%10===0)s+=`<text x="${x0-8}" y="${y+5}" text-anchor="end" font-size="14" fill="#566273">${d}</text>`;}
+  for(let t=0;t<=TMAX;t+=30){const x=X(t);s+=`<line x1="${x}" y1="${yt}" x2="${x}" y2="${yb}" stroke="#E6EAEF" stroke-width="1"/>`;
+    s+=`<text x="${x}" y="${yb+20}" text-anchor="middle" font-size="14" fill="#566273">${t}</text>`;}
+  s+=`<line x1="${x0}" y1="${yb}" x2="${x1}" y2="${yb}" stroke="#1B2430" stroke-width="1.6"/><line x1="${x0}" y1="${yt}" x2="${x0}" y2="${yb}" stroke="#1B2430" stroke-width="1.6"/>`;
+  s+=`<text x="${(x0+x1)/2}" y="${H-12}" text-anchor="middle" font-size="14" font-weight="700" fill="#1B2430">加熱時間（秒）</text>`;
+  s+=`<text x="16" y="${(yt+yb)/2}" text-anchor="middle" font-size="14" font-weight="700" fill="#1B2430" transform="rotate(-90 16 ${(yt+yb)/2})">上升溫度 ΔT（°C）</text>`;
+  const line=(sub,col,dash,mark)=>{const n=st.n[sub];if(!n)return "";
+    const pts=TIMES.filter(j=>j<=n).map(j=>[X(j*DT_S),Yg(dT(sub,j))]);
+    let o=`<polyline points="${pts.map(p=>p.join(",")).join(" ")}" fill="none" stroke="${col}" stroke-width="3"${dash?` stroke-dasharray="${dash}"`:""}/>`;
+    pts.slice(1).forEach(([x,y])=>{o+=mark==="c"?`<circle cx="${x}" cy="${y}" r="6" fill="${col}"/>`:`<rect x="${x-6}" y="${y-6}" width="12" height="12" fill="${col}"/>`;});
+    return o;};
+  s+=line("water","#C8362F","","c");
+  s+=line("gly","#2C6FA8","9 6","s");
+  /* 圖例 */
+  s+=`<g transform="translate(${x0+14},${yt+6})"><rect width="196" height="56" rx="6" fill="#fff" stroke="#CBD3DD"/>`;
+  s+=`<line x1="12" y1="18" x2="52" y2="18" stroke="#C8362F" stroke-width="3"/><circle cx="32" cy="18" r="5" fill="#C8362F"/><text x="62" y="23" font-size="14" fill="#1B2430">水（實線、圓點）</text>`;
+  s+=`<line x1="12" y1="40" x2="52" y2="40" stroke="#2C6FA8" stroke-width="3" stroke-dasharray="9 6"/><rect x="27" y="35" width="10" height="10" fill="#2C6FA8"/><text x="62" y="45" font-size="14" fill="#1B2430">甘油（虛線、方點）</text></g>`;
+  return s+`</svg>`;
+}
+
+/* ===== 隨機（每位學生一組固定的亂數，重新整理不會變） ===== */
+function hashStr(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;}
+function rngOf(key){let a=hashStr(st.seed+"|"+key);return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function shuf(key,arr){const r=rngOf(key),a=arr.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function pickN(key,arr,n){return shuf(key,arr).slice(0,n);}
+/* 文字清單 → 選項；第一個是正確答案（id 為 o0），出題時再打亂 */
+const L=arr=>arr.map((t,j)=>["o"+j,t]);
+
+/* ===== 步驟 ===== */
+const STEPS=[];const add=o=>STEPS.push(o);
+let CUR=[]; /* 這一步要計分的題目 */
+function opts(key,list,cur,col){return `<div class="opts${col?" col":""}" data-key="${key}">${list.map(([v,l])=>`<button type="button" class="opt" data-v="${v}" aria-pressed="${cur===v}">${l}</button>`).join("")}</div>`;}
+function bindOpts(fn,root){(root||document.querySelector(".side")).querySelectorAll(".opts[data-key]").forEach(g=>{if(g.dataset.b)return;g.dataset.b=1;g.addEventListener("click",e=>{const b=e.target.closest(".opt");if(!b)return;
+  g.querySelectorAll(".opt").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));fn(g.dataset.key,b.dataset.v);save();navState();});});}
+/* 有標準答案的選擇題：選項隨機排列，選完立即回饋，答對才顯示說明；第一次作答就記分 */
+const QA={};
+function regQA(key,ans,why){QA[key]={ans,why};}
+function qa(key,q,list,ans,why,o){
+  o=o||{};regQA(key,ans,why);CUR.push(key);const cur=st.q[key];
+  let ls=o.fixed?list:shuf("opt:"+key,list);
+  if(o.lab)ls=ls.map(([v,t],j)=>[v,"("+"ABCD"[j]+") "+t]);
+  return `<div class="stmt" data-qa="${key}"><b>${q}</b>${opts(key,ls,cur,o.col)}<p class="fb ${cur?(cur===ans?"good":"bad"):""}" id="fb_${key}">${cur?fbText(key,cur===ans):""}</p></div>`;
+}
+/* 回饋：提醒第一次作答會影響小組的評分 */
+const GOOD1="答對了！第一次就答對，幫小組拿到這題的分數。",BAD1="第一次答錯了，這題小組不得分，會影響小組的評分。";
+function fbText(k,ok){const f=st.first[k],why=(QA[k]&&QA[k].why)||"";
+  if(ok)return (f===false?"答對了！（這題第一次答錯，小組不得分）":GOOD1)+why;
+  return (f===false?BAD1:"")+"再想一想，換一個答案試試。";}
+function mark(k,ok){if(st.first[k]===undefined){st.first[k]=ok;st.sec[k]=STEPS[st.i].sec||STEPS[st.i].k;save();}}
+function bindQA(){bindOpts((k,v)=>{st.q[k]=v;const f=$("fb_"+k);if(f&&QA[k]){const ok=v===QA[k].ans;mark(k,ok);f.className="fb "+(ok?"good":"bad");f.textContent=fbText(k,ok);scoreChip();}});}
+const qOk=(...ks)=>ks.every(k=>QA[k]&&st.q[k]===QA[k].ans);
+
+/* 數字填答（可附提示）：按「對答案」或離開輸入框時判斷，第一次判斷就記分 */
+const HINT={};
+const INANS={};
+function inp(key,ans,w,hint){if(hint)HINT[key]=hint;INANS[key]=ans;CUR.push(key);const v=st.in[key];
+  return `<input class="${v!=null&&v!==""&&num(v)===ans?"ok":v?"no":""}" data-in="${key}" data-ans="${ans}" inputmode="decimal" value="${esc(v??"")}" style="width:${w||96}px" aria-label="填答">`;}
+function hintBox(key){return `<p class="hint" id="h_${key}" hidden>提示：${HINT[key]||""}</p>`;}
+function inFb(key,lab){const f=st.first[key],ok=num(st.in[key])===num(INANS[key]);lab=lab||"";
+  const t=f===undefined?"":ok?(f?GOOD1:"答對了！（這題第一次答錯，小組不得分）"):(f===false?BAD1:"")+"把數字改對才能繼續。";
+  return `<p class="fb ${f===undefined?"":ok?"good":"bad"}" id="if_${key}" data-lab="${lab}">${t?lab+t:""}</p>`;}
+function bindInp(){document.querySelectorAll(".side input[data-in]").forEach(el=>{
+  const k=el.dataset.in,check=()=>{if(!el.value)return;const ok=num(el.value)===num(el.dataset.ans);mark(k,ok);el.className=ok?"ok":"no";const h=$("h_"+k);if(h)h.hidden=ok;
+    const f=$("if_"+k);if(f){const f1=st.first[k];f.className="fb "+(ok?"good":"bad");f.textContent=(f.dataset.lab||"")+(ok?(f1?GOOD1:"答對了！（這題第一次答錯，小組不得分）"):(f1===false?BAD1:"")+"把數字改對才能繼續。");}scoreChip();};
+  el.addEventListener("input",()=>{st.in[k]=el.value;save();const ok=num(el.value)===num(el.dataset.ans);el.className=ok?"ok":el.value?"no":"";const h=$("h_"+k);if(h&&ok)h.hidden=true;navState();});
+  el.addEventListener("change",check);
+  const b=document.querySelector(`button[data-chk="${k}"]`);if(b)b.addEventListener("click",check);});}
+const inOk=(...ks)=>ks.every(k=>{const el=document.querySelector(`input[data-in="${k}"]`);return el&&num(st.in[k])===num(el.dataset.ans);});
+/* 離開這一步時，還沒記分的題目以當下對錯記分 */
+function markLeft(){CUR.forEach(k=>{if(st.first[k]!==undefined)return;
+  if(QA[k]&&st.q[k])mark(k,st.q[k]===QA[k].ans);
+  else{const el=document.querySelector(`input[data-in="${k}"]`);if(el&&st.in[k])mark(k,num(st.in[k])===num(el.dataset.ans));}});}
+
+/* ===== 題庫 ===== */
+/* 比一比：H＝m×S×ΔT，固定兩個量，比較另外兩個量 */
+const VN={H:"H",m:"m",S:"S",T:"ΔT"};
+const PAIRS=[["m","T"],["m","S"],["S","T"],["H","m"],["H","S"],["H","T"]];
+const CMP=[["gt","＞"],["lt","＜"],["eq","＝"]];
+const SYM={gt:"＞",lt:"＜"};
+function genCmp(){
+  const r=rngOf("gen:cmp");
+  return pickN("cmp:pairs",PAIRS,4).map((fx,i)=>{
+    let rest=["H","m","S","T"].filter(v=>!fx.includes(v));if(r()<.5)rest.reverse();
+    const [a,b]=rest,rel=r()<.5?"gt":"lt",inv=fx.includes("H");
+    const ans=inv?(rel==="gt"?"lt":"gt"):rel;
+    return {q:`${"①②③④"[i]} ${VN[fx[0]]} 與 ${VN[fx[1]]} 相同時，若 ${VN[a]}甲 ${SYM[rel]} ${VN[a]}乙，則 ${VN[b]}甲 ___ ${VN[b]}乙`,ans,
+      why:inv?`熱量 H 固定時，${VN[a]} 和 ${VN[b]} 一個大、另一個就小。`:`${VN[a]} 和 ${VN[b]} 一個大、另一個也大。`};});
+}
+const CMP_REAL=[
+  {q:"50 g 的水和 50 g 的甘油都上升 10 °C，吸收的熱量 H水 ___ H甘油",ans:"gt",why:"m 和 ΔT 相同，水的比熱（1）比甘油（0.58）大，所以水要吸收比較多熱量。"},
+  {q:"50 g 的水和 50 g 的甘油吸收相同的熱量，上升的溫度 ΔT水 ___ ΔT甘油",ans:"lt",why:"吸收相同熱量，比熱大的水溫度上升比較少。"},
+  {q:"100 g 的鐵（比熱 0.113）和 100 g 的水吸收相同的熱量，上升的溫度 ΔT鐵 ___ ΔT水",ans:"gt",why:"吸收相同熱量，比熱小的鐵溫度上升比較多。"},
+  {q:"100 g 的鋁（比熱 0.217）和 100 g 的銅（比熱 0.093）都上升 20 °C，吸收的熱量 H鋁 ___ H銅",ans:"gt",why:"m 和 ΔT 相同，比熱大的鋁要吸收比較多熱量。"}
+];
+/* 算一算 */
+const MATS=[{nm:"甘油",S:0.58},{nm:"酒精",S:0.57},{nm:"鋁",S:0.217},{nm:"鐵",S:0.113},{nm:"銅",S:0.093}];
+function genCalc(){
+  const r=rngOf("gen:calc"),pk=a=>a[Math.floor(r()*a.length)];
+  const m1=pk([100,150,200,250,300]),t1=pk([15,20,25]),d1=pk([10,15,20]);
+  const combos=[];MATS.forEach(x=>[50,100,200].forEach(m=>[10,20].forEach(d=>{const H=Math.round(m*x.S*d*1000)/1000;if(Number.isInteger(H))combos.push({nm:x.nm,S:x.S,m,d,H});})));
+  const c=pk(combos);
+  return {m1,t1,t2:t1+d1,d1,H1:m1*d1,...c};
+}
+/* 生活中的比熱（只用課本的例子） */
+const LIFE=[
+  {id:"day",q:"同樣的烈日下，白天沙灘燙腳，海水卻很涼。原因是什麼？",o:["水的比熱比沙大，吸收熱量後溫度上升得比較慢","水的比熱比沙小，吸收熱量後溫度上升得比較慢","海水沒有吸收太陽的熱","沙會自己發熱"],why:"水的比熱比沙大，吸收差不多的熱量，溫度上升比較少。"},
+  {id:"night",q:"到了晚上，海水摸起來反而比沙灘溫暖。原因是什麼？",o:["水的比熱大，放出熱量時溫度下降得比較慢","水的比熱小，放出熱量時溫度下降得比較慢","海水晚上會自己產生熱","沙的比熱比水大，所以降溫比較慢"],why:"比熱大的水溫度不容易改變：白天升得慢，晚上也降得慢。"},
+  {id:"coast",q:"臨海地區和沙漠地區，哪裡的日夜溫差比較大？",o:["沙漠，因為沙的比熱小，白天升溫快、晚上降溫也快","臨海，因為海水的比熱大，容易升溫","兩地一樣，因為太陽照射一樣","臨海，因為海水吸熱後溫度會變很高"],why:"海水比熱大、溫度不易升降，可以調節氣溫，所以臨海地區的日夜溫差比較小。"},
+  {id:"ice",q:"夏天常把飲料泡在冰水裡冰鎮。用水來冷卻，是利用水的什麼特性？",o:["水的比熱大，吸收熱量後溫度不容易升高","水的比熱小，吸收熱量後溫度容易升高","水的密度大","水沒有熱量"],why:"水的比熱大，可以吸收飲料的熱，自己的溫度卻不容易升高，所以常用來冷卻。"},
+  {id:"warm",q:"宴席上用熱水保溫菜餚，菜比較不會很快變涼。這是利用水的什麼特性？",o:["水的比熱大，放出熱量時溫度不容易下降","水的比熱小，放出熱量時溫度容易下降","熱水含有的熱量用不完","水會自己產生熱"],why:"水的比熱大，放出熱量時溫度下降得慢，可以一直把熱傳給菜餚。"}
+];
+/* 迷思題（第 1 題固定，其餘隨機抽 2 題） */
+const MYTH0={id:"core",q:"小美說：「水的比熱比甘油大，所以 50 g 的水和 50 g 的甘油放在同一個爐火上加熱相同時間，水吸收的熱比較多，溫度也比較高。」她的說法哪裡錯了？",o:["同一個爐火、相同時間，兩者吸收的熱量相同；水的比熱大，溫度反而上升得比較少","完全正確","水吸收的熱量比較少，所以溫度比較低","比熱和溫度的變化沒有關係"],why:"比熱大不代表吸熱多，而是溫度「比較難改變」：吸收相同熱量時，比熱大的溫度上升比較少。"};
+const MYTHS=[
+  {id:"mass",q:"一杯 50 g 的水和一桶 500 g 的水，哪一個的比熱比較大？",o:["一樣大，都是 1 卡／（公克．°C）","500 g 的水","50 g 的水","溫度比較高的那一個"],why:"比熱是物質的特性：相同狀態下，同一種純物質的比熱相同，和質量多少無關。"},
+  {id:"iron",q:"鐵鍋放在爐上很快就變燙，關火後也很快變涼。這是因為鐵……",o:["比熱小，溫度容易升高，也容易下降","比熱大，溫度容易升高","吸收的熱量比較多","含有的熱量比較多"],why:"鐵的比熱只有 0.113 卡／（公克．°C），比水小很多，溫度容易升也容易降。"},
+  {id:"gly",q:"加熱相同時間後，50 g 甘油的溫度比 50 g 水高。小明說：「這表示甘油吸收的熱量比較多。」這個說法對嗎？",o:["不對：同一個爐火、相同時間，吸收的熱量相同；甘油比熱小，所以升溫比較多","對：溫度比較高，就代表吸收的熱量比較多","不對：甘油吸收的熱量比較少","不對：甘油沒有吸收熱量"],why:"溫度上升多，不代表吸收的熱量多；是因為甘油的比熱比較小。"},
+  {id:"icew",q:"冰和水都是由水分子組成。冰的比熱和水的比熱一樣嗎？",o:["不一樣：冰約 0.55，水是 1.0，比熱和物質的狀態有關","一樣，都是 1","冰的比熱比水大","冰沒有比熱"],why:"課本說「相同狀態下」同一種純物質的比熱相同；冰和水的狀態不同，比熱也不同（表 5-1）。"},
+  {id:"dbl",q:"50 g 的水上升 10 °C 需要 500 卡，100 g 的水上升 10 °C 需要 1000 卡。下列何者正確？",o:["需要的熱量變 2 倍，但比熱仍然是 1","比熱變成 2","比熱變成 0.5","質量大的水，比熱比較小"],why:"質量變大，需要的熱量變多；但比熱是物質的特性，水的比熱一直是 1。"}
+];
+
+/* 1 開始 */
+add({k:"開始",scene:{kind:"none"},render:()=>`
+  <h2>比熱探究站</h2>
+  ${mine?`<div class="card"><b>已載入你在 5-1 刻好的溫度計</b><span>${BOTTLE[EQ.bottle].nm}、${TUBE[EQ.tube].nm}、${LIQ[EQ.liq].nm}（${COLORS[EQ.col].nm}色）</span></div>`
+  :`<div class="tip"><b>這台平板上找不到你 5-1 做的溫度計</b><span>今天先用一支預設溫度計（中瓶子、中管子、酒精），一樣可以做完全部的實驗。</span></div>`}
+  <div class="row">
+    <div class="field" style="width:150px"><span class="lab">組別（必填）</span><input id="grp" inputmode="numeric" value="${esc(st.group)}" aria-label="組別"></div>
+    <div class="field" style="width:150px"><span class="lab">座號（必填）</span><input id="seat" inputmode="numeric" value="${esc(st.seat)}" aria-label="座號"></div>
+  </div>
+  <p>今天要加熱水和甘油。溫度計放進去、液面停住後，<b>網頁會自動顯示讀數</b>（到小數第一位），並記進表格和圖上。</p>
+  <div class="tip"><b>每一題第一次的答案，都會算進小組的評分</b><span>答錯可以再改，但那一題小組就拿不到分數。想清楚再作答！</span></div>`,
+  bind:()=>{$("seat").addEventListener("input",e=>{st.seat=e.target.value.trim();save();navState();});
+    $("grp").addEventListener("input",e=>{st.group=e.target.value.trim();save();navState();});},
+  ok:()=>!!st.group&&!!st.seat});
+
+/* 2 開場：糖炒栗子（不算分） */
+const OPEN=[["A","砂可以很快變燙，再把熱傳給栗子"],["B","砂可以擋住火，讓栗子不容易變燙"],["C","砂可以讓栗子變甜"],["D","我不知道"]];
+add({k:"開場",scene:{kind:"none"},render:()=>`
+  <h2>糖炒栗子為什麼要拌黑砂？</h2>
+  <div class="big">逛夜市時，糖炒栗子的大鍋子裡除了栗子，還放了<b>大量的小黑砂</b>一起炒。為什麼要放黑砂呢？</div>
+  <p>先選一個你的想法。這題<b>不算分</b>，下課前我們會回來看。</p>
+  ${opts("open",shuf("opt:open",OPEN.slice(0,3)).concat([OPEN[3]]),st.q.open,true)}`,
+  bind:()=>bindOpts((k,v)=>{st.q[k]=v;}),
+  ok:()=>!!st.q.open});
+
+/* 3 比熱的定義與單位 */
+add({k:"比熱是什麼",sec:"比熱的單位",scene:{kind:"none"},render:()=>`
+  <h2>先把「比熱」的定義抄下來</h2>
+  <div class="tip"><b>翻開課本 p.138</b><span>找到「比熱」的定義，抄在活動指引的「名詞定義」欄。抄完再回答下面這一題。</span></div>
+  ${qa("unit","比熱的常用單位是哪一個？",[["c","卡／（公克．°C）"],["a","卡"],["b","卡／公克"],["d","°C／卡"]],"c","比熱是「1 公克」的物質上升「1 °C」需要多少「卡」，所以單位是 卡／（公克．°C）。")}`,
+  bind:()=>bindQA(),
+  ok:()=>qOk("unit")});
+
+/* 4、5 加熱水、加熱甘油 */
+function heatStep(sub,label,intro,pre){
+  add({k:"實驗・"+label,scene:{kind:"heat",sub,n:0},render:()=>{
+    const n=st.n[sub],needPred=pre&&!st.q.pred;
+    return `<h2>${label}</h2>
+    <p>${intro}</p>
+    ${pre?`<div class="stmt"><b>先猜猜看：和水比起來，甘油升溫會……（不算分）</b>${opts("pred",[["fast","比水快"],["same","一樣"],["slow","比水慢"]],st.q.pred)}</div>`:""}
+    <div class="row"><button class="btn primary" id="go" type="button" ${n>=N||needPred?"disabled":""}>${n>=N?"✓ 五次讀數完成":`開火，加熱 30 秒（第 ${n+1} 次讀數）`}</button></div>
+    <p class="fb" id="fb" role="status">${n>=N&&pre?(st.q.pred==="fast"?"你猜對了：甘油升溫比水快。":"結果是：甘油升溫比水快。"):""}</p>
+    ${dataTable()}
+    ${graph()}`;},
+    bind:()=>{
+      scene={kind:"heat",sub,n:st.n[sub]};lv=cmOf(sceneT());A.done=true;draw();
+      if(pre)bindOpts((k,v)=>{st.q[k]=v;const g=$("go");if(g&&st.n[sub]<N)g.disabled=false;});
+      $("go").addEventListener("click",()=>{if(st.n[sub]>=N)return;
+        $("go").disabled=true;scene.fire=true;scene.n=st.n[sub]+1;$("fb").className="fb";$("fb").textContent="加熱中……等液面停住，看讀數。";move();
+        window.onSettle=()=>{scene.fire=false;st.n[sub]=scene.n;save();render();};});},
+    ok:()=>st.n[sub]>=N});
+}
+heatStep("water","加熱 50 g 的水","和課本實驗 5-1 一樣：50 g 的水，初溫 20 °C，放在同一個爐火上（每分鐘 400 卡，也就是每 30 秒 200 卡）。每按一次加熱 30 秒，共讀 5 次。",false);
+heatStep("gly","加熱 50 g 的甘油","換成 50 g 的甘油，初溫一樣是 20 °C，用同一個爐火加熱，一樣每 30 秒讀一次，共 5 次。水的線會留在圖上，方便比較。",true);
+
+/* 6 比較水和甘油（課本問題與討論） */
+add({k:"實驗・比較水和甘油",sec:"實驗與討論",scene:{kind:"none"},render:()=>`
+  <h2>比較水和甘油</h2>
+  ${dataTable()}
+  ${graph()}
+  ${qa("v1","這個實驗的操作變因是什麼？",[["s","物質的種類（水或甘油）"],["t","加熱時間"],["d","上升溫度"],["m","質量"]],"s","",{col:true})}
+  ${qa("v2","這個實驗的應變變因是什麼？",[["d","上升溫度"],["s","物質的種類"],["m","質量"],["f","爐火大小"]],"d","",{col:true})}
+  ${qa("v3","下列哪一個是控制變因（兩杯都一樣）？",[["m","質量（都是 50 g）"],["s","物質的種類"],["d","上升溫度"]],"m","質量、初溫和爐火都要一樣，才能公平比較。",{col:true})}
+  ${qa("c1","相同的加熱時間，哪一個上升的溫度比較多？",[["g","甘油"],["w","水"],["e","一樣多"]],"g")}
+  <div class="stmt"><b>看表格：每加熱 30 秒，水上升 ${inp("rw",4,70)} °C，甘油上升 ${inp("rg",6.9,70)} °C。</b><button class="btn sm" type="button" id="chkR">對答案</button>${inFb("rw","水：")}${inFb("rg","甘油：")}</div>
+  ${qa("c2","要上升到相同的溫度，哪一個需要的加熱時間比較少？",[["g","甘油"],["w","水"],["e","一樣"]],"g")}
+  ${qa("c3","要上升相同的溫度，甘油和水所需加熱時間的比值（甘油 ÷ 水）大約是多少？",[["a","0.58"],["b","1"],["c","1.72"],["d","2"]],"a","4.0 ÷ 6.9 ≈ 0.58。甘油只要水約 0.58 倍的加熱時間，也就是只要約 0.58 倍的熱量。")}`,
+  bind:()=>{bindQA();bindInp();$("chkR").addEventListener("click",()=>["rw","rg"].forEach(k=>document.querySelector(`input[data-in="${k}"]`).dispatchEvent(new Event("change"))));},
+  ok:()=>qOk("v1","v2","v3","c1","c2","c3")&&inOk("rw","rg")});
+
+/* 7 教師導學 A */
+add({k:"教師導學 A",scene:{kind:"none"},render:()=>`
+  <h2>🛑 停！抬頭看老師</h2>
+  <div class="gate"><span>老師會說明比熱的意思、甘油的 0.58 是怎麼來的，以及熱量公式。請寫在活動指引的「教師導學 A」框裡。聽完後老師會公布通關數字。</span>
+  <div class="field" style="max-width:180px"><span class="lab">通關數字</span><input id="code" inputmode="numeric" aria-label="通關數字" value="${st.gA?GATE_A:""}"></div></div>
+  <p class="fb${st.gA?" good":""}" id="fb" role="status">${st.gA?"可以繼續了！":""}</p>`,
+  bind:()=>$("code").addEventListener("input",e=>{st.gA=e.target.value.trim()===GATE_A;save();navState();
+    const f=$("fb");f.className="fb"+(st.gA?" good":"");f.textContent=st.gA?"可以繼續了！":"";}),
+  ok:()=>st.gA});
+
+/* 8 比一比（仿課本例題 5-2，隨機出題） */
+add({k:"練習・比一比",sec:"比一比",scene:{kind:"none"},render:()=>{
+  const items=genCmp(),real=pickN("cmp:real",CMP_REAL,1)[0];
+  return `<h2>固定兩個量，比較另外兩個量</h2>
+  <div class="card"><div class="formula">H ＝ m × S × ΔT</div><span class="note">甲、乙兩物體比較：先找出哪兩個量相同，再看剩下的兩個量，一個大時另一個會變大還是變小。</span></div>
+  ${items.map((x,i)=>qa("p"+(i+1),x.q,CMP,x.ans,x.why,{fixed:true})).join("")}
+  ${qa("p5","⑤ "+real.q,CMP,real.ans,real.why,{fixed:true})}`;},
+  bind:()=>bindQA(),
+  ok:()=>qOk("p1","p2","p3","p4","p5")});
+
+/* 9 算一算（數字隨機） */
+add({k:"練習・算一算",sec:"算一算",scene:{kind:"none"},render:()=>{
+  const c=genCalc();
+  return `<h2>用 H ＝ m × S × ΔT 算一算</h2>
+  <div class="big">1. ${c.m1} g 的水，從 ${c.t1} °C 加熱到 ${c.t2} °C，要吸收多少熱量？（水的比熱 1 卡／（公克．°C））</div>
+  <div class="row"><b>H ＝</b>${inp("k1",c.H1,110,`先算 ΔT ＝ ${c.t2} − ${c.t1} ＝ ? °C，再代入 H ＝ m × S × ΔT，水的 S ＝ 1。`)}<b>卡</b><button class="btn sm" type="button" data-chk="k1">對答案</button></div>
+  ${inFb("k1")}${hintBox("k1")}
+  <div class="big">2. ${c.m} g 的${c.nm}（比熱 ${c.S} 卡／（公克．°C））上升 ${c.d} °C，要吸收多少熱量？</div>
+  <div class="row"><b>H ＝</b>${inp("k2",c.H,110,`H ＝ ${c.m} × ${c.S} × ${c.d}，可以先算 ${c.m} × ${c.d} ＝ ${c.m*c.d}，再乘 ${c.S}。`)}<b>卡</b><button class="btn sm" type="button" data-chk="k2">對答案</button></div>
+  ${inFb("k2")}${hintBox("k2")}
+  ${qa("k3",`同樣 ${c.m} g、上升 ${c.d} °C：水要 ${c.m*c.d} 卡，${c.nm}要 ${c.H} 卡。哪一種需要的熱量比較多？`,[["w","水"],["x",c.nm],["e","一樣"]],"w","比熱愈大的物質，要改變相同的溫度，就要吸收愈多的熱量。")}`;},
+  bind:()=>{bindQA();bindInp();},
+  ok:()=>inOk("k1","k2")&&qOk("k3")});
+
+/* 10 生活中的比熱（栗子固定，其餘從題庫抽 3 題） */
+const OPEN_TXT=Object.fromEntries(OPEN);
+add({k:"生活中的比熱",sec:"生活中的比熱",scene:{kind:"none"},render:()=>{
+  const ls=pickN("life",LIFE,3);
+  return `<h2>生活中的比熱</h2>
+  <p class="note">選對之後會出現說明，看完再做下一題。</p>
+  ${st.q.open?`<div class="tip"><b>開場時你的想法</b><span>${OPEN_TXT[st.q.open]||""}</span></div>`:""}
+  ${qa("L0","1. 回到開場：炒栗子為什麼要拌大量的小黑砂？",L(["砂的比熱小，加熱後溫度很快升高，再把熱均勻傳給每一顆栗子","砂的比熱大，不容易變燙，可以保護栗子","砂會自己產生熱量","砂可以讓栗子變甜"]),"o0","砂的比熱小，吸熱後溫度上升得快；大量的熱砂包住栗子，讓栗子受熱比較均勻。",{col:true,lab:true})}
+  ${ls.map((x,i)=>qa("L_"+x.id,(i+2)+". "+x.q,L(x.o),"o0",x.why,{col:true,lab:true})).join("")}`;},
+  bind:()=>bindQA(),
+  ok:()=>CUR.every(k=>qOk(k))});
+
+/* 11 迷思題 */
+add({k:"迷思題",sec:"迷思題",scene:{kind:"none"},render:()=>{
+  const ms=[MYTH0].concat(pickN("myth",MYTHS,2));
+  return `<h2>想一想，選一個答案</h2>
+  ${ms.map((x,i)=>qa("M_"+x.id,(i+1)+". "+x.q,L(x.o),"o0",x.why,{col:true,lab:true})).join("")}`;},
+  bind:()=>bindQA(),
+  ok:()=>CUR.every(k=>st.q[k])});
+
+/* 12 完成：答題結果與分數 */
+const SECS=["比熱的單位","實驗與討論","比一比","算一算","生活中的比熱","迷思題"];
+/* 把成績送到老師自己的 Google 試算表（只送組別、座號、分數和各區答對題數） */
+let sending=false;
+function sendUI(){const el=$("sendSt");if(!el)return;
+  if(sending){el.className="fb";el.textContent="正在把成績送到老師的試算表……";return;}
+  if(st.sent==="ok"){el.className="fb good";el.textContent="✓ 成績已經送到老師的試算表。";return;}
+  if(st.sent==="fail"){el.className="fb bad";el.innerHTML='成績還沒有送出，可能是網路不穩。 <button type="button" class="btn sm" id="resend">再送一次</button>';$("resend").addEventListener("click",sendScore);}}
+function sendScore(){
+  if(!SHEET_URL||sending||st.sent==="ok")return;
+  const R=result(),t=new Date(st.done||Date.now()),z=n=>String(n).padStart(2,"0");
+  const cb="sq53cb"+Date.now(),p=new URLSearchParams({id:st.seed,g:st.group,s:st.seat,sc:R.score,ok:R.ok,n:R.n,
+    t:`${t.getFullYear()}/${z(t.getMonth()+1)}/${z(t.getDate())} ${z(t.getHours())}:${z(t.getMinutes())}`,callback:cb});
+  SECS.forEach((x,i)=>{const b=R.by[x]||{ok:0,n:0};p.set("r"+i,b.ok+"/"+b.n);});
+  const el=document.createElement("script");let fin=false;
+  const end=ok=>{if(fin)return;fin=true;sending=false;window[cb]=()=>{};el.remove();st.sent=ok?"ok":"fail";save();sendUI();};
+  window[cb]=r=>end(!!(r&&r.ok));el.onerror=()=>end(false);setTimeout(()=>end(false),15000);
+  sending=true;sendUI();el.src=SHEET_URL+(SHEET_URL.includes("?")?"&":"?")+[...p].map(([k,v])=>k+"="+encodeURIComponent(v)).join("&");document.body.appendChild(el);}
+function result(){
+  const by={};SECS.forEach(s=>by[s]={ok:0,n:0});
+  Object.keys(st.first).forEach(k=>{const s=st.sec[k];if(!by[s])by[s]={ok:0,n:0};by[s].n++;if(st.first[k])by[s].ok++;});
+  let ok=0,n=0;Object.values(by).forEach(x=>{ok+=x.ok;n+=x.n;});
+  const score=n?Math.round(100*ok/n):0;
+  return {by,ok,n,score,stars:score>=85?"★★★":score>=60?"★★☆":"★☆☆"};
+}
+add({k:"完成",scene:{kind:"none"},render:()=>{
+  if(!st.done){st.done=new Date().toISOString();save();}
+  const R=result(),t=new Date(st.done);
+  const when=`${t.getMonth()+1}/${t.getDate()} ${String(t.getHours()).padStart(2,"0")}:${String(t.getMinutes()).padStart(2,"0")}`;
+  return `<h2>完成！</h2>
+  <div class="card" style="gap:10px">
+    <div class="row" style="justify-content:space-between"><b style="font-size:20px">第 ${esc(st.group||"？")} 組${st.seat?`・${esc(st.seat)} 號`:""}</b><span class="note">完成時間 ${when}</span></div>
+    <div class="row" style="align-items:baseline;gap:14px"><span style="font-size:44px;font-weight:900;line-height:1">${R.score}</span><span>分</span><span style="font-size:26px;letter-spacing:.1em">${R.stars}</span></div>
+    <span class="note">第一次就答對 ${R.ok} 題，共 ${R.n} 題</span>
+    <div class="tw"><table><thead><tr><th style="text-align:left">區塊</th><th>第一次就答對</th><th>答對率</th></tr></thead><tbody>
+    ${Object.entries(R.by).filter(([,x])=>x.n).map(([s,x])=>`<tr><td class="nm">${s}</td><td>${x.ok}／${x.n}</td><td>${Math.round(100*x.ok/x.n)}%</td></tr>`).join("")}
+    </tbody></table></div>
+  </div>
+  ${SHEET_URL?`<p class="fb" id="sendSt" role="status"></p>`:""}
+  <div class="tip"><b>請舉手給老師看這個畫面</b><span>老師也可能請你截圖上傳。</span></div>
+  <div class="card" style="font-size:17px;line-height:1.8"><b>今天的重點</b>
+  <span>比熱 S：1 公克的物質上升或下降 1 °C，要吸收或放出的熱量，單位 卡／（公克．°C）。</span>
+  <span>水的比熱 1，甘油的比熱 0.58。</span>
+  <span>熱量公式：H ＝ m × S × ΔT</span>
+  <span>比熱愈小，溫度愈容易升降；比熱愈大，溫度愈難升降。</span></div>
+  <p>回家把活動指引整理成康乃爾筆記。</p>
+  <p><button type="button" class="tiny" id="reset">重新開始（下一組使用時）</button></p>`;},
+  bind:()=>{sendUI();if(st.sent!=="ok")sendScore();let armed=false;$("reset").addEventListener("click",e=>{if(!armed){armed=true;e.target.textContent="再按一次確認清除";return;}
+    try{localStorage.removeItem(KEY);}catch(_){}location.reload();});},last:true});
+
+
+/* ===== 版面 ===== */
+function go(d){if(d>0)markLeft();st.i=Math.max(0,Math.min(STEPS.length-1,st.i+d));save();render();}
+function scoreChip(){const c=$("chip");if(!c)return;const ks=Object.keys(st.first);if(!ks.length||STEPS[st.i].last){c.textContent="";return;}
+  c.textContent=`小組得分：第一次就答對 ${ks.filter(k=>st.first[k]).length}／${ks.length} 題`;}
+function navState(){const s=STEPS[st.i],nx=$("next");if(nx)nx.disabled=!(s.ok?s.ok():true);}
+function render(){
+  const s=STEPS[st.i];window.onSettle=null;cancelAnimationFrame(anim);A.done=true;
+  const showLeft=s.scene.kind!=="none"||s.k==="開始";
+  document.querySelector(".split").classList.toggle("noleft",!showLeft);
+  $("paneThermo").classList.toggle("on",showLeft);
+  scene=Object.assign({},s.scene);lv=cmOf(sceneT());draw();
+  $("bar").innerHTML=`<span>${scene.kind==="heat"?"按「開火」加熱 30 秒，液面停住後會自動讀數":mine?"這是你 5-1 刻好溫標的溫度計":"預設溫度計"}</span>`;
+  CUR=[];
+  let h=`<div class="step"><div class="kicker">${s.k}<span class="chip" id="chip"></span></div>${s.render()}`;
+  h+=`<div class="nav"><button type="button" class="btn" id="prev"${st.i?"":" disabled"}>上一步</button>${s.last?"":`<button type="button" class="btn primary" id="next">下一步</button>`}</div></div>`;
+  $("side").innerHTML=h;$("side").scrollTop=0;
+  if(s.bind)s.bind();
+  $("prev").addEventListener("click",()=>go(-1));
+  if($("next"))$("next").addEventListener("click",()=>go(1));
+  navState();scoreChip();
+  $("progTxt").textContent=`${st.i+1}／${STEPS.length}`;
+  $("progBar").style.width=(100*(st.i+1)/STEPS.length)+"%";
+}
+if(st.i>=STEPS.length)st.i=0;
+render();
+</script>
+</body>
+</html>
