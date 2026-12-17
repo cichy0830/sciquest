@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>比熱探究站｜教師統整頁</title>
+<style>
+:root{--bg:#EFF2F5;--panel:#fff;--ink:#1B2430;--muted:#566273;--line:#CBD3DD;--wave:#2C5D8A;--wave-soft:#DCE7F2;--ok:#2F6B3A;--ok-soft:#E1EFE3;--warn:#8A4B22;--warn-soft:#F4E6DA}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;font-size:16px}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;padding:12px 24px;background:var(--panel);border-bottom:1px solid var(--line)}
+header h1{margin:0;font-size:22px}
+.meta{color:var(--muted);font-size:14px}
+.sp{margin-left:auto;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+button,input{font:inherit}
+.btn{border:2px solid var(--wave);background:#fff;color:var(--wave);border-radius:10px;padding:4px 12px;font-weight:700;cursor:pointer}
+.btn.dark{background:var(--wave);color:#fff}
+main{max-width:1600px;margin:0 auto;padding:16px 24px 40px;display:grid;gap:16px}
+.board{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.gcard{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:grid;gap:4px}
+.gcard.top{border:3px solid var(--wave);background:var(--wave-soft)}
+.gcard .g{font-weight:700;font-size:18px;display:flex;justify-content:space-between}
+.gcard .total{font-size:40px;font-weight:900;line-height:1.1}
+.gcard .total small{font-size:15px;font-weight:500;color:var(--muted)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.col{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 12px;display:grid;gap:8px;align-content:start}
+.col h2{margin:0;font-size:17px}
+.stu{border:1px solid var(--line);border-radius:10px;padding:8px 10px;display:grid;gap:4px;background:#FAFBFC}
+.stu.idle{opacity:.45}
+.stu.done{background:var(--ok-soft);border-color:var(--ok)}
+.stu.stale{background:var(--warn-soft);border-color:var(--warn)}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.seat{font-weight:900;font-size:18px}
+.role{font-size:12px;color:var(--muted)}
+.step{font-size:14px}
+.bar{height:8px;border-radius:99px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--wave)}
+.stu.done .bar i{background:var(--ok)}
+.sc{font-size:14px;font-variant-numeric:tabular-nums}
+.legend{font-size:13px;color:var(--muted)}
+.err{color:var(--warn);font-weight:700}
+#resetBox{display:none;gap:6px;align-items:center}
+.gatebar{display:none;align-items:center;gap:14px;flex-wrap:wrap;background:#FFF4C2;border:3px solid #C99700;border-radius:14px;padding:10px 16px;font-size:18px}
+.gatebar.on{display:flex}
+.gatebar b{font-size:30px}
+.gatebar .seats{font-size:16px;color:#5A4500}
+.stu.gate{background:#FFF4C2;border:3px solid #C99700;animation:blink 1.2s ease-in-out infinite}
+.stu.gate .step{font-weight:900;color:#7A5A00}
+.gq{font-size:13px;font-weight:700;color:#7A5A00;background:#FFF4C2;border:1px solid #C99700;border-radius:99px;padding:1px 8px}
+@keyframes blink{50%{box-shadow:0 0 0 6px rgba(201,151,0,.25)}}
+@media (prefers-reduced-motion:reduce){.stu.gate{animation:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>比熱探究站｜即時進度</h1>
+  <span class="meta" id="upd">讀取中……</span>
+  <div class="sp">
+    <label class="meta"><input type="checkbox" id="showTest"> 顯示老師測試</label>
+    <button class="btn" id="resetBtn" type="button">清除進度</button>
+    <span id="resetBox"><input id="pin" size="6" placeholder="老師密碼" inputmode="numeric"><button class="btn dark" id="resetGo" type="button">確定清除</button></span>
+  </div>
+</header>
+<main>
+  <section class="gatebar" id="gatebar"></section>
+  <section class="board" id="board"></section>
+  <p class="legend">小組總分＝組員「第一次就答對」的題數加總。學生卡片：黃色閃爍＝已到「教師導學 A」、在等你導學；綠色＝已完成；橘色＝超過 3 分鐘沒有動作；淡灰＝還沒開始。每 5 秒自動更新。</p>
+  <section class="cols" id="cols"></section>
+</main>
+<script>
+const SHEET_URL="https://script.google.com/macros/s/AKfycbzZGAgghUFeZt6ZDBaPF1qcKsfm2bypffpz4qIMybeLjJNozrLprggo5p16QTBnoUXM-Q/exec";
+const TOTAL_STEPS=12;
+const GATE_STEP="教師導學 A";  /* 學生頁輸入通關數字的那一步 */
+/* 802 分組名單（與學生頁相同） */
+const ROSTER={20:[1,"顧問"],17:[1,"組長"],10:[1,"組員"],19:[1,"組員"],21:[1,"組員"],
+  13:[2,"顧問"],1:[2,"組長"],2:[2,"組員"],12:[2,"組員"],27:[2,"組員"],
+  23:[3,"顧問"],11:[3,"組長"],18:[3,"組員"],4:[3,"組員"],26:[3,"組員"],
+  22:[4,"顧問"],25:[4,"組長"],3:[4,"組員"],6:[4,"組員"],24:[4,"組員"],
+  16:[5,"顧問"],9:[5,"組長"],8:[5,"組員"],7:[5,"組員"],14:[5,"組員"],
+  5:["顧問團","自由顧問"],15:["顧問團","自由顧問"],99:["測試","老師"]};
+const ROLE_ORDER={"顧問":0,"組長":1,"組員":2,"自由顧問":3,"老師":4};
+const GROUPS=[1,2,3,4,5,"顧問團","測試"];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const gName=g=>typeof g==="number"?`第 ${g} 組`:g;
+let data={},lastOk=null;
+
+function load(){
+  const cb="tb"+Date.now(),el=document.createElement("script");let fin=false;
+  const end=()=>{fin=true;window[cb]=()=>{};el.remove();};
+  window[cb]=r=>{end();if(r&&r.ok){data={};(r.rows||[]).forEach(x=>{
+      if(!sameDay(x.t))return;  /* 只看今天的進度 */
+      data[String(parseInt(x.s,10))]=x;});lastOk=new Date();render();}
+    else $("upd").innerHTML='<span class="err">讀取失敗，請確認 Apps Script 已更新部署</span>';};
+  el.onerror=()=>{end();$("upd").innerHTML='<span class="err">連不到試算表，5 秒後重試</span>';};
+  setTimeout(()=>{if(!fin){end();}},12000);
+  el.src=SHEET_URL+"?action=board&callback="+cb+"&_="+Date.now();document.body.appendChild(el);
+}
+function sameDay(t){const d=new Date(t),n=new Date();return d.getFullYear()===n.getFullYear()&&d.getMonth()===n.getMonth()&&d.getDate()===n.getDate();}
+
+function render(){
+  const showTest=$("showTest").checked,now=Date.now();
+  const groups=GROUPS.filter(g=>g!=="測試"||showTest);
+  const members=g=>Object.keys(ROSTER).filter(s=>ROSTER[s][0]===g).sort((a,b)=>ROLE_ORDER[ROSTER[a][1]]-ROLE_ORDER[ROSTER[b][1]]||a-b);
+  /* 等待導學的學生 */
+  const isGate=d=>d&&!d.done&&d.k===GATE_STEP;
+  const allSeats=groups.flatMap(g=>members(g)).filter(s=>s!=="99");
+  const waiting=groups.flatMap(g=>members(g)).filter(s=>isGate(data[s]));
+  const gb=$("gatebar");
+  gb.className="gatebar"+(waiting.length?" on":"");
+  gb.innerHTML=waiting.length?`🛑 <span>等待導學</span> <b>${waiting.filter(s=>s!=="99").length}／${allSeats.length}</b> 人<span class="seats">座號：${waiting.map(s=>s==="99"?"老師":s).join("、")}</span>`:"";
+  /* 小組總分 */
+  const stat=groups.map(g=>{let ok=0,ans=0,done=0,started=0,wait=0;const ms=members(g);
+    ms.forEach(s=>{const d=data[s];if(!d)return;started++;ok+=Number(d.ok)||0;ans+=Number(d.ans)||0;if(d.done)done++;if(isGate(d))wait++;});
+    return {g,ok,ans,done,started,wait,count:ms.length};});
+  const best=Math.max(0,...stat.filter(x=>typeof x.g==="number").map(x=>x.ok));
+  $("board").innerHTML=stat.map(x=>`<div class="gcard${typeof x.g==="number"&&x.ok===best&&best>0?" top":""}">
+    <div class="g"><span>${esc(gName(x.g))}</span><span class="meta">${x.done}／${x.count} 人完成</span></div>${x.wait?`<div><span class="gq">🛑 ${x.wait} 人等導學</span></div>`:""}
+    <div class="total">${x.ok}<small> 分</small></div>
+    <div class="meta">第一次答對 ${x.ok}／已作答 ${x.ans} 題${x.ans?`（${Math.round(100*x.ok/x.ans)}%）`:""}</div></div>`).join("");
+  /* 每個學生 */
+  $("cols").innerHTML=groups.map(g=>`<div class="col"><h2>${esc(gName(g))}</h2>${members(g).map(s=>{
+    const d=data[s],role=ROSTER[s][1],seat=s==="99"?"老師":s+" 號";
+    if(!d)return `<div class="stu idle"><div class="row"><span class="seat">${seat}</span><span class="role">${role}</span></div><div class="step">還沒開始</div></div>`;
+    const n=Number(d.n)||TOTAL_STEPS,i=d.done?n:Number(d.i)||0,stale=!d.done&&now-new Date(d.t).getTime()>180000;
+    const mins=Math.floor((now-new Date(d.t).getTime())/60000);
+    const gate=isGate(d);
+    return `<div class="stu${d.done?" done":gate?" gate":stale?" stale":""}">
+      <div class="row"><span class="seat">${seat}</span><span class="role">${role}</span></div>
+      <div class="row"><span class="step">${gate?"🛑 等待導學":d.done?"✓ 完成"+(d.sc!==""&&d.sc!=null?`・${esc(d.sc)} 分`:""):`第 ${i}／${n} 步・${esc(d.k)}`}</span><span class="role">${mins<1?"剛剛":mins+" 分鐘前"}</span></div>
+      <div class="bar"><i style="width:${Math.round(100*i/n)}%"></i></div>
+      <div class="sc">第一次答對 ${Number(d.ok)||0}／${Number(d.ans)||0} 題</div></div>`;}).join("")}</div>`).join("");
+  $("upd").textContent=`更新時間 ${lastOk.toLocaleTimeString("zh-TW",{hour12:false})}`;
+}
+$("showTest").addEventListener("change",()=>{if(lastOk)render();});
+$("resetBtn").addEventListener("click",()=>{$("resetBox").style.display="inline-flex";$("pin").focus();});
+$("resetGo").addEventListener("click",()=>{
+  const cb="tr"+Date.now(),el=document.createElement("script");
+  window[cb]=r=>{el.remove();$("resetBox").style.display="none";$("pin").value="";
+    $("upd").textContent=r&&r.ok?"進度已清除（成績紀錄保留）":"密碼不對，沒有清除";load();};
+  el.src=SHEET_URL+"?action=reset&pin="+encodeURIComponent($("pin").value)+"&callback="+cb;document.body.appendChild(el);});
+load();setInterval(load,5000);
+</script>
+</body>
+</html>

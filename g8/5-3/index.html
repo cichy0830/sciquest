@@ -156,6 +156,12 @@ if(st.seat)st.seat=String(parseInt(st.seat,10));
 st.group=st.seat?String(who(st.seat)[0]):"";
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st));}catch(e){}};
 save();
+/* 即時進度：每換一步、每答一題送一次（老師的統整頁會讀取） */
+let pingT=null;
+function ping(){if(!SHEET_URL||!st.seat)return;clearTimeout(pingT);pingT=setTimeout(()=>{
+  const ks=Object.keys(st.first),S=STEPS[st.i]||{};
+  const q=new URLSearchParams({ev:"p",id:st.seed,s:st.seat,g:st.group,i:st.i+1,n:STEPS.length,k:S.k||"",ok:ks.filter(k=>st.first[k]).length,ans:ks.length,done:S.last?"1":"0"});
+  try{fetch(SHEET_URL+"?"+q.toString(),{mode:"no-cors"}).catch(()=>{});}catch(e){}},400);}
 const $=id=>document.getElementById(id);
 const num=v=>{const x=parseFloat(String(v??"").replace(/[^\d.\-]/g,""));return isFinite(x)?x:null;};
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -277,7 +283,7 @@ const GOOD1="答對了！第一次就答對，幫小組拿到這題的分數。"
 function fbText(k,ok){const f=st.first[k],why=(QA[k]&&QA[k].why)||"";
   if(ok)return (f===false?"答對了！（這題第一次答錯，小組不得分）":GOOD1)+why;
   return (f===false?BAD1:"")+"再想一想，換一個答案試試。";}
-function mark(k,ok){if(st.first[k]===undefined){st.first[k]=ok;st.sec[k]=STEPS[st.i].sec||STEPS[st.i].k;save();}}
+function mark(k,ok){if(st.first[k]===undefined){st.first[k]=ok;st.sec[k]=STEPS[st.i].sec||STEPS[st.i].k;save();ping();}}
 function bindQA(){bindOpts((k,v)=>{st.q[k]=v;const f=$("fb_"+k);if(f&&QA[k]){const ok=v===QA[k].ans;mark(k,ok);f.className="fb "+(ok?"good":"bad");f.textContent=fbText(k,ok);scoreChip();}});}
 const qOk=(...ks)=>ks.every(k=>QA[k]&&st.q[k]===QA[k].ans);
 
@@ -542,7 +548,7 @@ function render(){
   if(s.bind)s.bind();
   $("prev").addEventListener("click",()=>go(-1));
   if($("next"))$("next").addEventListener("click",()=>go(1));
-  navState();scoreChip();
+  navState();scoreChip();ping();
   $("progTxt").textContent=`${st.i+1}／${STEPS.length}`;
   $("progBar").style.width=(100*(st.i+1)/STEPS.length)+"%";
 }
