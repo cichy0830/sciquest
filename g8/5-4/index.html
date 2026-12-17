@@ -109,7 +109,6 @@ td.nm{text-align:left;font-weight:700;font-size:14px;white-space:nowrap}
 <script>
 /* ===== 5-4 熱與物質探究站 ===== */
 const UNIT="5-4";
-const GATE_A="47";
 /* 成績與即時進度：和 5-3 共用同一個 Apps Script，用 u=5-4 分開存到「紀錄 5-4」「進度 5-4」工作表 */
 const SHEET_URL="https://script.google.com/macros/s/AKfycbzZGAgghUFeZt6ZDBaPF1qcKsfm2bypffpz4qIMybeLjJNozrLprggo5p16QTBnoUXM-Q/exec";
 
@@ -124,6 +123,10 @@ const ROSTER={20:[1,"顧問"],17:[1,"組長"],10:[1,"組員"],19:[1,"組員"],21
 const SEATS=Object.keys(ROSTER).map(Number).sort((a,b)=>a-b);
 const who=seat=>ROSTER[parseInt(seat,10)]||null;
 const grpLabel=g=>typeof g==="number"?`第 ${g} 組`:g;
+/* 顧問（各組顧問、自由顧問）不算進小組，另外進行「顧問 PK」 */
+const isAdvSeat=seat=>{const w=who(seat);return !!w&&/顧問/.test(w[1]);};
+const grpOf=seat=>isAdvSeat(seat)?"顧問":String(who(seat)[0]);
+const isAdv=()=>!!st.seat&&isAdvSeat(st.seat);
 /* 上一個單元用過的座號，直接帶入 */
 let seat0="";
 ["sheat53-v1","heat52-v1"].some(k=>{try{const s=JSON.parse(localStorage.getItem(k)||"null");if(s&&s.seat){seat0=String(s.seat);return true;}}catch(e){}return false;});
@@ -135,7 +138,7 @@ if(!st.seed)st.seed=Date.now().toString(36)+Math.random().toString(36).slice(2,8
 st.first=st.first||{};st.sec=st.sec||{};st.tried=st.tried||{};
 if(st.seat&&!who(st.seat))st.seat="";
 if(st.seat)st.seat=String(parseInt(st.seat,10));
-st.group=st.seat?String(who(st.seat)[0]):"";
+st.group=st.seat?grpOf(st.seat):"";
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st));}catch(e){}};
 save();
 let pingT=null;
@@ -276,10 +279,12 @@ function qa(key,q,list,ans,why,o){
   return `<div class="stmt" data-qa="${key}"><b>${q}</b>${opts(key,ls,cur,o.col)}<p class="fb ${cur?(cur===ans?"good":"bad"):""}" id="fb_${key}">${cur?fbText(key,cur===ans):""}</p></div>`;
 }
 /* 回饋：提醒第一次作答會影響小組的評分 */
-const GOOD1="答對了！第一次就答對，幫小組拿到這題的分數。",BAD1="第一次答錯了，這題小組不得分，會影響小組的評分。";
+const G1=()=>isAdv()?"答對了！第一次就答對，在顧問 PK 拿到這題的分數。":"答對了！第一次就答對，幫小組拿到這題的分數。";
+const B1=()=>isAdv()?"第一次答錯了，這題在顧問 PK 不得分。":"第一次答錯了，這題不得分，會拉低小組的平均。";
+const LATE="答對了！（這題第一次答錯，不得分）";
 function fbText(k,ok){const f=st.first[k],why=(QA[k]&&QA[k].why)||"";
-  if(ok)return (f===false?"答對了！（這題第一次答錯，小組不得分）":GOOD1)+why;
-  return (f===false?BAD1:"")+"再想一想，換一個答案試試。";}
+  if(ok)return (f===false?LATE:G1())+why;
+  return (f===false?B1():"")+"再想一想，換一個答案試試。";}
 function mark(k,ok){if(st.first[k]===undefined){st.first[k]=ok;st.sec[k]=STEPS[st.i].sec||STEPS[st.i].k;save();ping();}}
 function bindQA(){bindOpts((k,v)=>{st.q[k]=v;const f=$("fb_"+k);if(f&&QA[k]){const ok=v===QA[k].ans;mark(k,ok);f.className="fb "+(ok?"good":"bad");f.textContent=fbText(k,ok);scoreChip();}});}
 const qOk=(...ks)=>ks.every(k=>QA[k]&&st.q[k]===QA[k].ans);
@@ -291,11 +296,11 @@ function inp(key,ans,w,hint){if(hint)HINT[key]=hint;INANS[key]=ans;CUR.push(key)
   return `<input class="${v!=null&&v!==""&&num(v)===ans?"ok":v?"no":""}" data-in="${key}" data-ans="${ans}" inputmode="decimal" value="${esc(v??"")}" style="width:${w||96}px" aria-label="填答">`;}
 function hintBox(key){return `<p class="hint" id="h_${key}" hidden>提示：${HINT[key]||""}</p>`;}
 function inFb(key,lab){const f=st.first[key],ok=num(st.in[key])===num(INANS[key]);lab=lab||"";
-  const t=f===undefined?"":ok?(f?GOOD1:"答對了！（這題第一次答錯，小組不得分）"):(f===false?BAD1:"")+"把數字改對才能繼續。";
+  const t=f===undefined?"":ok?(f?G1():LATE):(f===false?B1():"")+"把數字改對才能繼續。";
   return `<p class="fb ${f===undefined?"":ok?"good":"bad"}" id="if_${key}" data-lab="${lab}">${t?lab+t:""}</p>`;}
 function bindInp(){document.querySelectorAll(".side input[data-in]").forEach(el=>{
   const k=el.dataset.in,check=()=>{if(!el.value)return;const ok=num(el.value)===num(el.dataset.ans);mark(k,ok);el.className=ok?"ok":"no";const h=$("h_"+k);if(h)h.hidden=ok;
-    const f=$("if_"+k);if(f){const f1=st.first[k];f.className="fb "+(ok?"good":"bad");f.textContent=(f.dataset.lab||"")+(ok?(f1?GOOD1:"答對了！（這題第一次答錯，小組不得分）"):(f1===false?BAD1:"")+"把數字改對才能繼續。");}scoreChip();};
+    const f=$("if_"+k);if(f){const f1=st.first[k];f.className="fb "+(ok?"good":"bad");f.textContent=(f.dataset.lab||"")+(ok?(f1?G1():LATE):(f1===false?B1():"")+"把數字改對才能繼續。");}scoreChip();};
   el.addEventListener("input",()=>{st.in[k]=el.value;save();const ok=num(el.value)===num(el.dataset.ans);el.className=ok?"ok":el.value?"no":"";const h=$("h_"+k);if(h&&ok)h.hidden=true;navState();});
   el.addEventListener("change",check);
   const b=document.querySelector(`button[data-chk="${k}"]`);if(b)b.addEventListener("click",check);});}
@@ -355,7 +360,7 @@ function genCurve(){
     pts:[[0,t0],[a,mp],[b,mp],[c,bp],[d,bp]]};
 }
 
-function whoText(seat){const w=who(seat);if(+seat===99)return "老師測試模式：成績會送到試算表，組別記為「測試」。";return `${seat} 號・${grpLabel(w[0])}・${w[1]}。不是你的話，請改點正確的座號。`;}
+function whoText(seat){const w=who(seat);if(+seat===99)return "老師測試模式：成績會送到試算表，組別記為「測試」。";return `${seat} 號・${grpLabel(w[0])}・${w[1]}${/顧問/.test(w[1])?"（參加顧問 PK，不算進小組）":""}。不是你的話，請改點正確的座號。`;}
 
 /* 1 開始 */
 add({k:"開始",scene:{kind:"none"},render:()=>`
@@ -363,8 +368,8 @@ add({k:"開始",scene:{kind:"none"},render:()=>`
   <div class="stmt"><b>點你的座號</b>${opts("seatpick",SEATS.map(n=>[String(n),n===99?"老師測試":String(n)]),String(st.seat||""))}
     <p class="fb ${st.seat?"good":""}" id="who">${st.seat?whoText(st.seat):"組別會依老師的分組名單自動帶入。"}</p></div>
   <p>今天要做兩個實驗：讓固體、液體、氣體<b>受熱和冷卻</b>，以及<b>一直加熱一杯冰塊</b>，看看熱會讓物質發生什麼變化。</p>
-  <div class="tip"><b>每一題第一次的答案，都會算進小組的評分</b><span>答錯可以再改，但那一題小組就拿不到分數。想清楚再作答！</span></div>`,
-  bind:()=>bindOpts((k,v)=>{st.seat=v;st.group=String(who(v)[0]);const w=$("who");w.className="fb good";w.textContent=whoText(v);}),
+  <div class="tip"><b>每一題第一次的答案，都會算分</b><span>答錯可以再改，但那一題就拿不到分數。小組成績用「出席組員的平均」計算；顧問不算進小組，另外進行「顧問 PK」。想清楚再作答！</span></div>`,
+  bind:()=>bindOpts((k,v)=>{st.seat=v;st.group=grpOf(v);const w=$("who");w.className="fb good";w.textContent=whoText(v);}),
   ok:()=>!!st.group&&!!st.seat});
 
 /* 2 開場：凹陷的乒乓球（不算分） */
@@ -448,10 +453,10 @@ add({k:"實驗・讀加熱曲線",sec:"加熱曲線",scene:{kind:"ice",labels:tr
 add({k:"教師導學 A",scene:{kind:"none"},render:()=>`
   <h2>🛑 停！抬頭看老師</h2>
   <div class="gate"><span>老師會說明物質的三態變化（熔化、凝固、汽化、凝結、昇華、凝華）、哪些要吸熱、哪些會放熱，以及熔點和沸點。請寫在活動指引的「教師導學 A」框裡。聽完後老師會公布通關數字。</span>
-  <div class="field" style="max-width:180px"><span class="lab">通關數字</span><input id="code" inputmode="numeric" aria-label="通關數字" value="${st.gA?GATE_A:""}"></div></div>
-  <p class="fb${st.gA?" good":""}" id="fb" role="status">${st.gA?"可以繼續了！":""}</p>`,
-  bind:()=>$("code").addEventListener("input",e=>{st.gA=e.target.value.trim()===GATE_A;save();navState();
-    const f=$("fb");f.className="fb"+(st.gA?" good":"");f.textContent=st.gA?"可以繼續了！":"";}),
+  <b>老師講完後會在電腦上開放，這一頁會自動解鎖，不用輸入密碼。</b>
+  <div class="field" id="bk" style="max-width:220px" hidden><span class="lab">連不上網路時：輸入老師給的備用碼</span><input id="code" inputmode="numeric" aria-label="備用碼"></div></div>
+  <p class="fb${st.gA?" good":""}" id="fb" role="status">${st.gA?"老師已開放，可以繼續了！":"⏳ 等老師開放中……"}</p>`,
+  bind:()=>{if(!st.gA)pollGate();$("code").addEventListener("input",e=>{if(e.target.value.trim()===dayCode())openGate();});},
   ok:()=>st.gA});
 
 /* 9 練習・狀態變化 */
@@ -545,10 +550,26 @@ add({k:"完成",scene:{kind:"none"},render:()=>{
   bind:()=>{sendUI();if(st.sent!=="ok")sendScore();let armed=false;$("reset").addEventListener("click",e=>{if(!armed){armed=true;e.target.textContent="再按一次確認清除";return;}
     try{localStorage.removeItem(KEY);}catch(_){}location.reload();});},last:true});
 
+/* ===== 導學閘門：老師在教師頁按「開放」，學生頁自動解鎖 ===== */
+function dayCode(){const d=new Date(),t=UNIT+"|"+d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();let h=7;for(const c of t)h=(h*131+c.charCodeAt(0))>>>0;return String(1000+h%9000);}
+function openGate(){st.gA=true;save();navState();ping();const f=$("fb");if(f){f.className="fb good";f.textContent="老師已開放，可以繼續了！";}}
+let gateT=null,gateFail=0;
+function pollGate(){clearTimeout(gateT);
+  const here=()=>STEPS[st.i]&&STEPS[st.i].k==="教師導學 A"&&!st.gA;
+  if(!here())return;
+  if(!SHEET_URL){const b=$("bk");if(b)b.hidden=false;return;}
+  const cb="gt"+Date.now(),el=document.createElement("script");let fin=false;
+  const end=ok=>{if(fin)return;fin=true;window[cb]=()=>{};el.remove();
+    if(!ok){gateFail++;if(gateFail>=10){const b=$("bk");if(b)b.hidden=false;}}
+    gateT=setTimeout(pollGate,3000);};
+  window[cb]=r=>{if(r&&r.open){fin=true;window[cb]=()=>{};el.remove();openGate();return;}end(!!(r&&r.ok));};
+  el.onerror=()=>end(false);setTimeout(()=>end(false),8000);
+  el.src=SHEET_URL+"?u="+encodeURIComponent(UNIT)+"&action=gate&callback="+cb+"&_="+Date.now();document.body.appendChild(el);}
+
 /* ===== 版面 ===== */
 function go(d){if(d>0)markLeft();st.i=Math.max(0,Math.min(STEPS.length-1,st.i+d));save();render();}
 function scoreChip(){const c=$("chip");if(!c)return;const ks=Object.keys(st.first);if(!ks.length||STEPS[st.i].last){c.textContent="";return;}
-  c.textContent=`小組得分：第一次就答對 ${ks.filter(k=>st.first[k]).length}／${ks.length} 題`;}
+  c.textContent=`${isAdv()?"顧問 PK":"我的得分"}：第一次就答對 ${ks.filter(k=>st.first[k]).length}／${ks.length} 題`;}
 function navState(){const s=STEPS[st.i],nx=$("next");if(nx)nx.disabled=!(s.ok?s.ok():true);}
 const BAR={expand:"按右邊的「加熱」「冷卻」，看三種狀態的物質怎麼變化",ice:"熱源一直穩定加熱；左邊的圖會跟著畫出來"};
 function render(){

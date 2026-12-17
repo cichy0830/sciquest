@@ -1,6 +1,7 @@
 /* ===== SciQuest 八年級探究站：成績＋即時進度（整份取代原本的程式碼） =====
  * 5-3 比熱探究站、5-4 熱與物質探究站共用。學生頁送 u=5-4 時，存到「紀錄 5-4」「進度 5-4」「各組平均 5-4」；
  * 沒有 u（5-3 舊頁）時，照舊存到「紀錄」「進度」「各組平均」。
+ * 導學閘門：action=gate 查詢、action=open（v=1 開放、v=0 關閉，需老師密碼）。顧問的成績組別記為「顧問」。
  * 學生頁每換一步會送一次進度（ev=p），完成時送成績（原本的格式）。
  * 教師頁用 action=board 讀取全班進度。
  */
@@ -8,10 +9,10 @@ const UNITS = {
   '5-3': { tag: '', secs: ['比熱的單位','實驗與討論','比一比','算一算','生活中的比熱','迷思題'] },
   '5-4': { tag: ' 5-4', secs: ['熱脹冷縮','生活中的熱脹冷縮','加熱曲線','狀態變化','讀圖','蒸發與沸騰','迷思題'] }
 };
-let REC, AVG, PROG, SECS;
+let REC, AVG, PROG, SECS, TAG;
 function unit_(p) {
   const u = UNITS[p.u] || UNITS['5-3'];
-  REC = '紀錄' + u.tag; AVG = '各組平均' + u.tag; PROG = '進度' + u.tag; SECS = u.secs;
+  TAG = u.tag; REC = '紀錄' + u.tag; AVG = '各組平均' + u.tag; PROG = '進度' + u.tag; SECS = u.secs;
 }
 const RESET_PIN = '0830';
 
@@ -21,6 +22,8 @@ function doGet(e) {
   try {
     unit_(p);
     if (p.action === 'board') out = board_();
+    else if (p.action === 'gate') out = gate_();
+    else if (p.action === 'open') out = open_(p);
     else if (p.action === 'reset') out = reset_(p);
     else if (p.ev === 'p') out = progress_(p);
     else out = record_(p);
@@ -104,11 +107,25 @@ function board_() {
     t: r[9] instanceof Date ? r[9].toISOString() : String(r[9]) })) };
 }
 
+/* 導學閘門：老師在教師頁按「開放」，當天有效；學生頁每 3 秒問一次 */
+function today_() { return Utilities.formatDate(new Date(), 'Asia/Taipei', 'yyyy-MM-dd'); }
+function gate_() {
+  const v = PropertiesService.getScriptProperties().getProperty('gate' + TAG);
+  return { ok: true, open: v === today_() };
+}
+function open_(p) {
+  if (p.pin !== RESET_PIN) return { ok: false, err: 'pin' };
+  const pr = PropertiesService.getScriptProperties();
+  if (p.v === '1') pr.setProperty('gate' + TAG, today_()); else pr.deleteProperty('gate' + TAG);
+  return { ok: true, open: p.v === '1' };
+}
+
 /* 教師頁「清除進度」：只清進度表，成績紀錄保留 */
 function reset_(p) {
   if (p.pin !== RESET_PIN) return { ok: false, err: 'pin' };
   const sh = sheet_(PROG, PH);
   if (sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, PH.length).clearContent();
+  PropertiesService.getScriptProperties().deleteProperty('gate' + TAG);
   return { ok: true };
 }
 
