@@ -1,15 +1,25 @@
-/* ===== 5-3 比熱探究站：成績＋即時進度（整份取代原本的程式碼） =====
+/* ===== SciQuest 八年級探究站：成績＋即時進度（整份取代原本的程式碼） =====
+ * 5-3 比熱探究站、5-4 熱與物質探究站共用。學生頁送 u=5-4 時，存到「紀錄 5-4」「進度 5-4」「各組平均 5-4」；
+ * 沒有 u（5-3 舊頁）時，照舊存到「紀錄」「進度」「各組平均」。
  * 學生頁每換一步會送一次進度（ev=p），完成時送成績（原本的格式）。
  * 教師頁用 action=board 讀取全班進度。
  */
-const REC = '紀錄', AVG = '各組平均', PROG = '進度';
-const SECS = ['比熱的單位','實驗與討論','比一比','算一算','生活中的比熱','迷思題'];
+const UNITS = {
+  '5-3': { tag: '', secs: ['比熱的單位','實驗與討論','比一比','算一算','生活中的比熱','迷思題'] },
+  '5-4': { tag: ' 5-4', secs: ['熱脹冷縮','生活中的熱脹冷縮','加熱曲線','狀態變化','讀圖','蒸發與沸騰','迷思題'] }
+};
+let REC, AVG, PROG, SECS;
+function unit_(p) {
+  const u = UNITS[p.u] || UNITS['5-3'];
+  REC = '紀錄' + u.tag; AVG = '各組平均' + u.tag; PROG = '進度' + u.tag; SECS = u.secs;
+}
 const RESET_PIN = '0830';
 
 function doGet(e) {
   const p = (e && e.parameter) || {};
   let out;
   try {
+    unit_(p);
     if (p.action === 'board') out = board_();
     else if (p.action === 'reset') out = reset_(p);
     else if (p.ev === 'p') out = progress_(p);
@@ -36,7 +46,7 @@ function record_(p) {
     const sh = sheet_(REC, ['送出時間','完成時間','組別','座號','分數','第一次答對','題數'].concat(SECS, ['紀錄編號']));
     const n = sh.getLastRow();
     if (p.id && n > 1) {
-      const ids = sh.getRange(2, 14, n - 1, 1).getValues().map(r => String(r[0]));
+      const ids = sh.getRange(2, 8 + SECS.length, n - 1, 1).getValues().map(r => String(r[0]));
       if (ids.indexOf(String(p.id)) >= 0) return { ok: true, dup: true };
     }
     const row = [new Date(), p.t || '', p.g || '', p.s, Number(p.sc) || 0, Number(p.ok) || 0, Number(p.n) || 0];
@@ -105,7 +115,7 @@ function reset_(p) {
 /* 各組平均（每次有成績就重算） */
 function averages_() {
   const sh = sheet_(REC); const n = sh.getLastRow(); if (n < 2) return;
-  const v = sh.getRange(2, 1, n - 1, 14).getValues();
+  const v = sh.getRange(2, 1, n - 1, 8 + SECS.length).getValues();
   const G = {}, all = { c: 0, sum: 0, max: -1, min: 101, sec: SECS.map(() => [0, 0]) };
   v.forEach(r => {
     const g = String(r[2]); const sc = Number(r[4]) || 0;
