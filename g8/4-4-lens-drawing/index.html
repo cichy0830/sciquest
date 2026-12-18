@@ -88,7 +88,7 @@ td,th{border-bottom:1px solid var(--grid2);padding:6px 4px;text-align:left}
 </main>
 <script>
 {
-const W=900,H=420,AX=450,AY=210,F=120,OH=60,NS='http://www.w3.org/2000/svg';
+let OH=60;const W=900,H=420,AX=450,AY=210,F=120,NS='http://www.w3.org/2000/svg';
 const $=id=>document.getElementById(id),svg=$('fig'),panel=$('panel');
 let K=1,mode='terms',lens='convex',u=180,steps=[],si=0,wrong=0,hintLv=0,prev='',known=new Set(),names=true,guess={},revealed=false;
 const found={};
@@ -276,7 +276,7 @@ panel.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b|
  else if(a==='guess'){if(!revealed){guess[b.dataset.k]=v;updDyn()}}
  else if(a==='reveal'){revealed=true;updDyn()}
  else if(a==='qa'){if(quiz.checked)return;const k=b.dataset.k;if(k==='none')quiz.a=quiz.a.none?{}:{none:true};else{delete quiz.a.none;quiz.a[k]=v}quizRender()}
- else if(a==='qsub'){const pr=props(),A=quiz.a,ok=pr?(A.up===pr.up&&A.size===pr.size&&A.kind===pr.kind):!!A.none;quiz.res.push(ok);quiz.checked=true;drawExplore();quizRender()}
+ else if(a==='qsub'){const pr=props(),A=quiz.a,ok=pr?(A.up===pr.up&&A.size===pr.size&&A.kind===pr.kind):!!A.none;quiz.res.push(ok);quiz.checked=true;drawRef(quiz.L[quiz.i]);quizRender()}
  else if(a==='tool'){quiz.tool=v;clear('gHl');quizRender()}
  else if(a==='undo'){quiz.ink.pop();clear('gHl');renderInk()}
  else if(a==='wipe'){quiz.ink=[];clear('gHl');renderInk()}
@@ -302,13 +302,17 @@ function renderInk(){const g=$('gInk');g.innerHTML='';if(mode!=='quiz'||!quiz)re
   el('text',{x:x+12,y:y+(d>0?4:14),class:'lbs'},g,k.t==='img'?'我的像':'我的物體')}}
 function inkCheck(q){const obj=q.fig?{x:AX-u,y:AY-OH}:(quiz.ink.find(k=>k.t==='obj')||{}).a,im=(quiz.ink.find(k=>k.t==='img')||{}).a,out=[];
  if(!q.fig){if(!obj)out.push('✗ 你沒有畫出物體');else{const uu=AX-obj.x,su=u;u=uu;const z=uu>0?zone():'';u=su;
-  out.push(uu>0&&z===zone()?'✓ 物體放的位置正確':`✗ 物體位置不對（題目是「${lens==='concave'?'凹透鏡前方':zone()}」）`)}}
+  if(uu>0&&z===zone())out.push('✓ 物體放的位置正確');else{out.push(`✗ 物體位置不對（題目是「${lens==='concave'?'凹透鏡前方':zone()}」），像的位置先不檢查`);return out}}}
  if(!obj||obj.x>=AX)return out;const uu=AX-obj.x,hh=AY-obj.y,s=lens==='convex'?1:-1;
  const inf=s>0&&uu===F;if(inf){out.push(im?'✗ 這個位置不成像，不應該標出像':'✓ 沒有標像，正確（不成像）');return out}
  const v=1/(1/(s*F)-1/uu),T={x:AX+v,y:AY+hh*v/uu},onPage=T.x>8&&T.x<W-8&&T.y>8&&T.y<H-8;
  if(!im)out.push(onPage?'✗ 你沒有在圖上標出像':'像在畫面外，所以沒標出來也沒關係');
- else out.push(Math.hypot(im.x-T.x,im.y-T.y)<22?'✓ 你標的像位置正確':'✗ 你標的像位置不對，對照紫色箭頭');
+ else out.push(Math.hypot(im.x-T.x,im.y-T.y)<30?'✓ 你標的像位置正確（依照你畫的物體）':'✗ 依照你畫的物體，像的位置不對，對照紫色箭頭');
  return out}
+/* 學生自己畫物體時：只要物體在題目的區域內，標準答案就照學生的物體位置與高度畫 */
+function stuObj(q){if(q.fig)return null;const o=(quiz.ink.find(k=>k.t==='obj')||{}).a;if(!o||o.x>=AX||o.y>=AY)return null;
+ const su=u;u=AX-o.x;const z=zone();u=su;return z===zone()?o:null}
+function drawRef(q){const o=stuObj(q),su=u,sh=OH;if(o){u=AX-o.x;OH=AY-o.y}drawExplore();u=su;OH=sh}
 const pStr=()=>{const p=props();return p?`${p.up}、${p.size}的${p.kind}`:'不成像'};
 const where=()=>lens==='concave'?'凹透鏡前方':`凸透鏡的「${zone()}」`;
 function quizRender(){const n=quiz.L.length;
@@ -333,8 +337,8 @@ function quizRender(){const n=quiz.L.length;
  h+=`<div class="row"><button class="btn${nc}" data-act="qa" data-k="none" data-v="1">不成像</button></div>`;
  const ready=A.none||(A.up&&A.size&&A.kind);
  if(!quiz.checked)h+=`<div class="row"><button class="btn main" data-act="qsub" ${ready?'':'disabled style="opacity:.4"'}>送出答案</button></div>`;
- else{const ok=quiz.res[quiz.i];const off=pr&&!(geo().I.x>8&&geo().I.x<W-8&&geo().I.y>8&&geo().I.y<H-8);
-  h+=`<div class="hint">作圖檢查：<br>${inkCheck(q).join('<br>')}</div><p class="fb ${ok?'ok':'bad'}">${ok?'✓ 性質答對了！':'✗ 性質不對喔。'}物體在${where()}：${pStr()}。${off?'（像距很遠，像在畫面外）':''}</p><p class="meta">左圖淡色的是正確的特殊光線，和你畫的（深色）對照看看。</p>
+ else{const ok=quiz.res[quiz.i];const o=stuObj(q),su=u,sh=OH;if(o){u=AX-o.x;OH=AY-o.y}const gI=geo().I;u=su;OH=sh;const off=pr&&!(gI.x>8&&gI.x<W-8&&gI.y>8&&gI.y<H-8);
+  h+=`<div class="hint">作圖檢查：<br>${inkCheck(q).join('<br>')}</div><p class="fb ${ok?'ok':'bad'}">${ok?'✓ 性質答對了！':'✗ 性質不對喔。'}物體在${where()}：${pStr()}。${off?'（像距很遠，像在畫面外）':''}</p><p class="meta">左圖淡色的是${stuObj(q)?'依照你畫的物體':'題目物體'}的正確特殊光線，和你畫的（深色）對照看看。</p>
   <div class="row"><button class="btn main" data-act="qnext">${quiz.i+1<n?'下一題':'看結果'}</button></div>`}
  panel.innerHTML=h}
 
