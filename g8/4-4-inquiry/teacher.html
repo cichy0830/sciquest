@@ -53,6 +53,7 @@ main{max-width:1600px;margin:0 auto;padding:16px 24px 40px;display:grid;gap:16px
 .adv{border:2px solid #7A3FA0;background:#F3ECF8}
 .adv h2{color:#5A2D78}
 .rk{font-weight:900;color:#7A3FA0;margin-right:6px}
+.wallsec h2{font-size:20px;margin:0 0 4px}.wallg{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}.wc{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 14px;display:grid;gap:6px;align-content:start}.wh{display:flex;justify-content:space-between;font-size:15px}.wt{white-space:pre-wrap;line-height:1.6;font-size:16px}
 @keyframes blink{50%{box-shadow:0 0 0 6px rgba(201,151,0,.25)}}
 @media (prefers-reduced-motion:reduce){.stu.gate{animation:none}}
 </style>
@@ -62,7 +63,7 @@ main{max-width:1600px;margin:0 auto;padding:16px 24px 40px;display:grid;gap:16px
   <h1>4-4 透鏡探究站｜即時進度</h1>
   <span class="meta" id="upd">讀取中……</span>
   <div class="sp">
-    <button class="gbtn" id="gateBtn" type="button">🔒 導學：未開放（按一下開放）</button><span class="bk" id="bkCode"></span>
+    <button class="gbtn" data-g="A" type="button"></button><button class="gbtn" data-g="B" type="button"></button><button class="gbtn" data-g="C" type="button"></button><span class="bk" id="bkCode"></span>
     <label class="meta"><input type="checkbox" id="showTest"> 顯示老師測試</label>
     <button class="btn" id="resetBtn" type="button">清除進度</button>
     <span id="resetBox"><input id="pin" size="6" placeholder="老師密碼" inputmode="numeric"><button class="btn dark" id="resetGo" type="button">確定清除</button></span>
@@ -71,14 +72,15 @@ main{max-width:1600px;margin:0 auto;padding:16px 24px 40px;display:grid;gap:16px
 <main>
   <section class="gatebar" id="gatebar"></section>
   <section class="board" id="board"></section>
-  <p class="legend">小組成績＝<b>有出席（今天有作答）的組員</b>「第一次就答對」題數的平均，沒來的同學不拉低小組成績。學生卡片：黃色閃爍＝已到「教師導學」、在等你導學；綠色＝已完成；橘色＝超過 3 分鐘沒有動作；淡灰＝還沒開始。每 5 秒自動更新。</p>
+  <p class="legend">小組成績＝<b>有出席（今天有作答）的組員</b>「第一次就答對」題數的平均，沒來的同學不拉低小組成績。學生卡片：黃色閃爍＝停在導學關卡（A 實驗後、B 作圖後、C 成果牆）、在等你開放；綠色＝已完成；橘色＝超過 3 分鐘沒有動作；淡灰＝還沒開始。每 5 秒自動更新。</p>
   <section class="cols" id="cols"></section>
+  <section class="wallsec"><h2>成果牆 <span class="meta" id="wallN"></span> <button class="btn" type="button" onclick="loadWall()">重新整理</button></h2><p class="meta">依「❓ 有疑問」由多到少排列，導學 C 從最上面的卡片開始討論。</p><div class="wallg" id="wallBox"></div></section>
 </main>
 <script>
 const SHEET_URL="https://script.google.com/macros/s/AKfycbzZGAgghUFeZt6ZDBaPF1qcKsfm2bypffpz4qIMybeLjJNozrLprggo5p16QTBnoUXM-Q/exec";
 const TOTAL_STEPS=12;
 const UNIT="4-4";
-const GATE_STEP="教師導學";  /* 學生頁輸入通關數字的那一步 */
+const GATE_STEP="（等待開放）";  /* 學生頁輸入通關數字的那一步 */
 /* 研習分組：6 組 × 5 人，學生頁送出的座號是 W組-號（W99＝老師測試） */
 const ROSTER={};for(let g=1;g<=6;g++)for(let n=1;n<=5;n++)ROSTER[`W${g}-${n}`]=[g,`${n} 號`];ROSTER["W99"]=["測試","老師"];
 const ROLE_ORDER={};
@@ -107,12 +109,12 @@ function render(){
   
   const members=g=>Object.keys(ROSTER).filter(s=>ROSTER[s][0]===g&&!isAdvS(s));
   /* 等待導學的學生 */
-  const isGate=d=>d&&!d.done&&d.k===GATE_STEP;
+  const isGate=d=>d&&!d.done&&String(d.k).endsWith(GATE_STEP);
   const allSeats=Object.keys(ROSTER).filter(s=>s!=="W99");
   const waiting=Object.keys(ROSTER).filter(s=>(s!=="W99"||showTest)&&isGate(data[s]));
   const gb=$("gatebar");
   gb.className="gatebar"+(waiting.length?" on":"");
-  gb.innerHTML=waiting.length?`🛑 <span>${gateOpen?"已開放，還停在導學頁":"等待導學"}</span> <b>${waiting.filter(s=>s!=="W99").length}／${allSeats.length}</b> 人<span class="seats">${waiting.map(s=>s==="W99"?"老師":s.slice(1).replace("-"," 組 ")+" 號").join("、")}</span>`:"";
+  gb.innerHTML=waiting.length?`🛑 <span>等待導學</span> <b>${waiting.filter(s=>s!=="W99").length}／${allSeats.length}</b> 人<span class="seats">${waiting.map(s=>s==="W99"?"老師":s.slice(1).replace("-"," 組 ")+" 號").join("、")}</span>`:"";
   /* 小組：只算一般組員，用出席者平均 */
   const avgOf=ms=>{let ok=0,ans=0,done=0,present=0,wait=0;ms.forEach(s=>{const d=data[s];if(!d)return;present++;ok+=Number(d.ok)||0;ans+=Number(d.ans)||0;if(d.done)done++;if(isGate(d))wait++;});
     return {ok,ans,done,present,wait,avg:present?ok/present:0};};
@@ -134,7 +136,7 @@ function render(){
     const mins=Math.floor((now-new Date(d.t).getTime())/60000),gate=isGate(d);
     return `<div class="stu${d.done?" done":gate?" gate":stale?" stale":""}">
       <div class="row"><span class="seat">${rank?`<span class="rk">#${rank}</span>`:""}${seat}</span><span class="role"></span></div>
-      <div class="row"><span class="step">${gate?"🛑 等待導學":d.done?"✓ 完成"+(d.sc!==""&&d.sc!=null?`・${esc(d.sc)} 分`:""):`第 ${i}／${n} 步・${esc(d.k)}`}</span><span class="role">${mins<1?"剛剛":mins+" 分鐘前"}</span></div>
+      <div class="row"><span class="step">${gate?"🛑 "+esc(String(d.k).replace(GATE_STEP,""))+"・等待開放":d.done?"✓ 完成"+(d.sc!==""&&d.sc!=null?`・${esc(d.sc)} 分`:""):`第 ${i}／${n} 步・${esc(d.k)}`}</span><span class="role">${mins<1?"剛剛":mins+" 分鐘前"}</span></div>
       <div class="bar"><i style="width:${Math.round(100*i/n)}%"></i></div>
       <div class="sc">第一次答對 ${Number(d.ok)||0}／${Number(d.ans)||0} 題</div></div>`;};
   let cols=GROUPS.map(g=>`<div class="col"><h2>${esc(gName(g))}</h2>${members(g).map(s=>card(s)).join("")}</div>`).join("");
@@ -150,23 +152,25 @@ $("resetGo").addEventListener("click",()=>{
   window[cb]=r=>{el.remove();$("resetBox").style.display="none";$("pin").value="";
     $("upd").textContent=r&&r.ok?"進度已清除（成績紀錄保留）":"密碼不對，沒有清除";load();};
   el.src=SHEET_URL+"?u="+UNIT+"&action=reset&pin="+encodeURIComponent($("pin").value)+"&callback="+cb;document.body.appendChild(el);});
-/* 導學閘門：按鈕開放／關閉（需老師密碼，存在這台電腦） */
-let gateOpen=false;
-function dayCode(){const d=new Date(),t=UNIT+"|"+d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();let h=7;for(const c of t)h=(h*131+c.charCodeAt(0))>>>0;return String(1000+h%9000);}
-function gateUI(){const b=$("gateBtn");b.className="gbtn"+(gateOpen?" on":"");b.textContent=gateOpen?"🔓 導學：已開放（按一下關閉）":"🔒 導學：未開放（按一下開放）";
-  $("bkCode").textContent="備用碼 "+dayCode()+"（學生網路斷線時才給）";}
+/* 導學閘門：A 實驗後、B 作圖後、C 成果牆。按一下開放／關閉，不需密碼 */
+const GL={A:"導學 A・實驗後",B:"導學 B・作圖後",C:"導學 C・成果牆"};
+const gOpen={A:false,B:false,C:false};
+function dayCode(n){const d=new Date(),t=UNIT+n+"|"+d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();let h=7;for(const c of t)h=(h*131+c.charCodeAt(0))>>>0;return String(1000+h%9000);}
+function gateUI(){document.querySelectorAll(".gbtn[data-g]").forEach(b=>{const n=b.dataset.g;b.className="gbtn"+(gOpen[n]?" on":"");b.textContent=(gOpen[n]?"🔓 ":"🔒 ")+GL[n]+(gOpen[n]?"：已開放":"：按一下開放");});
+  $("bkCode").textContent="斷線備用碼 A "+dayCode("A")+"・B "+dayCode("B")+"・C "+dayCode("C");}
 function jsonp(q,fn){const cb="tg"+Date.now()+Math.floor(Math.random()*1e4),el=document.createElement("script");
   window[cb]=r=>{window[cb]=()=>{};el.remove();fn(r);};el.onerror=()=>{el.remove();fn(null);};
   el.src=SHEET_URL+"?u="+UNIT+"&"+q+"&callback="+cb+"&_="+Date.now();document.body.appendChild(el);}
-function readGate(){jsonp("action=gate",r=>{if(r&&r.ok){gateOpen=!!r.open;gateUI();}});}
-$("gateBtn").addEventListener("click",()=>{
-  let pin="";try{pin=localStorage.getItem("sqpin")||"";}catch(e){}
-  if(!pin){pin=prompt("請輸入老師密碼")||"";if(!pin)return;}
-  jsonp("action=open&v="+(gateOpen?"0":"1")+"&pin="+encodeURIComponent(pin),r=>{
-    if(r&&r.ok){try{localStorage.setItem("sqpin",pin);}catch(e){}gateOpen=!!r.open;gateUI();}
-    else{try{localStorage.removeItem("sqpin");}catch(e){}alert(r&&r.err==="pin"?"密碼不對":"連不到試算表，請再試一次");}});});
-gateUI();readGate();
-load();setInterval(()=>{load();readGate();},5000);
+function readGate(){["A","B","C"].forEach(n=>jsonp("action=gate&n="+n,r=>{if(r&&r.ok){gOpen[n]=!!r.open;gateUI();}}));}
+document.querySelectorAll(".gbtn[data-g]").forEach(b=>b.addEventListener("click",()=>{const n=b.dataset.g;
+  jsonp("action=open&n="+n+"&v="+(gOpen[n]?"0":"1"),r=>{if(r&&r.ok){gOpen[n]=!!r.open;gateUI();}else alert("連不到試算表，請再試一次（或請學生輸入備用碼）");});}));
+/* 成果牆：❓ 多的排前面，導學 C 用 */
+function loadWall(){jsonp("action=wall",r=>{const w=$("wallBox");if(!r||!r.ok){w.innerHTML='<p class="meta">成果牆讀取失敗</p>';return;}
+  const L=(r.rows||[]).filter(x=>$("showTest").checked||x.s!=="W99").sort((a,b)=>b.ask-a.ask||b.agree-a.agree);
+  $("wallN").textContent=`共 ${L.length} 張`;
+  w.innerHTML=L.length?L.map(x=>`<div class="wc"><div class="wh"><b>${x.s==="W99"?"老師測試":esc(x.s.slice(1).replace("-"," 組 "))+" 號"}</b><span>👍 ${x.agree}　❓ ${x.ask}</span></div><div class="wt">${esc(x.x)}</div></div>`).join(""):'<p class="meta">還沒有人貼上。</p>';});}
+gateUI();readGate();loadWall();
+load();setInterval(()=>{load();readGate();},5000);setInterval(loadWall,10000);
 </script>
 </body>
 </html>
