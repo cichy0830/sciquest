@@ -131,8 +131,7 @@ try{const s=JSON.parse(localStorage.getItem("thermo51-v2")||"null");
 const EQ=mine?mine.eq:DEF;
 const k=BASE*BOTTLE[EQ.bottle].f*TUBE[EQ.tube].f*LIQ[EQ.liq].f;
 const cmOf=T=>k*(T-25);
-let seat0=mine?mine.seat:"";
-if(!seat0){try{const s=JSON.parse(localStorage.getItem("heat52-v1")||"null");if(s&&s.seat)seat0=s.seat;}catch(e){}}
+let seat0="";  /* 不再自動帶入上一個單元的座號：共用平板時會帶到別人的座號 */
 
 /* 802 分組名單（座號 → 組別、角色），依「爬山淹水・名單」工作表。重新分組時改這裡。 */
 const ROSTER={20:[1,"顧問"],17:[1,"組長"],10:[1,"組員"],19:[1,"組員"],21:[1,"組員"],
@@ -158,11 +157,12 @@ st.first=st.first||{};st.sec=st.sec||{};
 if(st.seat&&!who(st.seat))st.seat="";
 if(st.seat)st.seat=String(parseInt(st.seat,10));
 st.group=st.seat?grpOf(st.seat):"";
+if(st.seatOK===undefined)st.seatOK=!!(st.seat&&st.i>0);  /* 已在作答中的舊紀錄視為已確認 */
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st));}catch(e){}};
 save();
 /* 即時進度：每換一步、每答一題送一次（老師的統整頁會讀取） */
 let pingT=null;
-function ping(){if(!SHEET_URL||!st.seat)return;clearTimeout(pingT);pingT=setTimeout(()=>{
+function ping(){if(!SHEET_URL||!st.seat||!st.seatOK)return;clearTimeout(pingT);pingT=setTimeout(()=>{
   const ks=Object.keys(st.first),S=STEPS[st.i]||{};
   const q=new URLSearchParams({ev:"p",id:st.seed,s:st.seat,g:st.group,i:st.i+1,n:STEPS.length,k:S.k||"",ok:ks.filter(k=>st.first[k]).length,ans:ks.length,done:S.last?"1":"0"});
   try{fetch(SHEET_URL+"?"+q.toString(),{mode:"no-cors"}).catch(()=>{});}catch(e){}},400);}
@@ -369,11 +369,13 @@ add({k:"開始",scene:{kind:"none"},render:()=>`
   ${mine?`<div class="card"><b>已載入你在 5-1 刻好的溫度計</b><span>${BOTTLE[EQ.bottle].nm}、${TUBE[EQ.tube].nm}、${LIQ[EQ.liq].nm}（${COLORS[EQ.col].nm}色）</span></div>`
   :`<div class="tip"><b>這台平板上找不到你 5-1 做的溫度計</b><span>今天先用一支預設溫度計（中瓶子、中管子、酒精），一樣可以做完全部的實驗。</span></div>`}
   <div class="stmt"><b>點你的座號</b>${opts("seatpick",SEATS.map(n=>[String(n),n===99?"老師測試":String(n)]),String(st.seat||""))}
-    <p class="fb ${st.seat?"good":""}" id="who">${st.seat?whoText(st.seat):"組別會依老師的分組名單自動帶入。"}</p></div>
+    <p class="fb ${st.seat?"good":""}" id="who">${st.seat?whoText(st.seat):"組別會依老師的分組名單自動帶入。"}</p>
+    <button type="button" class="btn primary" id="seatOK" ${st.seat?"":"hidden"}>${st.seatOK?"✓ 已確認":"我確定是這個座號"}</button></div>
   <p>今天要加熱水和甘油。溫度計放進去、液面停住後，<b>網頁會自動顯示讀數</b>（到小數第一位），並記進表格和圖上。</p>
   <div class="tip"><b>每一題第一次的答案，都會算分</b><span>答錯可以再改，但那一題就拿不到分數。小組成績用「出席組員的平均」計算；顧問不算進小組，另外進行「顧問 PK」。想清楚再作答！</span></div>`,
-  bind:()=>bindOpts((k,v)=>{st.seat=v;st.group=grpOf(v);const w=$("who");w.className="fb good";w.textContent=whoText(v);}),
-  ok:()=>!!st.group&&!!st.seat});
+  bind:()=>{bindOpts((k,v)=>{st.seat=v;st.group=grpOf(v);st.seatOK=false;save();const w=$("who");w.className="fb good";w.textContent=whoText(v);const c=$("seatOK");c.hidden=false;c.textContent="我確定是這個座號";navState();});
+    $("seatOK").addEventListener("click",e=>{if(!st.seat)return;st.seatOK=true;save();e.target.textContent="✓ 已確認";navState();ping();});},
+  ok:()=>!!st.group&&!!st.seat&&!!st.seatOK});
 
 /* 2 開場：糖炒栗子（不算分） */
 const OPEN=[["A","砂可以很快變燙，再把熱傳給栗子"],["B","砂可以擋住火，讓栗子不容易變燙"],["C","砂可以讓栗子變甜"],["D","我不知道"]];
