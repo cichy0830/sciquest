@@ -207,11 +207,22 @@ function startSteps(list){steps=list;si=0;wrong=0;hintLv=0;prev='';clear('gRays'
 function runSetup(){const s=steps[si];s&&s.setup&&s.setup()}
 function advance(){const s=steps[si];s.done&&s.done();prev='✓ '+(s.ok||'答對了！');si++;wrong=0;hintLv=0;clear('gHl');runSetup();renderPanel()}
 function fail(msg){wrong++;if(wrong>=2&&hintLv<1)hintLv=1;if(wrong>=3&&hintLv<2){hintLv=2;const s=steps[si];s.hp&&pulse(s.hp)}renderPanel(msg)}
+/* 挑戰作圖：按住起點、拖到終點再放開（手指點不準，改用拖曳） */
+let drag=null;
+const canInk=()=>mode==='quiz'&&quiz&&!quiz.done&&!quiz.checked;
+function dragPreview(a,b){clear('gHl');const t=quiz.tool;
+ if(t==='obj'||t==='img'){const d=b.y<AY?1:-1;el('line',{x1:b.x,y1:AY,x2:b.x,y2:b.y+d*12,class:'pv'},$('gHl'));el('circle',{cx:b.x,cy:b.y,r:11,class:'pend'},$('gHl'));return}
+ el('line',{x1:a.x,y1:a.y,x2:b.x,y2:b.y,class:'pv',style:'stroke-width:3'},$('gHl'));
+ el('circle',{cx:a.x,cy:a.y,r:7,class:'pend'},$('gHl'));el('circle',{cx:b.x,cy:b.y,r:11,class:'pend'},$('gHl'))}
+svg.addEventListener('pointerdown',e=>{if(!canInk())return;e.preventDefault();svg.setPointerCapture(e.pointerId);
+ const p=snap(svgPt(e));drag={id:e.pointerId,a:p,b:p};dragPreview(p,p)});
+svg.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;e.preventDefault();drag.b=snap(svgPt(e));dragPreview(drag.a,drag.b)});
+function dragEnd(e,cancel){if(!drag||e.pointerId!==drag.id)return;const{a,b}=drag;drag=null;clear('gHl');if(cancel||!canInk())return;qDraw(a,b)}
+svg.addEventListener('pointerup',e=>dragEnd(e,false));
+svg.addEventListener('pointercancel',e=>dragEnd(e,true));
 function svgPt(e){const pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;return pt.matrixTransform(svg.getScreenCTM().inverse())}
 const snap=p=>({x:Math.round(p.x/15)*15,y:Math.round(p.y/15)*15});
-svg.addEventListener('mousemove',e=>{if(mode!=='quiz'||!quiz||quiz.checked||!quiz.pend)return;const q=snap(svgPt(e)),a=quiz.pend;
- clear('gHl');el('line',{x1:a.x,y1:a.y,x2:q.x,y2:q.y,class:'pv'},$('gHl'));el('circle',{cx:a.x,cy:a.y,r:6,class:'pend'},$('gHl'))});
-svg.addEventListener('click',e=>{if(mode==='quiz'){if(quiz&&!quiz.done&&!quiz.checked)qDraw(snap(svgPt(e)));return}if(mode==='explore')return;const s=steps[si];if(!s||s.end||s.opts)return;
+svg.addEventListener('click',e=>{if(mode==='quiz'||mode==='explore')return;const s=steps[si];if(!s||s.end||s.opts)return;
  K=Math.max(1,900/svg.clientWidth*.75);const p=svgPt(e);
  if(s.hit(p))return advance();const n=nameAt(p);
  fail(n?`你點到的是「${n}」。${(s.miss&&s.miss[n])||'再想想看。'}`:'這個位置沒有對到，再試一次。')});
@@ -266,10 +277,10 @@ panel.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b|
  else if(a==='reveal'){revealed=true;updDyn()}
  else if(a==='qa'){if(quiz.checked)return;const k=b.dataset.k;if(k==='none')quiz.a=quiz.a.none?{}:{none:true};else{delete quiz.a.none;quiz.a[k]=v}quizRender()}
  else if(a==='qsub'){const pr=props(),A=quiz.a,ok=pr?(A.up===pr.up&&A.size===pr.size&&A.kind===pr.kind):!!A.none;quiz.res.push(ok);quiz.checked=true;drawExplore();quizRender()}
- else if(a==='tool'){quiz.tool=v;quiz.pend=null;clear('gHl');quizRender()}
- else if(a==='undo'){quiz.ink.pop();quiz.pend=null;clear('gHl');renderInk()}
- else if(a==='wipe'){quiz.ink=[];quiz.pend=null;clear('gHl');renderInk()}
- else if(a==='qnext'){quiz.i++;quiz.a={};quiz.checked=false;quiz.ink=[];quiz.pend=null;if(quiz.i>=quiz.L.length)quiz.done=true;quizRender()}
+ else if(a==='tool'){quiz.tool=v;clear('gHl');quizRender()}
+ else if(a==='undo'){quiz.ink.pop();clear('gHl');renderInk()}
+ else if(a==='wipe'){quiz.ink=[];clear('gHl');renderInk()}
+ else if(a==='qnext'){quiz.i++;quiz.a={};quiz.checked=false;quiz.ink=[];if(quiz.i>=quiz.L.length)quiz.done=true;quizRender()}
  else if(a==='qnew'){newQuiz();quizRender()}});
 panel.addEventListener('input',e=>{const t=e.target;if(t.dataset.act==='slide'){u=+t.value;guess={};revealed=false;drawExplore();updDyn()}});
 panel.addEventListener('change',e=>{if(e.target.dataset.act==='names'){names=e.target.checked;base()}});
@@ -280,11 +291,10 @@ function newQuiz(){const pk=a=>a[Math.random()*a.length|0],Z=[[330,300,270],[240
  const L=Z.map(z=>({lens:'convex',u:pk(z)}));L.push({lens:'concave',u:pk([300,180,90])});
  L.push({lens:'convex',u:pk([330,270,210,90,45])});L.push({lens:pk(['convex','concave']),u:pk([270,180,90])});
  for(let i=L.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[L[i],L[j]]=[L[j],L[i]]}
- L.forEach((q,i)=>q.fig=i%2===0);quiz={L,i:0,a:{},checked:false,done:false,res:[],ink:[],tool:'ray',pend:null}}
-function qDraw(p){const t=quiz.tool;
- if(t==='obj'||t==='img'){if(Math.abs(p.y-AY)<8)return;quiz.ink=quiz.ink.filter(k=>k.t!==t);quiz.ink.push({t,a:p});renderInk();return}
- if(!quiz.pend){quiz.pend=p;clear('gHl');el('circle',{cx:p.x,cy:p.y,r:6,class:'pend'},$('gHl'));return}
- if(p.x!==quiz.pend.x||p.y!==quiz.pend.y)quiz.ink.push({t,a:quiz.pend,b:p});quiz.pend=null;clear('gHl');renderInk()}
+ L.forEach((q,i)=>q.fig=i%2===0);quiz={L,i:0,a:{},checked:false,done:false,res:[],ink:[],tool:'ray'}}
+function qDraw(a,b){const t=quiz.tool;
+ if(t==='obj'||t==='img'){if(Math.abs(b.y-AY)<8)return;quiz.ink=quiz.ink.filter(k=>k.t!==t);quiz.ink.push({t,a:b});renderInk();return}
+ if(a.x!==b.x||a.y!==b.y)quiz.ink.push({t,a,b});renderInk()}
 function renderInk(){const g=$('gInk');g.innerHTML='';if(mode!=='quiz'||!quiz)return;
  for(const k of quiz.ink){if(k.b){el('line',{x1:k.a.x,y1:k.a.y,x2:k.b.x,y2:k.b.y,class:'ink'+(k.t==='dash'?' inkd':'')},g);continue}
   const x=k.a.x,y=k.a.y,d=y<AY?1:-1;el('line',{x1:x,y1:AY,x2:x,y2:y+d*12,class:'inkA'+(k.t==='img'?' inkd':''),style:'fill:none'},g);
@@ -317,7 +327,7 @@ function quizRender(){const n=quiz.L.length;
  h+=`<p class="q">${q.fig?`物體放在${LN[lens]}前，如左圖。`:`物體放在${where()}。`}請在方格紙上${q.fig?'':'畫出物體、'}畫特殊光線、標出像，再判斷成像性質。</p>`;
  if(!quiz.checked){const T=[...(q.fig?[]:[['obj','物體']]),['ray','光線'],['dash','延長線（虛線）'],['img','像']];
   h+=`<div class="row">${T.map(([k,n])=>`<button class="btn${quiz.tool===k?' on':''}" data-act="tool" data-v="${k}">${n}</button>`).join('')}<button class="btn" data-act="undo">復原</button><button class="btn" data-act="wipe">清除</button></div>
-  <p class="meta">${quiz.tool==='ray'||quiz.tool==='dash'?'點起點、再點終點，畫一段直線（會對齊格點）':'在方格紙上點箭頭的頂端'}</p>`}
+  <p class="meta">${quiz.tool==='ray'||quiz.tool==='dash'?'手指按住起點，拖到終點再放開，就畫好一段直線（會對齊格點）':'手指按住方格紙，拖到箭頭頂端的位置再放開'}</p>`}
  h+=G.map(([k,o])=>`<div class="row">${o.map(x=>`<button class="btn${cls(k,x)}" data-act="qa" data-k="${k}" data-v="${x}" ${A.none&&!quiz.checked?'disabled style="opacity:.4"':''}>${x}</button>`).join('')}</div>`).join('');
  const nc=quiz.checked?(!pr?' right':A.none?' wrong':''):(A.none?' on':'');
  h+=`<div class="row"><button class="btn${nc}" data-act="qa" data-k="none" data-v="1">不成像</button></div>`;
@@ -328,7 +338,7 @@ function quizRender(){const n=quiz.L.length;
   <div class="row"><button class="btn main" data-act="qnext">${quiz.i+1<n?'下一題':'看結果'}</button></div>`}
  panel.innerHTML=h}
 
-function setMode(m){mode=m;clear('gInk');clear('gHl');$('gRays').style.opacity=1;if(quiz)quiz.pend=null;document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-current',b.dataset.m===m));
+function setMode(m){mode=m;svg.style.touchAction=m==='quiz'?'none':'manipulation';drag=null;clear('gInk');clear('gHl');$('gRays').style.opacity=1;document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-current',b.dataset.m===m));
  $('legend').innerHTML=m==='terms'?'':`<span><i style="background:var(--r1)"></i>平行主軸入射</span><span><i style="background:var(--r2)"></i>通過鏡心</span>${lens==='convex'?'<span><i style="background:var(--r3)"></i>通過焦點入射</span>':''}<span><i style="background:#8b4fc7"></i>像（虛線＝虛像）</span>`;
  if(m==='terms'){lens='convex';known=new Set();startSteps(termSteps())}
  else if(m==='draw'){if(!POS[lens].some(p=>p[0]===u))u=POS[lens][0][0];base();startSteps(drawSteps())}
