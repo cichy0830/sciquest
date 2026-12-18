@@ -129,7 +129,7 @@ textarea{font:inherit;font-size:17px;width:100%;min-height:90px;padding:8px 10px
 <script>
 /* ===== 4-4 透鏡探究站 ===== */
 const UNIT="4-4";
-const SHEET_URL="https://script.google.com/macros/s/AKfycbzZGAgghUFeZt6ZDBaPF1qcKsfm2bypffpz4qIMybeLjJNozrLprggo5p16QTBnoUXM-Q/exec";
+const SHEET_URL="";  /* B5-2 研習專用後台（workshop/apps-script.gs）部署後的網址，和學生的試算表分開 */
 const WS=/[?&]ws\b/.test(location.search);   /* ?ws：教師研習版，顯示紫色的教學設計說明 */
 const NG=6,NM=5;                               /* 6 組 × 5 人 */
 const KEY="lens44i-v1";
@@ -445,7 +445,7 @@ function gateTail(g){return `<b>老師講完後會在電腦上開放，這一頁
   <p class="fb${st[g]?" good":""}" id="gfb" role="status">${st[g]?"老師已開放，可以繼續了！":"⏳ 等老師開放中……"}</p>`;}
 function bindGate(g){if(st[g])return;pollGate(g);$("code").addEventListener("input",e=>{if(e.target.value.trim()===dayCode(g))openGate(g);});}
 function openGate(g){st[g]=true;save();ping();render();}
-function jsonp(params,fn){const cb="j"+Date.now()+Math.floor(Math.random()*1e5),el=document.createElement("script");let fin=false;
+function jsonp(params,fn){if(!SHEET_URL){fn(null);return;}const cb="j"+Date.now()+Math.floor(Math.random()*1e5),el=document.createElement("script");let fin=false;
   const end=r=>{if(fin)return;fin=true;window[cb]=()=>{};el.remove();fn(r);};
   window[cb]=r=>end(r);el.onerror=()=>end(null);setTimeout(()=>end(null),10000);
   const q=new URLSearchParams(Object.assign({u:UNIT},params,{callback:cb,_:Date.now()}));

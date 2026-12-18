@@ -168,7 +168,7 @@ function jsonp(q,fn){const cb="tg"+Date.now()+Math.floor(Math.random()*1e4),el=d
 function readGate(){jsonp("action=gate",r=>{if(r&&r.ok){gateOpen=!!r.open;gateUI();}});}
 $("gateBtn").addEventListener("click",()=>{
   let pin="";try{pin=localStorage.getItem("sqpin")||"";}catch(e){}
-  /* 開放導學不需要密碼 */
+  if(!pin){pin=prompt("請輸入老師密碼")||"";if(!pin)return;}
   jsonp("action=open&v="+(gateOpen?"0":"1")+"&pin="+encodeURIComponent(pin),r=>{
     if(r&&r.ok){try{localStorage.setItem("sqpin",pin);}catch(e){}gateOpen=!!r.open;gateUI();}
     else{try{localStorage.removeItem("sqpin");}catch(e){}alert(r&&r.err==="pin"?"密碼不對":"連不到試算表，請再試一次");}});});
