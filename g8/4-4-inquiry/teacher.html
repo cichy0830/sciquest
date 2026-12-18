@@ -54,6 +54,7 @@ main{max-width:1600px;margin:0 auto;padding:16px 24px 40px;display:grid;gap:16px
 .adv h2{color:#5A2D78}
 .rk{font-weight:900;color:#7A3FA0;margin-right:6px}
 .wallsec h2{font-size:20px;margin:0 0 4px}.wallg{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}.wc{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 14px;display:grid;gap:6px;align-content:start}.wh{display:flex;justify-content:space-between;font-size:15px}.wt{white-space:pre-wrap;line-height:1.6;font-size:16px}
+.clst{border-collapse:collapse;width:100%;background:#fff;font-size:16px}.clst th,.clst td{border:1px solid var(--line);padding:8px 10px;text-align:center;vertical-align:top}.clst td:first-child{text-align:left;white-space:nowrap}
 @keyframes blink{50%{box-shadow:0 0 0 6px rgba(201,151,0,.25)}}
 @media (prefers-reduced-motion:reduce){.stu.gate{animation:none}}
 </style>
@@ -73,8 +74,9 @@ main{max-width:1600px;margin:0 auto;padding:16px 24px 40px;display:grid;gap:16px
   <section class="gatebar" id="gatebar"></section>
   <section class="board" id="board"></section>
   <p class="legend">小組成績＝<b>有出席（今天有作答）的組員</b>「第一次就答對」題數的平均，沒來的同學不拉低小組成績。學生卡片：黃色閃爍＝停在導學關卡（A 實驗後、B 作圖後、C 成果牆）、在等你開放；綠色＝已完成；橘色＝超過 3 分鐘沒有動作；淡灰＝還沒開始。每 5 秒自動更新。</p>
+  <section class="wallsec"><h2>全班實驗結果 <span class="meta" id="clsN"></span></h2><p class="meta">導學 A 用：每組負責 3 個位置，括號是像距換算成幾倍焦距。</p><div class="tw" id="clsBox"></div></section>
   <section class="cols" id="cols"></section>
-  <section class="wallsec"><h2>成果牆 <span class="meta" id="wallN"></span> <button class="btn" type="button" onclick="loadWall()">重新整理</button></h2><p class="meta">依「❓ 有疑問」由多到少排列，導學 C 從最上面的卡片開始討論。</p><div class="wallg" id="wallBox"></div></section>
+  <section class="wallsec"><h2>成果牆 <span class="meta" id="wallN"></span> <button class="btn" type="button" onclick="loadWall()">重新整理</button></h2><p class="meta">6 張小組卡，依「❓ 有疑問」由多到少排列，導學 C 從最上面的卡片開始討論。</p><div class="wallg" id="wallBox"></div></section>
 </main>
 <script>
 const SHEET_URL="";  /* B5-2 研習專用後台（workshop/apps-script.gs）部署後的網址，和學生的試算表分開 */
@@ -166,10 +168,21 @@ document.querySelectorAll(".gbtn[data-g]").forEach(b=>b.addEventListener("click"
   jsonp("action=open&n="+n+"&v="+(gOpen[n]?"0":"1"),r=>{if(r&&r.ok){gOpen[n]=!!r.open;gateUI();}else alert("連不到試算表，請再試一次（或請學生輸入備用碼）");});}));
 /* 成果牆：❓ 多的排前面，導學 C 用 */
 function loadWall(){jsonp("action=wall",r=>{const w=$("wallBox");if(!r||!r.ok){w.innerHTML='<p class="meta">成果牆讀取失敗</p>';return;}
-  const L=(r.rows||[]).filter(x=>$("showTest").checked||x.s!=="W99").sort((a,b)=>b.ask-a.ask||b.agree-a.agree);
+  const L=(r.rows||[]).filter(x=>/^G/.test(x.s)&&($("showTest").checked||x.s!=="G測試")).sort((a,b)=>b.ask-a.ask||b.agree-a.agree);
   $("wallN").textContent=`共 ${L.length} 張`;
-  w.innerHTML=L.length?L.map(x=>`<div class="wc"><div class="wh"><b>${x.s==="W99"?"老師測試":esc(x.s.slice(1).replace("-"," 組 "))+" 號"}</b><span>👍 ${x.agree}　❓ ${x.ask}</span></div><div class="wt">${esc(x.x)}</div></div>`).join(""):'<p class="meta">還沒有人貼上。</p>';});}
-gateUI();readGate();loadWall();
+  w.innerHTML=L.length?L.map(x=>`<div class="wc"><div class="wh"><b>${x.s==="G測試"?"老師測試":"第 "+esc(x.s.slice(1))+" 組"}</b><span>👍 ${x.agree}　❓ ${x.ask}</span></div><div class="wt">${esc(x.x)}</div></div>`).join(""):'<p class="meta">還沒有人貼上。</p>';});}
+const MLAB=["3 倍焦距","2 倍焦距","1.5 倍焦距","焦點上（f）","焦點內（0.5f）"];
+const ORI={up:"正立",down:"倒立"},SIZE={big:"放大",same:"等大",small:"縮小"};
+function cellTxt(x,f){if(!x||!x.scr)return "—";const v=parseFloat(x.v);
+  if(x.scr==="yes")return `${ORI[x.ori]||""}${SIZE[x.size]||""}<br><span class="meta">像距 ${esc(x.v)} cm${f&&v?`（${Math.round(v/f*10)/10}f）`:""}</span>`;
+  return `屏幕接不到<br><span class="meta">${x.look==="up"?"透鏡看到正立放大":x.look==="down"?"透鏡看到倒立":"看不清楚"}</span>`;}
+function loadCls(){jsonp("action=data",r=>{const b=$("clsBox");if(!r||!r.ok){b.innerHTML='<p class="meta">讀取失敗</p>';return;}
+  const G={};(r.rows||[]).forEach(x=>{const m={};try{JSON.parse(x.d).forEach(y=>m[y.p]=y);}catch(e){}G[x.g]={f:parseFloat(x.f),m};});
+  const gs=["1","2","3","4","5","6"].concat($("showTest").checked&&G["測試"]?["測試"]:[]);
+  $("clsN").textContent=`已上傳 ${["1","2","3","4","5","6"].filter(g=>G[g]).length}／6 組`;
+  b.innerHTML=`<table class="clst"><thead><tr><th>光源位置</th>${gs.map(g=>`<th>${g==="測試"?"測試":"第 "+g+" 組"}${G[g]?`<br><span class="meta">f＝${G[g].f} cm</span>`:""}</th>`).join("")}</tr></thead><tbody>
+  ${MLAB.map((l,i)=>`<tr><td><b>${l}</b></td>${gs.map(g=>`<td>${G[g]?(G[g].m[i]?cellTxt(G[g].m[i],G[g].f):'<span class="meta">—</span>'):'<span class="meta">未上傳</span>'}</td>`).join("")}</tr>`).join("")}</tbody></table>`;});}
+gateUI();readGate();loadWall();loadCls();setInterval(loadCls,10000);
 load();setInterval(()=>{load();readGate();},5000);setInterval(loadWall,10000);
 </script>
 </body>

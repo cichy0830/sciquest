@@ -135,13 +135,20 @@ const NG=6,NM=5;                               /* 6 組 × 5 人 */
 const KEY="lens44i-v1";
 const MULT=[3,2,1.5,1,0.5];                     /* 物距＝焦距的幾倍 */
 const MLAB=["3 倍焦距","2 倍焦距","1.5 倍焦距","焦點上","焦點內（一半焦距）"];
+const MSH=["3f","2f","1.5f","f","0.5f"];
+/* 每組負責 3 個位置；每個位置都有 3～4 組做到 */
+const POS={"1":[0,1,2],"2":[1,2,3],"3":[2,3,4],"4":[0,3,4],"5":[0,1,4],"6":[1,2,4],"T":[0,1,2,3,4]};
 
-let st={i:0,g:"",n:"",seed:"",q:{},first:{},sec:{},f:"",rows:MULT.map(()=>({scr:"",v:"",ori:"",size:"",look:""})),cur:0,gA:false,gB:false,gC:false,txt:{},wall:"",posted:false,reacts:{},done:""};
+let st={i:0,g:"",n:"",seed:"",q:{},first:{},sec:{},f:"",rows:MULT.map(()=>({scr:"",v:"",ori:"",size:"",look:""})),cur:0,gA:false,gB:false,gC:false,txt:{},wall:"",posted:false,up:false,gcard:"",gposted:false,reacts:{},done:""};
 try{const s=JSON.parse(localStorage.getItem(KEY)||"null");if(s)st=Object.assign(st,s);}catch(e){}
 if(!st.seed)st.seed=Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st));}catch(e){}};
 save();
 const isT=()=>st.g==="T";
+const isRec=()=>isT()||st.n==="1";          /* 1 號＝記錄員，負責上傳實驗數據、貼小組卡 */
+const myPos=()=>POS[st.g]||POS["1"];
+const myDone=()=>myPos().every(i=>rowDone(st.rows[i]));
+const gName=g=>g==="T"||g==="測試"?"測試":"第 "+g+" 組";
 const seatId=()=>isT()?"W99":(st.g&&st.n?`W${st.g}-${st.n}`:"");
 const who=()=>isT()?"老師測試":(st.g&&st.n?`第 ${st.g} 組・${st.n} 號`:"");
 
@@ -258,59 +265,99 @@ add({k:"名詞確認",sec:"名詞",left:false,render:()=>`
   bind:()=>bindQA(),
   ok:()=>qOk("n1","n2")});
 
-/* ===== 4 實驗準備 ===== */
+/* ===== 4 實驗準備（1 號輸入焦距） ===== */
+const posTxt=f=>myPos().map(i=>`${MSH[i]}（${r1(MULT[i]*f)} cm）`).join("、");
 add({k:"實驗準備",left:true,render:()=>`
-  <h2>擺好器材，輸入焦距</h2>
+  <h2>擺好器材${isRec()?"，輸入焦距":""}</h2>
+  <div class="tip"><b>${esc(gName(st.g))}負責的 3 個位置</b><span>${myPos().map(i=>MLAB[i]).join("、")}。其他位置由別組做，導學時全班的結果會放在一起比較。</span></div>
   <div class="card"><b>器材擺法</b>
     <span>① 凸透鏡固定在光具座中間。</span>
     <span>② 「F」字 LED 光源放左邊、屏幕放右邊，光源、透鏡中心、屏幕中心要一樣高。</span>
     <span>③ 打開 LED 光源，教室燈光調暗一點比較好觀察。</span></div>
-  <div class="field" style="max-width:260px"><span class="lab">你們這組凸透鏡的焦距（cm）</span><input id="fin" inputmode="decimal" value="${esc(st.f)}" placeholder="例如 10"></div>
+  ${isRec()?`<div class="field" style="max-width:260px"><span class="lab">你們這組凸透鏡的焦距（cm）</span><input id="fin" inputmode="decimal" value="${esc(st.f)}" placeholder="例如 10"></div>
   <p class="note">透鏡上沒標焦距的話：把透鏡對著窗外遠處的景物，前後移動屏幕，像最清楚時，屏幕到透鏡的距離就差不多是焦距。</p>
-  <p class="fb" id="ffb">${F()?`焦距 ${F()} cm。下一步要放的位置：${MULT.map(m=>r1(m*F())).join("、")} cm。`:""}</p>
-  ${tn("給學生焦距，再由網頁換算出 5 個要放光源的位置（3f、2f、1.5f、f、0.5f）。各組器材焦距不同也沒關係，網頁會依各組的焦距計算。")}`,
-  bind:()=>{$("fin").addEventListener("input",e=>{st.f=e.target.value;save();draw();const f=F();$("ffb").className="fb"+(f?" good":"");$("ffb").textContent=f?`焦距 ${f} cm。下一步要放的位置：${MULT.map(m=>r1(m*f)).join("、")} cm。`:"請輸入 2～60 之間的數字。";navState();});},
-  ok:()=>!!F()});
+  <p class="fb" id="ffb">${F()?`焦距 ${F()} cm。要放的位置：${posTxt(F())}。`:""}</p>`
+  :`<div class="gate"><span><b>你是 ${esc(st.n)} 號：這一段請看 1 號的平板。</b>1 號負責輸入焦距、記錄和上傳；其他人一起擺器材、移動屏幕、幫忙看像。</span></div>`}
+  ${tn("小組只用 1 號的平板記錄，其他人專心動手和觀察。給焦距後，網頁換算出這組負責的 3 個位置；各組器材焦距不同也沒關係。")}`,
+  bind:()=>{if(!$("fin"))return;$("fin").addEventListener("input",e=>{st.f=e.target.value;st.up=false;save();draw();const f=F();$("ffb").className="fb"+(f?" good":"");$("ffb").textContent=f?`焦距 ${f} cm。要放的位置：${posTxt(f)}。`:"請輸入 2～60 之間的數字。";navState();});},
+  ok:()=>isRec()?!!F():true});
 
-/* ===== 5 實驗紀錄 ===== */
-add({k:"實驗紀錄",left:true,render:()=>{const f=F();return `
-  <h2>移動光源，記錄你看到的像</h2>
-  <p>依序把「F」字光源放到下面 5 個位置。每個位置都<b>前後移動屏幕</b>，找最清楚的像。屏幕上怎麼移都找不到時，改從屏幕這一側<b>透過透鏡看光源</b>。看像的時候，注意「F」有沒有上下顛倒。</p>
-  ${st.rows.map((r,i)=>`<div class="rowcard${i===st.cur?" cur":""}${rowDone(r)?" fin":""}" data-row="${i}">
-    <div class="hd" data-pick="${i}"><b>${i+1}. 光源在 ${MLAB[i]}（物距 ${r1(MULT[i]*f)} cm）</b><span class="mini">${rowDone(r)?"✓ "+rowText(r):i===st.cur?"記錄中":"點我記錄"}</span></div>
+/* ===== 5 實驗紀錄（1 號記錄、上傳；其他人等 1 號上傳後自動帶入） ===== */
+function packRows(){return JSON.stringify(myPos().map(i=>Object.assign({p:i},st.rows[i])));}
+function unpackRows(d){try{JSON.parse(d).forEach(x=>{st.rows[x.p]={scr:x.scr||"",v:x.v||"",ori:x.ori||"",size:x.size||"",look:x.look||""};});}catch(e){}}
+let grpT=null;
+function pollGroup(){clearTimeout(grpT);
+  if(!(STEPS[st.i]&&STEPS[st.i].k==="實驗紀錄")||isRec()||st.up)return;
+  jsonp({action:"data"},r=>{const row=r&&r.ok&&(r.rows||[]).find(x=>x.g===String(st.g));
+    if(row){st.f=row.f;unpackRows(row.d);st.up=true;save();render();return;}
+    grpT=setTimeout(pollGroup,4000);});}
+add({k:"實驗紀錄",left:true,render:()=>{const f=F()||10;
+  if(!isRec())return `<h2>一起觀察，1 號負責記錄</h2>
+  ${st.up?`<p class="fb good">1 號已上傳，資料帶進來了：</p>${myTable()}`
+  :`<div class="gate"><span>依序把「F」字光源放到 <b>${myPos().map(i=>MLAB[i]).join("、")}</b>，每個位置都<b>前後移動屏幕</b>找最清楚的像，說給 1 號聽。屏幕上找不到像時，從屏幕這一側<b>透過透鏡看光源</b>。注意「F」有沒有上下顛倒。</span><p class="fb">⏳ 等 1 號上傳中……上傳後這一頁會自動帶入資料。</p></div>`}
+  ${tn("組員的頁面不用輸入，等 1 號上傳後自動帶入同一份數據，全組同步進到導學。")}`;
+  return `
+  <h2>移動光源，記錄你們看到的像</h2>
+  <p>依序把「F」字光源放到下面 3 個位置。每個位置都<b>前後移動屏幕</b>，找最清楚的像。屏幕上怎麼移都找不到時，改從屏幕這一側<b>透過透鏡看光源</b>。注意「F」有沒有上下顛倒。</p>
+  ${myPos().map((i,k)=>{const r=st.rows[i];return `<div class="rowcard${i===st.cur?" cur":""}${rowDone(r)?" fin":""}" data-row="${i}">
+    <div class="hd" data-pick="${i}"><b>${k+1}. 光源在 ${MLAB[i]}（物距 ${r1(MULT[i]*f)} cm）</b><span class="mini">${rowDone(r)?"✓ "+rowText(r):i===st.cur?"記錄中":"點我記錄"}</span></div>
     ${i===st.cur?`
       <span class="lab">屏幕上有沒有清楚的像？</span>${opts("scr"+i,[["yes","有清楚的像"],["no","怎麼移都找不到"]],r.scr)}
       ${r.scr==="yes"?`<div class="row"><span class="lab">像距</span><input class="rv" data-r="${i}" inputmode="decimal" value="${esc(r.v)}" style="width:110px;font-size:20px;font-weight:700;padding:4px 6px;border:2px solid var(--line);border-radius:8px;text-align:center"><span>cm</span></div>
         <span class="lab">像是</span>${opts("ori"+i,[["up","正立"],["down","倒立"]],r.ori)}${opts("size"+i,[["big","放大"],["same","等大"],["small","縮小"]],r.size)}`:""}
       ${r.scr==="no"?`<span class="lab">從屏幕這一側透過透鏡看光源，你看到……</span>${opts("look"+i,[["up",LOOK.up],["down",LOOK.down],["none",LOOK.none]],r.look,true)}`:""}`:""}
-  </div>`).join("")}
-  <p class="fb ${st.rows.every(rowDone)?"good":""}" id="rfb">${st.rows.every(rowDone)?"5 個位置都記錄好了，按「下一步」。":`已記錄 ${st.rows.filter(rowDone).length}／5 個位置`}</p>
-  ${tn("網頁不告訴學生「應該」看到什麼，只要求照實記錄。各組數據會有差異（像距誤差、焦點附近看不清楚），這正是下一步教師導學時全班討論的材料。")}`;},
+  </div>`;}).join("")}
+  <p class="fb ${myDone()?"good":""}" id="rfb">${myDone()?(st.up?"✓ 已上傳到全班。內容改過的話，請再按一次上傳。":"3 個位置都記錄好了，請按「上傳全組結果」。"):`已記錄 ${myPos().filter(i=>rowDone(st.rows[i])).length}／3 個位置`}</p>
+  ${myDone()?`<div class="row"><button class="btn primary" id="upBtn" type="button">上傳全組結果</button></div>`:""}
+  ${tn("網頁不告訴學生「應該」看到什麼，只要求照實記錄。上傳後，導學 A 時全班 6 組的結果會排在同一張表，每個位置都有 3～4 組做到，可以比較誤差和兩個轉折點。")}`;},
   bind:()=>{
+    if(!isRec()){pollGroup();return;}
+    if(!myPos().includes(st.cur)){st.cur=myPos()[0];save();draw();}
     document.querySelectorAll("[data-pick]").forEach(h=>h.addEventListener("click",()=>{st.cur=+h.dataset.pick;save();render();}));
-    bindOpts((k,v)=>{const i=+k.replace(/\D/g,""),f=k.replace(/\d/g,""),r=st.rows[i];r[f]=v;save();
-      const wasDone=rowDone(r);if(f==="scr"){render();return;}
-      if(wasDone&&i<4&&!rowDone(st.rows[i+1])){st.cur=i+1;}render();});
-    document.querySelectorAll("input.rv").forEach(el=>el.addEventListener("input",()=>{st.rows[+el.dataset.r].v=el.value;save();draw();navState();
-      const fb=$("rfb");fb.textContent=`已記錄 ${st.rows.filter(rowDone).length}／5 個位置`;}));},
-  ok:()=>st.rows.every(rowDone)});
+    bindOpts((k,v)=>{const i=+k.replace(/\D/g,""),f=k.replace(/\d/g,""),r=st.rows[i];r[f]=v;st.up=false;save();
+      if(f==="scr"){render();return;}
+      if(rowDone(r)){const nx=myPos().find(j=>!rowDone(st.rows[j]));if(nx!==undefined)st.cur=nx;}render();});
+    document.querySelectorAll("input.rv").forEach(el=>el.addEventListener("input",()=>{st.rows[+el.dataset.r].v=el.value;st.up=false;save();draw();navState();}));
+    if($("upBtn"))$("upBtn").addEventListener("click",()=>{const fb=$("rfb");fb.className="fb";fb.textContent="上傳中……";
+      jsonp({ev:"d",g:isT()?"測試":st.g,f:String(F()),d:packRows()},r=>{
+        if(r&&r.ok){st.up=true;save();fb.className="fb good";fb.textContent="✓ 已上傳到全班，按「下一步」。";navState();}
+        else{fb.className="fb bad";fb.textContent="沒有上傳成功，可能是網路不穩，再按一次。";}});});},
+  ok:()=>st.up});
+
+/* ===== 全班結果表（導學 A、整理規律用） ===== */
+function cellTxt(x,f){if(!x||!x.scr)return "—";
+  if(x.scr==="yes")return `${ORI[x.ori]||""}${SIZE[x.size]||""}<br><span class="mini">像距 ${esc(x.v)} cm${f&&num(x.v)?`（${r1(num(x.v)/f)}f）`:""}</span>`;
+  return `屏幕接不到<br><span class="mini">${x.look==="up"?"透鏡看到正立放大":x.look==="down"?"透鏡看到倒立":"看不清楚"}</span>`;}
+function myTable(){const f=F();return `<div class="tw"><table class="dt"><thead><tr><th style="text-align:left">光源位置</th><th>結果</th></tr></thead><tbody>
+  ${myPos().map(i=>`<tr><td class="nm">${MLAB[i]}（${MSH[i]}）</td><td>${cellTxt(st.rows[i],f)}</td></tr>`).join("")}</tbody></table></div>`;}
+let clsT=null;
+function loadCls(){clearTimeout(clsT);const box=$("cls");if(!box)return;
+  jsonp({action:"data"},r=>{const b=$("cls");if(!b)return;
+    if(!r||!r.ok){b.innerHTML='<p class="note">全班結果讀取失敗，稍後會再試。</p>'+myTable();clsT=setTimeout(loadCls,8000);return;}
+    const G={};(r.rows||[]).forEach(x=>{const m={};try{JSON.parse(x.d).forEach(y=>m[y.p]=y);}catch(e){}G[x.g]={f:num(x.f),m};});
+    const gs=["1","2","3","4","5","6"].concat(G["測試"]?["測試"]:[]);
+    b.innerHTML=`<p class="note">全班結果（已上傳 ${gs.filter(g=>G[g]).length} 組，每 10 秒更新）。括號裡是像距換算成幾倍焦距，方便比較焦距不同的組。</p>
+    <div class="tw"><table class="dt"><thead><tr><th style="text-align:left">光源位置</th>${gs.map(g=>`<th>${g==="測試"?"測試":g+" 組"}</th>`).join("")}</tr></thead><tbody>
+    ${MSH.map((sh,i)=>`<tr><td class="nm">${MLAB[i]}</td>${gs.map(g=>`<td>${G[g]?(G[g].m[i]?cellTxt(G[g].m[i],G[g].f):'<span class="mini">不負責</span>'):'<span class="mini">未上傳</span>'}</td>`).join("")}</tr>`).join("")}
+    </tbody></table></div>`;
+    clsT=setTimeout(loadCls,10000);});}
 
 /* ===== 6 教師導學 ===== */
 add({k:"教師導學",gate:"gA",left:false,render:()=>`
   <h2>🛑 停！抬頭看老師</h2>
-  ${dataTable()}
+  <div id="cls"><p class="note">讀取全班結果中……</p></div>
   <div class="gate"><span>老師會請各組報告數據，一起比較：<b>像從「縮小」變「放大」、從「屏幕接得到」變「接不到」，分別發生在光源放在哪裡？</b>各組數據為什麼不完全一樣？</span>
   ${gateTail("gA")}</div>
   ${tn("全班都停在這一頁時，中控頁會出現黃色「等待導學」。老師此時收斂：找出兩個轉折點（2f、f），討論誤差來源。講完按「開放」，學生頁自動解鎖。")}`,
-  bind:()=>bindGate("gA"),
+  bind:()=>{loadCls();bindGate("gA");},
   ok:()=>st.gA});
 
 /* ===== 7 整理規律 ===== */
 const IMG=["倒立、縮小的實像","倒立、等大的實像","倒立、放大的實像","正立、放大的虛像（屏幕接不到）"];
 add({k:"整理規律",sec:"整理規律",left:false,render:()=>`
-  <h2>從你的數據整理出規律</h2>
-  ${dataTable()}
-  <p class="note">看著上面的表格回答。實像＝屏幕接得到的像；虛像＝屏幕接不到、要透過透鏡才看得到。</p>
+  <h2>從全班的數據整理出規律</h2>
+  <div id="cls"><p class="note">讀取全班結果中……</p></div>
+  <p class="note">看著上面全班的表格回答。實像＝屏幕接得到的像；虛像＝屏幕接不到、要透過透鏡才看得到。</p>
   ${qa("r1","1. 光源在 2 倍焦距<b>以外</b>，成的像是？",L([IMG[0],IMG[1],IMG[2],IMG[3]]),"o0","",{col:true})}
   ${qa("r2","2. 光源剛好在 2 倍焦距上，成的像是？",L([IMG[1],IMG[0],IMG[2],IMG[3]]),"o0","像距也差不多等於 2 倍焦距。",{col:true})}
   ${qa("r3","3. 光源在 1 倍焦距和 2 倍焦距<b>之間</b>，成的像是？",L([IMG[2],IMG[0],IMG[1],IMG[3]]),"o0","",{col:true})}
@@ -319,7 +366,7 @@ add({k:"整理規律",sec:"整理規律",left:false,render:()=>`
   ${qa("r6","6. 像從「屏幕接得到（實像）」變成「接不到（虛像）」，轉折點在哪裡？",L(["焦點","2 倍焦距","3 倍焦距","沒有轉折點"]),"o0","光源剛好在焦點上時，光線穿過透鏡後平行射出，不會成像。",{col:true})}
   ${qa("r7","7. 光源從遠處慢慢靠近焦點（還在焦點外），像距和像的大小會怎麼變？",L(["像距變遠，像變大","像距變近，像變小","像距變遠，像變小","都不變"]),"o0","",{col:true})}
   ${tn("規律由學生從自己的數據歸納，選項只是幫忙把話說清楚。第 5、6 題就是導學時找出的兩個轉折點。")}`,
-  bind:()=>bindQA(),
+  bind:()=>{loadCls();bindQA();},
   ok:()=>qOk("r1","r2","r3","r4","r5","r6","r7")});
 
 /* ===== 8 特殊光線作圖（作圖完，老師開放後才出現題目） ===== */
@@ -353,31 +400,53 @@ add({k:"遮住半個透鏡",left:false,render:()=>`
 const WALL_HEAD="【成果牆】";
 const WALL_KEYS=["我的預測","實際看到","為什麼","一句話結論"];
 const wallOk=t=>t.includes(WALL_HEAD)&&WALL_KEYS.every(k=>t.includes(k));
+const gid=()=>"G"+(isT()?"測試":st.g);
 add({k:"和專屬 e度 討論",left:false,render:()=>`
-  <h2>和專屬 e度 一起想清楚</h2>
+  <h2>和專屬 e度 一起想清楚（每個人）</h2>
   <div class="card"><b>打開因材網 → e度 → 老師派的任務「透鏡偵探精靈」</b>
     <span>告訴精靈：① 你預測什麼、為什麼 ② 實際看到什麼。</span>
     <span>精靈不會直接給答案，它會問你問題。等你說得出「為什麼」，精靈會整理一張<b>「${WALL_HEAD}」卡片</b>給你。</span></div>
   <div class="tip"><b>你剛才的紀錄（可以直接告訴精靈）</b><span>預測：${esc((HALF.find(x=>x[0]===st.q.hp)||[,""])[1])}；理由：${esc(st.txt.hr||"")}；實際：${esc((HALF.find(x=>x[0]===st.q.ho)||[,""])[1])}</span></div>
   <div class="stmt"><b>把精靈給你的「${WALL_HEAD}」卡片整張複製，貼在這裡</b>
     <textarea id="wallTxt" style="min-height:170px" placeholder="${WALL_HEAD}\n我的預測：……\n實際看到：……\n為什麼：……\n一句話結論：……">${esc(st.wall)}</textarea>
-    <p class="fb" id="wfb">${st.posted?"✓ 已貼上成果牆。內容改過的話，可以再按一次更新。":""}</p>
-    <div class="row"><button class="btn primary" id="wsend" type="button">貼上成果牆</button></div></div>
-  ${tn("專屬 e度 的角色是「追問」而不是「解答」。對話最後，精靈依固定格式產出「成果牆」卡片，學生整張貼上，全班的卡片格式一致，老師導學時好比較。")}`,
+    <p class="fb ${wallOk(st.wall)?"good":""}" id="wfb">${wallOk(st.wall)?"✓ 格式正確。下一步要在組內分享。":""}</p></div>
+  ${tn("專屬 e度 一人一個對話，每個人都有自己的鷹架。精靈依固定格式產出卡片，下一步組內比對後，由 1 號整合成一張小組卡上牆。")}`,
   bind:()=>{const ta=$("wallTxt"),fb=$("wfb");
-    ta.addEventListener("input",()=>{st.wall=ta.value;save();});
-    $("wsend").addEventListener("click",()=>{const t=ta.value.trim();
-      if(!wallOk(t)){fb.className="fb bad";fb.textContent="格式不完整：要有「"+WALL_HEAD+"」和「"+WALL_KEYS.join("、")+"」。請把精靈給的卡片整張貼上，或請精靈再整理一次。";return;}
+    ta.addEventListener("input",()=>{st.wall=ta.value;save();const ok=wallOk(ta.value);
+      fb.className="fb"+(ok?" good":ta.value.trim()?" bad":"");
+      fb.textContent=ok?"✓ 格式正確。下一步要在組內分享。":ta.value.trim()?"格式不完整：要有「"+WALL_HEAD+"」和「"+WALL_KEYS.join("、")+"」。請把卡片整張貼上，或請精靈再整理一次。":"";navState();});},
+  ok:()=>wallOk(st.wall)});
+
+/* ===== 小組卡：組內輪流分享，1 號整合上牆 ===== */
+let gcT=null;
+function pollGC(){clearTimeout(gcT);if(!(STEPS[st.i]&&STEPS[st.i].k==="小組卡")||isRec()||st.gposted)return;
+  jsonp({action:"wall"},r=>{const c=r&&r.ok&&(r.rows||[]).find(x=>x.s===gid());
+    if(c){st.gcard=c.x;st.gposted=true;save();render();return;}gcT=setTimeout(pollGC,4000);});}
+add({k:"小組卡",left:false,render:()=>`
+  <h2>組內分享，整合成一張小組卡</h2>
+  <div class="card"><b>組內輪流</b><span>每個人念自己的卡片（每人 30 秒），比一比：大家的「為什麼」哪裡一樣、哪裡不一樣？哪一個說法最清楚？</span></div>
+  <details><summary>我的卡片</summary><pre style="white-space:pre-wrap;font:inherit">${esc(st.wall)}</pre></details>
+  ${isRec()?`<div class="stmt"><b>1 號：把全組討論後的版本整理成小組卡，貼上成果牆</b>
+    <textarea id="gcTxt" style="min-height:180px">${esc(st.gcard||st.wall)}</textarea>
+    <p class="fb ${st.gposted?"good":""}" id="gfb2">${st.gposted?"✓ 小組卡已上牆。內容改過的話，可以再按一次更新。":"先用你自己的卡片當底稿，照全組的討論修改。"}</p>
+    <div class="row"><button class="btn primary" id="gcSend" type="button">貼上成果牆</button></div></div>`
+  :(st.gposted?`<p class="fb good">1 號已貼上小組卡：</p><pre style="white-space:pre-wrap;font:inherit" class="card">${esc(st.gcard)}</pre>`
+   :`<div class="gate"><span>由 <b>1 號</b>整合全組的說法，貼上小組卡。</span><p class="fb">⏳ 等 1 號貼上小組卡……貼上後這一頁會自動往下。</p></div>`)}
+  ${tn("這一步對應四學架構的「組內共學」：個人和 e度 想過之後，組內比對、整合。成果牆只放 6 張小組卡，導學 C 的時間才夠。")}`,
+  bind:()=>{if(!isRec()){pollGC();return;}
+    const ta=$("gcTxt"),fb=$("gfb2");ta.addEventListener("input",()=>{st.gcard=ta.value;save();});
+    $("gcSend").addEventListener("click",()=>{const t=ta.value.trim();
+      if(!wallOk(t)){fb.className="fb bad";fb.textContent="格式不完整：要有「"+WALL_HEAD+"」和「"+WALL_KEYS.join("、")+"」。";return;}
       fb.className="fb";fb.textContent="送出中……";
-      jsonp({ev:"w",id:st.seed,s:seatId(),g:isT()?"測試":st.g,x:t.slice(0,1200)},r=>{
-        if(r&&r.ok){st.posted=true;save();fb.className="fb good";fb.textContent="✓ 已貼上成果牆！按「下一步」看大家的卡片。";navState();}
+      jsonp({ev:"w",id:st.seed,s:gid(),g:isT()?"測試":st.g,x:t.slice(0,1200)},r=>{
+        if(r&&r.ok){st.gcard=t;st.gposted=true;save();fb.className="fb good";fb.textContent="✓ 小組卡已上牆！按「下一步」看各組的卡片。";navState();}
         else{fb.className="fb bad";fb.textContent="沒有送出成功，可能是網路不穩，再按一次。";}});});},
-  ok:()=>st.posted});
+  ok:()=>st.gposted});
 
 /* ===== 11 成果牆＋教師導學 C ===== */
 add({k:"成果牆",gate:"gC",left:false,render:()=>`
-  <h2>成果牆：看看大家的卡片</h2>
-  <p>對每一張卡片按 <b>👍 我認同</b> 或 <b>❓ 我有疑問</b>，按錯可以改。老師等一下會用大家的「有疑問」來導學。</p>
+  <h2>成果牆：看看各組的小組卡</h2>
+  <p>對別組的卡片按 <b>👍 我認同</b> 或 <b>❓ 我有疑問</b>，按錯可以改。老師等一下會用大家的「有疑問」來導學。</p>
   <div class="row"><button class="btn sm" id="rf" type="button">重新整理</button><span class="note" id="wst"></span></div>
   <div class="wall" id="wall"><p class="note">讀取中……</p></div>
   <div class="gate"><span>老師用成果牆導學：哪一張卡片的「為什麼」說得最清楚？大家的疑問在哪裡？</span>${gateTail("gC")}</div>
@@ -386,9 +455,9 @@ add({k:"成果牆",gate:"gC",left:false,render:()=>`
   ${tn("成果牆即時更新，中控頁也看得到每張卡片的 👍／❓ 數。導學時從「❓ 最多」的卡片開始討論，講完按「開放」，學生才出現確認題。")}`,
   bind:()=>{const load=()=>jsonp({action:"wall"},r=>{const w=$("wall");if(!w)return;
       if(!r||!r.ok){w.innerHTML='<p class="note">讀取失敗，按「重新整理」再試一次。</p>';return;}
-      const me=seatId(),L2=(r.rows||[]).filter(x=>x.s!==me);$("wst").textContent=`共 ${L2.length} 張`;
-      if(!L2.length){w.innerHTML='<p class="note">還沒有其他人貼上，等一下再按「重新整理」。</p>';return;}
-      w.innerHTML=L2.map(x=>{const v=st.reacts[x.s];return `<div class="wcard${v?" "+v:""}"><div class="wtx">${esc(x.x)}</div><div class="wbtn" data-to="${esc(x.s)}">
+      const L2=(r.rows||[]).filter(x=>/^G/.test(x.s)&&x.s!==gid());$("wst").textContent=`其他組 ${L2.length} 張`;
+      if(!L2.length){w.innerHTML='<p class="note">還沒有其他組貼上，等一下再按「重新整理」。</p>';return;}
+      w.innerHTML=L2.map(x=>{const v=st.reacts[x.s];return `<div class="wcard${v?" "+v:""}"><b>${esc(gName(x.s.slice(1)))}</b><div class="wtx">${esc(x.x)}</div><div class="wbtn" data-to="${esc(x.s)}">
         <button type="button" data-v="agree" aria-pressed="${v==="agree"}">👍 我認同</button><button type="button" data-v="ask" aria-pressed="${v==="ask"}">❓ 我有疑問</button></div></div>`;}).join("");});
     $("wall").addEventListener("click",e=>{const b=e.target.closest("button[data-v]");if(!b)return;const g=b.closest(".wbtn"),to=g.dataset.to,v=b.dataset.v;
       if(st.reacts[to]===v)return;st.reacts[to]=v;save();
@@ -466,7 +535,7 @@ function scoreChip(){const c=$("chip");if(!c)return;const ks=Object.keys(st.firs
   c.textContent=`我的得分：第一次就答對 ${ks.filter(k=>st.first[k]).length}／${ks.length} 題`;}
 function navState(){const s=STEPS[st.i],nx=$("next");if(nx)nx.disabled=!(s.ok?s.ok():true);}
 function render(){
-  const s=STEPS[st.i];clearInterval(window.wallTimer);clearTimeout(gateT);
+  const s=STEPS[st.i];clearInterval(window.wallTimer);clearTimeout(gateT);clearTimeout(clsT);clearTimeout(grpT);clearTimeout(gcT);
   document.querySelector(".split").classList.toggle("noleft",!s.left);
   $("paneBench").classList.toggle("on",!!s.left);
   if(s.left)draw();
