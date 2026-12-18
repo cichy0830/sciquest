@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>透鏡探究站｜教師中控頁</title><meta name="robots" content="noindex">
+<style>
+:root{--bg:#EFF2F5;--panel:#fff;--ink:#1B2430;--muted:#566273;--line:#CBD3DD;--wave:#2C5D8A;--wave-soft:#DCE7F2;--ok:#2F6B3A;--ok-soft:#E1EFE3;--warn:#8A4B22;--warn-soft:#F4E6DA}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;font-size:16px}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;padding:12px 24px;background:var(--panel);border-bottom:1px solid var(--line)}
+header h1{margin:0;font-size:22px}
+.meta{color:var(--muted);font-size:14px}
+.sp{margin-left:auto;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+button,input{font:inherit}
+.btn{border:2px solid var(--wave);background:#fff;color:var(--wave);border-radius:10px;padding:4px 12px;font-weight:700;cursor:pointer}
+.btn.dark{background:var(--wave);color:#fff}
+main{max-width:1600px;margin:0 auto;padding:16px 24px 40px;display:grid;gap:16px}
+.board{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.gcard{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:grid;gap:4px}
+.gcard.top{border:3px solid var(--wave);background:var(--wave-soft)}
+.gcard .g{font-weight:700;font-size:18px;display:flex;justify-content:space-between}
+.gcard .total{font-size:40px;font-weight:900;line-height:1.1}
+.gcard .total small{font-size:15px;font-weight:500;color:var(--muted)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.col{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 12px;display:grid;gap:8px;align-content:start}
+.col h2{margin:0;font-size:17px}
+.stu{border:1px solid var(--line);border-radius:10px;padding:8px 10px;display:grid;gap:4px;background:#FAFBFC}
+.stu.idle{opacity:.45}
+.stu.done{background:var(--ok-soft);border-color:var(--ok)}
+.stu.stale{background:var(--warn-soft);border-color:var(--warn)}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.seat{font-weight:900;font-size:18px}
+.role{font-size:12px;color:var(--muted)}
+.step{font-size:14px}
+.bar{height:8px;border-radius:99px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--wave)}
+.stu.done .bar i{background:var(--ok)}
+.sc{font-size:14px;font-variant-numeric:tabular-nums}
+.legend{font-size:13px;color:var(--muted)}
+.err{color:var(--warn);font-weight:700}
+#resetBox{display:none;gap:6px;align-items:center}
+.gatebar{display:none;align-items:center;gap:14px;flex-wrap:wrap;background:#FFF4C2;border:3px solid #C99700;border-radius:14px;padding:10px 16px;font-size:18px}
+.gatebar.on{display:flex}
+.gatebar b{font-size:30px}
+.gatebar .seats{font-size:16px;color:#5A4500}
+.stu.gate{background:#FFF4C2;border:3px solid #C99700;animation:blink 1.2s ease-in-out infinite}
+.stu.gate .step{font-weight:900;color:#7A5A00}
+.gq{font-size:13px;font-weight:700;color:#7A5A00;background:#FFF4C2;border:1px solid #C99700;border-radius:99px;padding:1px 8px}
+.gbtn{border:3px solid #C99700;background:#FFF4C2;color:#5A4500;border-radius:12px;padding:6px 16px;font-weight:900;font-size:17px;cursor:pointer}
+.gbtn.on{background:#2F6B3A;border-color:#2F6B3A;color:#fff}
+.bk{font-size:13px;color:var(--muted)}
+.adv{border:2px solid #7A3FA0;background:#F3ECF8}
+.adv h2{color:#5A2D78}
+.rk{font-weight:900;color:#7A3FA0;margin-right:6px}
+@keyframes blink{50%{box-shadow:0 0 0 6px rgba(201,151,0,.25)}}
+@media (prefers-reduced-motion:reduce){.stu.gate{animation:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>4-4 透鏡探究站｜即時進度</h1>
+  <span class="meta" id="upd">讀取中……</span>
+  <div class="sp">
+    <button class="gbtn" id="gateBtn" type="button">🔒 導學：未開放（按一下開放）</button><span class="bk" id="bkCode"></span>
+    <label class="meta"><input type="checkbox" id="showTest"> 顯示老師測試</label>
+    <button class="btn" id="resetBtn" type="button">清除進度</button>
+    <span id="resetBox"><input id="pin" size="6" placeholder="老師密碼" inputmode="numeric"><button class="btn dark" id="resetGo" type="button">確定清除</button></span>
+  </div>
+</header>
+<main>
+  <section class="gatebar" id="gatebar"></section>
+  <section class="board" id="board"></section>
+  <p class="legend">小組成績＝<b>有出席（今天有作答）的組員</b>「第一次就答對」題數的平均，沒來的同學不拉低小組成績。學生卡片：黃色閃爍＝已到「教師導學」、在等你導學；綠色＝已完成；橘色＝超過 3 分鐘沒有動作；淡灰＝還沒開始。每 5 秒自動更新。</p>
+  <section class="cols" id="cols"></section>
+</main>
+<script>
+const SHEET_URL="https://script.google.com/macros/s/AKfycbzZGAgghUFeZt6ZDBaPF1qcKsfm2bypffpz4qIMybeLjJNozrLprggo5p16QTBnoUXM-Q/exec";
+const TOTAL_STEPS=12;
+const UNIT="4-4";
+const GATE_STEP="教師導學";  /* 學生頁輸入通關數字的那一步 */
+/* 研習分組：6 組 × 5 人，學生頁送出的座號是 W組-號（W99＝老師測試） */
+const ROSTER={};for(let g=1;g<=6;g++)for(let n=1;n<=5;n++)ROSTER[`W${g}-${n}`]=[g,`${n} 號`];ROSTER["W99"]=["測試","老師"];
+const ROLE_ORDER={};
+const GROUPS=[1,2,3,4,5,6];
+const isAdvS=s=>false;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const gName=g=>typeof g==="number"?`第 ${g} 組`:g;
+let data={},lastOk=null;
+
+function load(){
+  const cb="tb"+Date.now(),el=document.createElement("script");let fin=false;
+  const end=()=>{fin=true;window[cb]=()=>{};el.remove();};
+  window[cb]=r=>{end();if(r&&r.ok){data={};(r.rows||[]).forEach(x=>{
+      if(!sameDay(x.t))return;  /* 只看今天的進度 */
+      data[String(x.s)]=x;});lastOk=new Date();render();}
+    else $("upd").innerHTML='<span class="err">讀取失敗，請確認 Apps Script 已更新部署</span>';};
+  el.onerror=()=>{end();$("upd").innerHTML='<span class="err">連不到試算表，5 秒後重試</span>';};
+  setTimeout(()=>{if(!fin){end();}},12000);
+  el.src=SHEET_URL+"?u="+UNIT+"&action=board&callback="+cb+"&_="+Date.now();document.body.appendChild(el);
+}
+function sameDay(t){const d=new Date(t),n=new Date();return d.getFullYear()===n.getFullYear()&&d.getMonth()===n.getMonth()&&d.getDate()===n.getDate();}
+
+function render(){
+  const showTest=$("showTest").checked,now=Date.now();
+  
+  const members=g=>Object.keys(ROSTER).filter(s=>ROSTER[s][0]===g&&!isAdvS(s));
+  /* 等待導學的學生 */
+  const isGate=d=>d&&!d.done&&d.k===GATE_STEP;
+  const allSeats=Object.keys(ROSTER).filter(s=>s!=="W99");
+  const waiting=Object.keys(ROSTER).filter(s=>(s!=="W99"||showTest)&&isGate(data[s]));
+  const gb=$("gatebar");
+  gb.className="gatebar"+(waiting.length?" on":"");
+  gb.innerHTML=waiting.length?`🛑 <span>${gateOpen?"已開放，還停在導學頁":"等待導學"}</span> <b>${waiting.filter(s=>s!=="W99").length}／${allSeats.length}</b> 人<span class="seats">${waiting.map(s=>s==="W99"?"老師":s.slice(1).replace("-"," 組 ")+" 號").join("、")}</span>`:"";
+  /* 小組：只算一般組員，用出席者平均 */
+  const avgOf=ms=>{let ok=0,ans=0,done=0,present=0,wait=0;ms.forEach(s=>{const d=data[s];if(!d)return;present++;ok+=Number(d.ok)||0;ans+=Number(d.ans)||0;if(d.done)done++;if(isGate(d))wait++;});
+    return {ok,ans,done,present,wait,avg:present?ok/present:0};};
+  const stat=GROUPS.map(g=>Object.assign({g,count:members(g).length},avgOf(members(g))));
+  const best=Math.max(0,...stat.map(x=>x.avg));
+  const r1=x=>Math.round(x*10)/10;
+  /* 顧問 PK：個人排名 */
+  const advs=Object.keys(ROSTER).filter(s=>s!=="W99"&&isAdvS(s)).sort((a,b)=>((data[b]&&Number(data[b].ok))||0)-((data[a]&&Number(data[a].ok))||0)||a-b);
+  const advLead=advs.find(s=>data[s]);
+  $("board").innerHTML=stat.map(x=>`<div class="gcard${x.avg===best&&best>0?" top":""}">
+    <div class="g"><span>${esc(gName(x.g))}</span><span class="meta">出席 ${x.present}／${x.count} 人・完成 ${x.done}</span></div>${x.wait?`<div><span class="gq">🛑 ${x.wait} 人等導學</span></div>`:""}
+    <div class="total">${r1(x.avg)}<small> 題／人</small></div>
+    <div class="meta">出席者平均第一次答對；合計 ${x.ok}／${x.ans} 題${x.ans?`（${Math.round(100*x.ok/x.ans)}%）`:""}</div></div>`).join("")
+    ;
+  /* 學生卡片 */
+  const card=(s,rank)=>{const d=data[s],role=ROSTER[s][1],seat=s==="W99"?"老師":ROSTER[s][1];const role2="";
+    if(!d)return `<div class="stu idle"><div class="row"><span class="seat">${seat}</span><span class="role"></span></div><div class="step">還沒開始</div></div>`;
+    const n=Number(d.n)||TOTAL_STEPS,i=d.done?n:Number(d.i)||0,stale=!d.done&&now-new Date(d.t).getTime()>180000;
+    const mins=Math.floor((now-new Date(d.t).getTime())/60000),gate=isGate(d);
+    return `<div class="stu${d.done?" done":gate?" gate":stale?" stale":""}">
+      <div class="row"><span class="seat">${rank?`<span class="rk">#${rank}</span>`:""}${seat}</span><span class="role"></span></div>
+      <div class="row"><span class="step">${gate?"🛑 等待導學":d.done?"✓ 完成"+(d.sc!==""&&d.sc!=null?`・${esc(d.sc)} 分`:""):`第 ${i}／${n} 步・${esc(d.k)}`}</span><span class="role">${mins<1?"剛剛":mins+" 分鐘前"}</span></div>
+      <div class="bar"><i style="width:${Math.round(100*i/n)}%"></i></div>
+      <div class="sc">第一次答對 ${Number(d.ok)||0}／${Number(d.ans)||0} 題</div></div>`;};
+  let cols=GROUPS.map(g=>`<div class="col"><h2>${esc(gName(g))}</h2>${members(g).map(s=>card(s)).join("")}</div>`).join("");
+  
+  if(showTest)cols+=`<div class="col"><h2>老師測試</h2>${card("W99")}</div>`;
+  $("cols").innerHTML=cols;
+  $("upd").textContent=`更新時間 ${lastOk.toLocaleTimeString("zh-TW",{hour12:false})}`;
+}
+$("showTest").addEventListener("change",()=>{if(lastOk)render();});
+$("resetBtn").addEventListener("click",()=>{$("resetBox").style.display="inline-flex";$("pin").focus();});
+$("resetGo").addEventListener("click",()=>{
+  const cb="tr"+Date.now(),el=document.createElement("script");
+  window[cb]=r=>{el.remove();$("resetBox").style.display="none";$("pin").value="";
+    $("upd").textContent=r&&r.ok?"進度已清除（成績紀錄保留）":"密碼不對，沒有清除";load();};
+  el.src=SHEET_URL+"?u="+UNIT+"&action=reset&pin="+encodeURIComponent($("pin").value)+"&callback="+cb;document.body.appendChild(el);});
+/* 導學閘門：按鈕開放／關閉（需老師密碼，存在這台電腦） */
+let gateOpen=false;
+function dayCode(){const d=new Date(),t=UNIT+"|"+d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();let h=7;for(const c of t)h=(h*131+c.charCodeAt(0))>>>0;return String(1000+h%9000);}
+function gateUI(){const b=$("gateBtn");b.className="gbtn"+(gateOpen?" on":"");b.textContent=gateOpen?"🔓 導學：已開放（按一下關閉）":"🔒 導學：未開放（按一下開放）";
+  $("bkCode").textContent="備用碼 "+dayCode()+"（學生網路斷線時才給）";}
+function jsonp(q,fn){const cb="tg"+Date.now()+Math.floor(Math.random()*1e4),el=document.createElement("script");
+  window[cb]=r=>{window[cb]=()=>{};el.remove();fn(r);};el.onerror=()=>{el.remove();fn(null);};
+  el.src=SHEET_URL+"?u="+UNIT+"&"+q+"&callback="+cb+"&_="+Date.now();document.body.appendChild(el);}
+function readGate(){jsonp("action=gate",r=>{if(r&&r.ok){gateOpen=!!r.open;gateUI();}});}
+$("gateBtn").addEventListener("click",()=>{
+  let pin="";try{pin=localStorage.getItem("sqpin")||"";}catch(e){}
+  if(!pin){pin=prompt("請輸入老師密碼")||"";if(!pin)return;}
+  jsonp("action=open&v="+(gateOpen?"0":"1")+"&pin="+encodeURIComponent(pin),r=>{
+    if(r&&r.ok){try{localStorage.setItem("sqpin",pin);}catch(e){}gateOpen=!!r.open;gateUI();}
+    else{try{localStorage.removeItem("sqpin");}catch(e){}alert(r&&r.err==="pin"?"密碼不對":"連不到試算表，請再試一次");}});});
+gateUI();readGate();
+load();setInterval(()=>{load();readGate();},5000);
+</script>
+</body>
+</html>
