@@ -400,18 +400,26 @@ add({k:"遮住半個透鏡",left:false,render:()=>`
 const WALL_HEAD="【成果牆】";
 const WALL_KEYS=["我的預測","實際看到","為什麼","一句話結論"];
 const wallOk=t=>t.includes(WALL_HEAD)&&WALL_KEYS.every(k=>t.includes(k));
+const recTxt=()=>"我遮住半個凸透鏡的預測是："+((HALF.find(x=>x[0]===st.q.hp)||[,""])[1]||"（未填）")+"；理由："+(st.txt.hr||"（未填）")+"；實際看到："+((HALF.find(x=>x[0]===st.q.ho)||[,""])[1]||"（未填）")+"。";
+function copyText(t,fbEl){const done=()=>{fbEl.textContent="✓ 已複製，到 e度 對話框貼上就好";fbEl.style.color="var(--ok,#1a7f37)";};
+  const fallback=()=>{const a=document.createElement("textarea");a.value=t;a.setAttribute("readonly","");a.style.position="fixed";a.style.opacity="0";document.body.appendChild(a);a.select();a.setSelectionRange(0,t.length);
+    let ok=false;try{ok=document.execCommand("copy")}catch(e){}a.remove();ok?done():fbEl.textContent="無法自動複製，請長按上面的文字手動複製";};
+  if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(t).then(done,fallback);else fallback();}
 const gid=()=>"G"+(isT()?"測試":st.g);
 add({k:"和專屬 e度 討論",left:false,render:()=>`
   <h2>和專屬 e度 一起想清楚（每個人）</h2>
   <div class="card"><b>打開因材網 → e度 → 老師派的任務「透鏡偵探精靈」</b>
     <span>告訴精靈：① 你預測什麼、為什麼 ② 實際看到什麼。</span>
-    <span>精靈不會直接給答案，它會問你問題。等你說得出「為什麼」，精靈會整理一張<b>「${WALL_HEAD}」卡片</b>給你。</span></div>
-  <div class="tip"><b>你剛才的紀錄（可以直接告訴精靈）</b><span>預測：${esc((HALF.find(x=>x[0]===st.q.hp)||[,""])[1])}；理由：${esc(st.txt.hr||"")}；實際：${esc((HALF.find(x=>x[0]===st.q.ho)||[,""])[1])}</span></div>
+    <span>精靈不會直接給答案，它會問你問題。等你說得出「為什麼」，精靈會整理一張<b>「${WALL_HEAD}」卡片</b>給你。</span>
+    <div style="margin-top:10px"><a class="btn primary sm" href="https://adl.edu.tw/" target="_blank" rel="noopener">🔗 開啟因材網</a></div></div>
+  <div class="tip"><b>你剛才的紀錄（可以直接告訴精靈）</b><span id="myRec">${esc(recTxt())}</span>
+    <div style="margin-top:8px;display:flex;align-items:center;gap:10px;flex-wrap:wrap"><button type="button" class="btn sm" id="copyRec">📋 一鍵複製</button><span class="mini" id="copyFb"></span></div></div>
   <div class="stmt"><b>把精靈給你的「${WALL_HEAD}」卡片整張複製，貼在這裡</b>
     <textarea id="wallTxt" style="min-height:170px" placeholder="${WALL_HEAD}\n我的預測：……\n實際看到：……\n為什麼：……\n一句話結論：……">${esc(st.wall)}</textarea>
     <p class="fb ${wallOk(st.wall)?"good":""}" id="wfb">${wallOk(st.wall)?"✓ 格式正確。下一步要在組內分享。":""}</p></div>
   ${tn("專屬 e度 一人一個對話，每個人都有自己的鷹架。精靈依固定格式產出卡片，下一步組內比對後，由 1 號整合成一張小組卡上牆。")}`,
   bind:()=>{const ta=$("wallTxt"),fb=$("wfb");
+    $("copyRec").addEventListener("click",()=>copyText(recTxt(),$("copyFb")));
     ta.addEventListener("input",()=>{st.wall=ta.value;save();const ok=wallOk(ta.value);
       fb.className="fb"+(ok?" good":ta.value.trim()?" bad":"");
       fb.textContent=ok?"✓ 格式正確。下一步要在組內分享。":ta.value.trim()?"格式不完整：要有「"+WALL_HEAD+"」和「"+WALL_KEYS.join("、")+"」。請把卡片整張貼上，或請精靈再整理一次。":"";navState();});},
