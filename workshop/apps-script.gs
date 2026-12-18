@@ -1,7 +1,7 @@
 /* ===== B5-2 研習專用後台：透鏡探究站（4-4） =====
  * 和學生用的 SciQuest 後台完全分開。請在「新的 Google 試算表 → 擴充功能 → Apps Script」整份貼上，
  * 再部署成網頁應用程式（執行身分：我；存取權：所有人）。
- * 即時進度（ev=p）、導學閘門 A/B/C（action=gate／open，不需密碼）、成果牆（ev=w、ev=r、action=wall）。
+ * 小組實驗數據（ev=d 上傳、action=data 讀全班）、即時進度（ev=p）、導學閘門 A/B/C（action=gate／open，不需密碼）、成果牆（ev=w、ev=r、action=wall）。
  * 「清除進度」密碼：0830（會清除進度、成果牆與關卡狀態）。
  */
 const UNITS = {
@@ -26,6 +26,8 @@ function doGet(e) {
     else if (p.action === 'wall') out = wall_();
     else if (p.ev === 'w') out = wallPost_(p);
     else if (p.ev === 'r') out = react_(p);
+    else if (p.ev === 'd') out = dataPost_(p);
+    else if (p.action === 'data') out = data_();
     else if (p.ev === 'p') out = progress_(p);
     else out = record_(p);
   } catch (err) { out = { ok: false, err: String(err) }; }
@@ -127,7 +129,7 @@ function reset_(p) {
   if (sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, PH.length).clearContent();
   const pr = PropertiesService.getScriptProperties();
   ['', 'A', 'B', 'C'].forEach(n => pr.deleteProperty('gate' + TAG + n));
-  [WALL_(), REACT_()].forEach(name => { const w = SpreadsheetApp.getActive().getSheetByName(name); if (w && w.getLastRow() > 1) w.getRange(2, 1, w.getLastRow() - 1, w.getLastColumn()).clearContent(); });
+  [WALL_(), REACT_(), '實驗數據'].forEach(name => { const w = SpreadsheetApp.getActive().getSheetByName(name); if (w && w.getLastRow() > 1) w.getRange(2, 1, w.getLastRow() - 1, w.getLastColumn()).clearContent(); });
   return { ok: true };
 }
 
@@ -192,4 +194,24 @@ function wall_() {
   return { ok: true, rows: rows.filter(r => r[0] && r[3] instanceof Date && Utilities.formatDate(r[3], 'Asia/Taipei', 'yyyy-MM-dd') === today)
     .map(r => ({ s: String(r[0]), g: String(r[1]), x: String(r[2]), t: r[3].toISOString(),
       agree: (cnt[String(r[0])] || {}).agree || 0, ask: (cnt[String(r[0])] || {}).ask || 0 })) };
+}
+
+/* ===== 小組實驗數據：每組一列，重傳就覆蓋 ===== */
+function dataPost_(p) {
+  if (!p.g || !p.d) return { ok: false };
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    const sh = sheet_('實驗數據', ['組別','焦距','數據','更新時間']);
+    const row = [String(p.g), p.f || '', String(p.d).slice(0, 2000), new Date()];
+    const r = findSeat_(sh, p.g);
+    if (r) sh.getRange(r, 1, 1, 4).setValues([row]); else sh.appendRow(row);
+    return { ok: true };
+  } finally { lock.releaseLock(); }
+}
+function data_() {
+  const sh = sheet_('實驗數據', ['組別','焦距','數據','更新時間']);
+  const n = sh.getLastRow(), today = today_();
+  const rows = n < 2 ? [] : sh.getRange(2, 1, n - 1, 4).getValues();
+  return { ok: true, rows: rows.filter(r => r[0] && r[3] instanceof Date && Utilities.formatDate(r[3], 'Asia/Taipei', 'yyyy-MM-dd') === today)
+    .map(r => ({ g: String(r[0]), f: String(r[1]), d: String(r[2]) })) };
 }
