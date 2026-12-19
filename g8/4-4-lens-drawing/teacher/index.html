@@ -106,6 +106,8 @@ let OH=60;const W=900,H=420,AX=450,AY=210,F=120,NS='http://www.w3.org/2000/svg';
 const $=id=>document.getElementById(id),svg=$('fig'),panel=$('panel');
 let K=1,mode='terms',lens='convex',u=180,steps=[],si=0,wrong=0,hintLv=0,prev='',known=new Set(),names=true,guess={},revealed=false;
 const found={};window.__found=found;
+/* 研習版：忠實記錄學生每次「先猜」的答案（含猜錯），複製給 e度 釐清 */
+const guesses=[];window.__guesses=guesses;
 const POS={convex:[[300,'2F 以外'],[240,'2F 上'],[180,'F 與 2F 之間'],[60,'F 以內']],concave:[[300,'遠處'],[180,'中間'],[60,'靠近透鏡']]};
 const LN={convex:'凸透鏡',concave:'凹透鏡'};
 
@@ -269,11 +271,14 @@ function drawExplore(){clear('gRays');clear('gTop');base();drawObj();const g=geo
 function renderExplore(){panel.innerHTML=ctrlHTML()+`<p class="meta">拖動滑桿改變物距（物體到鏡心的距離）</p><input type="range" min="30" max="420" step="15" value="${u}" data-act="slide" aria-label="物距"><div id="dyn"></div>`;updDyn()}
 function updDyn(){const pr=props(),z=zone(),g=geo();let h='';
  h+=`<p class="q">物距 ${u/30} 格　物體在「${z}」</p>`;
- if(!pr)h+=revealed?`<p class="fb ok">折射光線互相平行，永遠不會相交 → 不成像。</p>`:`<p class="meta">先猜一猜會成什麼像？</p><div class="row"><button class="btn" data-act="reveal">看答案</button></div>`;
- else{const G=[['up',['正立','倒立']],['size',['放大','等大','縮小']],['kind',['實像','虛像']]];
-  h+=`<p class="meta">先猜一猜，再按「看答案」</p>`+G.map(([k,o])=>`<div class="row">${o.map(x=>{let c=guess[k]===x?' on':'';if(revealed)c=pr[k]===x?' right':guess[k]===x?' wrong':'';return`<button class="btn${c}" data-act="guess" data-k="${k}" data-v="${x}">${x}</button>`}).join('')}</div>`).join('');
-  if(revealed){const off=!(g.I.x>8&&g.I.x<W-8&&g.I.y>8&&g.I.y<H-8);h+=`<p class="fb ok">${pr.up}、${pr.size}的${pr.kind}${off?'（像距很遠，像在畫面外）':''}</p>`}
-  else h+=`<div class="row"><button class="btn main" data-act="reveal">看答案</button></div>`}
+ const G=[['up',['正立','倒立']],['size',['放大','等大','縮小']],['kind',['實像','虛像']]];
+ h+=`<p class="meta">先猜一猜，再按「看答案」</p>`+G.map(([k,o])=>`<div class="row">${o.map(x=>{let c=guess[k]===x?' on':'';if(revealed)c=pr&&pr[k]===x?' right':guess[k]===x?' wrong':'';return`<button class="btn${c}" data-act="guess" data-k="${k}" data-v="${x}" ${guess.none&&!revealed?'style="opacity:.4"':''}>${x}</button>`}).join('')}</div>`).join('');
+ let nc=guess.none?' on':'';if(revealed)nc=!pr?' right':guess.none?' wrong':'';
+ h+=`<div class="row"><button class="btn${nc}" data-act="guess" data-k="none" data-v="1">不成像</button></div>`;
+ if(revealed){if(!pr)h+=`<p class="fb ok">折射光線互相平行，永遠不會相交 → 不成像。</p>`;
+  else{const off=!(g.I.x>8&&g.I.x<W-8&&g.I.y>8&&g.I.y<H-8);h+=`<p class="fb ok">${pr.up}、${pr.size}的${pr.kind}${off?'（像距很遠，像在畫面外）':''}</p>`}}
+ else{const ready=guess.none||(guess.up&&guess.size&&guess.kind);
+  h+=`<div class="row"><button class="btn main" data-act="reveal" ${ready?'':'disabled style="opacity:.4"'}>看答案</button></div>${ready?'':'<p class="meta">三項都選好（或選「不成像」）才能看答案</p>'}`}
  if(revealed)found[lens+z]=pr?`${pr.up}、${pr.size}、${pr.kind}`:'不成像';
  const rows=lens==='convex'?['2F 以外','2F 上','F 與 2F 之間','F 上','F 以內']:['任何位置'];
  h+=`<h2>我的發現：${LN[lens]}</h2><table><tr><th>物體位置</th><th>像的性質</th></tr>${rows.map(r=>`<tr><td>${r}</td><td>${found[lens+r]||'？'}</td></tr>`).join('')}</table><div class="row" style="margin-top:14px"><button class="btn main" data-act="goto" data-v="quiz">準備好了 → ④ 挑戰：不看提示自己判斷</button></div>`;
@@ -287,8 +292,10 @@ panel.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b|
  else if(a==='lens'){lens=v;if(mode==='draw'&&!POS[lens].some(p=>p[0]===u))u=POS[lens][0][0];setMode(mode)}
  else if(a==='pos'){u=+v;setMode('draw')}
  else if(a==='next'){const L=POS[lens],i=L.findIndex(p=>p[0]===u);u=L[(i+1)%L.length][0];setMode('draw')}
- else if(a==='guess'){if(!revealed){guess[b.dataset.k]=v;updDyn()}}
- else if(a==='reveal'){revealed=true;updDyn()}
+ else if(a==='guess'){if(!revealed){const k=b.dataset.k;if(k==='none')guess=guess.none?{}:{none:true};else{delete guess.none;guess[k]=v}updDyn()}}
+ else if(a==='reveal'){if(revealed)return;const pr=props(),G=guess;if(!(G.none||(G.up&&G.size&&G.kind)))return;
+  const ok=pr?(!G.none&&G.up===pr.up&&G.size===pr.size&&G.kind===pr.kind):!!G.none;
+  guesses.push({lens,zone:zone(),u:u/30,txt:G.none?'不成像':`${G.up}、${G.size}、${G.kind}`,ok});revealed=true;updDyn()}
  else if(a==='qa'){if(quiz.checked)return;const k=b.dataset.k;if(k==='none')quiz.a=quiz.a.none?{}:{none:true};else{delete quiz.a.none;quiz.a[k]=v}quizRender()}
  else if(a==='qsub'){const pr=props(),A=quiz.a,ok=pr?(A.up===pr.up&&A.size===pr.size&&A.kind===pr.kind):!!A.none;quiz.res.push(ok);quiz.checked=true;drawRef(quiz.L[quiz.i]);quizRender()}
  else if(a==='tool'){quiz.tool=v;clear('gHl');quizRender()}
@@ -375,19 +382,21 @@ draw:`<span class="tl">給研習老師</span>一次只畫一條特殊光線，�
 <ul><li>建議至少畫三個位置：<b>2F 以外、F 與 2F 之間、F 以內</b>，正好是照相機、投影機、放大鏡三種情況。</li>
 <li>凹透鏡可以留到課後再練。</li></ul>`,
 explore:`<span class="tl">給研習老師</span>拖動滑桿改變物距，每次都要先猜、再看答案，右邊的「我的發現」表格會自動記錄。
-<ul><li><b>接著跟 AI 討論找規律：</b>表格填好後按下面的按鈕，把結果複製起來，貼到專屬 e度，問它「物距變小時，像怎麼變？什麼時候會從實像變成虛像？」</li>
+<ul><li><b>接著跟 AI 討論找規律：</b>表格填好後按下面的按鈕，把學生每次「先猜」的答案（猜錯的也照實記錄）複製起來，貼到專屬 e度，讓 e度 針對猜錯的地方追問、釐清</li>
 <li>專屬 e度 不會直接給答案，會用提問引導學生自己說出規律。</li></ul>
-<button class="btn" type="button" id="cpFound">複製我的發現（貼給 e度）</button> <span id="cpMsg" class="meta"></span>`,
+<button class="btn" type="button" id="cpFound">複製我的猜測紀錄（貼給 e度）</button> <span id="cpMsg" class="meta"></span>`,
 quiz:`<span class="tl">給研習老師</span>隨機出 8 題，<b>沒有提示</b>。題目一半有附圖、一半要自己畫出物體。
 <ul><li>作圖改成<b>按住起點、拖到終點再放開</b>，平板用手指也能畫準，放開前可以看到預覽線。</li>
 <li>送出後會對照正確光線，並逐項檢查物體和像的位置。</li></ul>`};
 window.__tnote=m=>{const t=document.getElementById('tnote');if(t)t.innerHTML=TN[m]||''};
 document.addEventListener('click',e=>{
  if(e.target.id==='hideT'){document.body.classList.toggle('student');e.target.classList.toggle('on');e.target.textContent=document.body.classList.contains('student')?'顯示教師說明':'只看學生畫面'}
- if(e.target.id==='cpFound'){const f=window.__found||{},rows=['2F 以外','2F 上','F 與 2F 之間','F 上','F 以內'];
-  const lines=rows.map(r=>`${r}：${f['convex'+r]||'（還沒探索）'}`);
-  const txt=`我用凸透鏡作圖網頁探索了物體在不同位置的成像，結果如下：\n${lines.join('\n')}\n請不要直接告訴我答案，用提問引導我找出「物距和像的性質」之間的規律。`;
-  const msg=document.getElementById('cpMsg');
+ if(e.target.id==='cpFound'){const L=window.__guesses||[];const msg=document.getElementById('cpMsg');
+  if(!L.length){msg.textContent='還沒有紀錄：先在上面猜一猜、按「看答案」';return}
+  const LN={convex:'凸透鏡',concave:'凹透鏡'};
+  const lines=L.map((g,i)=>`${i+1}. ${LN[g.lens]}，物體在「${g.zone}」（物距 ${g.u} 格）：我猜「${g.txt}」→ ${g.ok?'猜對':'猜錯'}`);
+  const nw=L.filter(g=>!g.ok).length;
+  const txt=`我用透鏡作圖網頁，每次先猜成像性質再看答案，我的紀錄如下：\n${lines.join('\n')}\n${nw?`我猜錯了 ${nw} 次。請不要直接告訴我答案，先問我當時為什麼這樣猜，再用提問引導我找出錯在哪裡，最後幫我整理「物距和像的性質」的規律。`:'我都猜對了。請用提問考考我，確認我真的懂「物距和像的性質」的規律，而不是用背的。'}`;
   (navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>msg.textContent='已複製，到 e度 貼上即可',()=>{prompt('請手動複製：',txt)})}
 });
 window.__tnote('terms');
