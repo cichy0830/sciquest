@@ -61,6 +61,7 @@ a.sem:hover{border-color:var(--c);box-shadow:0 0 0 1px var(--c)}
 .tag.sim{background:var(--simbg);color:var(--sim)}
 .tag.chk{background:var(--chkbg);color:var(--chk)}
 .tag.rev{background:#EEF0F3;color:var(--muted)}
+.tag.clar{background:#E4F0FB;color:#1F6FB2}
 
 /* 教師專區 */
 .teach{margin-top:40px;display:grid;gap:8px;justify-items:start;max-width:720px}
@@ -97,6 +98,7 @@ a.sem:hover{border-color:var(--c);box-shadow:0 0 0 1px var(--c)}
 .unit.edu{border-left-color:var(--edu)}
 .unit.sim{border-left-color:var(--sim)}
 .unit.chk{border-left-color:#D97706}
+.unit.clar{border-left-color:#1F6FB2}
 .unit:hover,.unit:focus-within{border-color:var(--c)}
 .unit .top{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .unit a.main{text-decoration:none;font-size:17px;font-weight:700}
@@ -141,6 +143,8 @@ a.sem:hover{border-color:var(--c);box-shadow:0 0 0 1px var(--c)}
       <a href="g8/5-1/teacher.html">📽️ 場控：5-1 溫度計偵探站（12/7 公開觀課）</a>
       <a href="g8/5-3/teacher.html">📊 即時進度：5-3 比熱探究站（等待導學燈號、小組總分）</a>
       <a href="g8/5-4/teacher.html">📊 即時進度：5-4 熱與物質探究站（等待導學燈號、小組總分）</a>
+      <a href="https://script.google.com/a/macros/hlc.edu.tw/s/AKfycbx7c_fpkCUUw8uA5r7KMQaZ3MC2bLHzSmqHle55BzGA4RPOI17fVlaaZ_Grsc3N0OMT/exec?mode=teacher">🏔️ 概念釐清：爬山淹水 老師控制台（選題庫、開始、求救燈號、錯題排行）</a>
+      <a href="https://script.google.com/a/macros/hlc.edu.tw/s/AKfycbx7c_fpkCUUw8uA5r7KMQaZ3MC2bLHzSmqHle55BzGA4RPOI17fVlaaZ_Grsc3N0OMT/exec?mode=screen">🏔️ 概念釐清：爬山淹水 戰況投影（結束後顯示錯題排行）</a>
       <a href="g8/6-1-elements/?teacher">🏆 排行榜：6-1 元素符號翻翻牌（各關最高分、還沒玩的座號、最常記錯的元素）</a>
       <a href="g8/6-1-elements/?test">🧪 老師測試：6-1 元素符號翻翻牌（可直接跳關、不列入排行榜）</a>
       <button type="button" id="tOut" style="justify-self:start">鎖上教師專區</button>
@@ -158,6 +162,7 @@ a.sem:hover{border-color:var(--c);box-shadow:0 0 0 1px var(--c)}
     <div class="topbar"><div class="legend">
       <div><span class="tag edu">🤖 e度聯動</span>操作完模擬器，帶著自己的數據到因材網 e度，和 AI 討論釐清迷思。</div>
       <div><span class="tag sim">🔬 模擬實驗</span>照課本實驗操作，先預測、再動手、從數據找規律，網頁內就能完成。</div>
+      <div><span class="tag clar">🏔️ 概念釐清</span>課堂「概念釐清」活動：分組答題爬山、水位上漲，結束後看錯題排行一起導學（要登入學校帳號）。</div>
     </div>
     <div class="filter" id="filter" role="group" aria-label="篩選類型"></div></div>
     <div id="list"></div>
@@ -220,6 +225,8 @@ const UNITS = [
    title:"5-2 熱量探究站：熱跑去哪裡了？",desc:"用自己的溫度計加熱 50 g、100 g 的水・畫溫度－時間圖・H＝m×ΔT・冷熱水混合"},
   {g:8,s:1,ch:"第 5 章　溫度與熱",type:"sim",href:"g8/5-3/",
    title:"5-3 比熱探究站：誰比較容易變燙？",desc:"用自己的溫度計加熱水和甘油・比熱與單位・H＝m×S×ΔT・生活中的比熱"},
+  {g:8,s:1,ch:"第 5 章　溫度與熱",type:"clar",href:"https://script.google.com/a/macros/hlc.edu.tw/s/AKfycbx7c_fpkCUUw8uA5r7KMQaZ3MC2bLHzSmqHle55BzGA4RPOI17fVlaaZ_Grsc3N0OMT/exec?mode=play",
+   title:"5-1～5-3 爬山淹水：答對才能往上爬！",desc:"概念釐清課・找已知→找求什麼→選關係→作答・題庫（5-1～5-2 或 5-3）由老師開場時選定・要登入學校帳號"},
   {g:8,s:1,ch:"第 5 章　溫度與熱",type:"sim",href:"g8/5-4/",
    title:"5-4 熱與物質探究站：吸了熱，一定變熱嗎？",desc:"固體、液體、氣體的熱脹冷縮・加熱冰塊的溫度曲線・熔化、凝固、汽化、凝結・蒸發與沸騰"},
 
@@ -228,7 +235,7 @@ const UNITS = [
 ];
 
 const TYPES = {
-  edu:{label:"🤖 e度聯動"}, sim:{label:"🔬 模擬實驗"}, chk:{label:"✅ 自我核對"}, game:{label:"🃏 記憶遊戲", cls:"chk"}, "":{label:"📝 複習提示", cls:"rev"}
+  edu:{label:"🤖 e度聯動"}, sim:{label:"🔬 模擬實驗"}, clar:{label:"🏔️ 概念釐清"}, chk:{label:"✅ 自我核對"}, game:{label:"🃏 記憶遊戲", cls:"chk"}, "":{label:"📝 複習提示", cls:"rev"}
 };
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const tagHTML = t => `<span class="tag ${TYPES[t].cls||t}">${TYPES[t].label}</span>`;
@@ -286,8 +293,8 @@ function renderTerm(g, s){
   document.getElementById("tSub").textContent = `${G.subj}・${list.length} 個互動頁面`;
   document.title = `${G.name}${SEM[s]}｜SciQuest`;
 
-  const present = ["edu","sim","chk","game",""].filter(t => list.some(u => u.type === t));
-  const fbtn = [["all","全部"], ...present.filter(t => t === "edu" || t === "sim").map(t => [t, TYPES[t].label])];
+  const present = ["edu","sim","clar","chk","game",""].filter(t => list.some(u => u.type === t));
+  const fbtn = [["all","全部"], ...present.filter(t => t === "edu" || t === "sim" || t === "clar").map(t => [t, TYPES[t].label])];
   document.getElementById("filter").innerHTML = list.length && fbtn.length > 2
     ? fbtn.map(([k, l]) => `<button type="button" data-f="${k}" class="${k===filterOn?'on':''}">${l}</button>`).join("") : "";
   document.querySelectorAll("#filter button").forEach(b => b.onclick = () => { filterOn = b.dataset.f; renderTerm(g, s); });
