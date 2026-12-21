@@ -167,6 +167,10 @@ body.screen{overflow:hidden;background:#0f1b2d;color:#fff}
 .guide .gans{display:none;font-size:clamp(20px,2.2vw,28px);line-height:1.7;margin:10px 0;padding:12px 18px;border-radius:14px;background:#fff6d6}
 .guide.show-a .gans{display:block}
 .guide .gsteps b{color:#1e9e5a;font-size:1.15em}
+.avgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:6px}
+.avgrid button{padding:4px;border-radius:12px;border:2px solid var(--line);background:#fbf7ef}
+.avgrid button img{width:100%;height:72px;object-fit:contain;display:block}
+.avgrid button.on{border-color:#d64535;background:#fff1ef;box-shadow:0 0 0 2px #d64535}
 </style>
 </head>
 <body>
@@ -286,7 +290,7 @@ var ENGINE = (function () {
     switch (act.type) {
       case 'join': {
         if (!rm[seat]) return { ok: false, err: '名單中找不到這個座號' };
-        var pj = player(st, seat, now); pj.in = 1; if (act.nick != null) pj.nick = cleanNick(act.nick);
+        var pj = player(st, seat, now); pj.in = 1; if (act.nick != null) pj.nick = cleanNick(act.nick); if (act.av != null) pj.av = String(act.av).replace(/[^\w-]/g, '').slice(0, 12);
         if (isAngel(rm[seat]) && !pj.side && g.status !== 'idle') {
           pj.side = lateRole(st, roster);
           pushEv(st, now, (pj.side === 'yokai' ? '👹 ' : '🧙 ') + label(st, seat) + ' 加入' + SIDE_NAME[pj.side] + '陣營', 'role', seat);
@@ -1007,7 +1011,7 @@ function botTick() {
   DEMO_ROSTER.forEach(function (r) {
     var s = r.seat, p = st.players[s];
     if (humans[s]) return;
-    if (!p) { demoApi({ op: 'act', act: { type: 'join', seat: s, nick: (+s % 3 === 0) ? ['登山王', '小狐狸', '阿熱', '溫度計', '卡路里', '熱平衡', '火山', '冰山'][(+s) % 8] : undefined } }); return; }
+    if (!p) { demoApi({ op: 'act', act: { type: 'join', seat: s, av: AVATARS[(+s * 7) % AVATARS.length], nick: (+s % 3 === 0) ? ['登山王', '小狐狸', '阿熱', '溫度計', '卡路里', '熱平衡', '火山', '冰山'][(+s) % 8] : undefined } }); return; }
     var b = BOT[s] || (BOT[s] = { next: t + 4000 + Math.random() * 20000, skill: .55 + ((+s * 37) % 40) / 100 });
     if (t < b.next) return;
     b.next = t + 12000 + Math.random() * 30000 / b.skill;
@@ -1028,7 +1032,8 @@ function botTick() {
 /* ================= 圖片素材 ================= */
 /* 放在 sciquest 的 climb-assets/ 資料夾；缺少的圖會用程式畫的替代圖 */
 var ASSET_BASE = CONFIG.assets || 'https://cichy0830.github.io/sciquest/climb-assets/';
-var ASSET_FILES = { bg: 'bg.jpg', mini: 'bg-mini.jpg', torii: 'torii.png', yokai1: 'yokai1.png', yokai2: 'yokai2.png', yokai3: 'yokai3.png', yokai4: 'yokai4.png', onmyoji: 'onmyoji.png' };
+var ASSET_FILES = { bg: 'bg.jpg', mini: 'bg-mini.jpg', torii: 'torii.png', yokai1: 'yokai1.png', yokai2: 'yokai2.png', yokai3: 'yokai3.png', yokai4: 'yokai4.png', onmyoji: 'onmyoji.png', av1: 'av1.png', av2: 'av2.png', av3: 'av3.png', av4: 'av4.png', av5: 'av5.png', av6: 'av6.png', av7: 'av7.png', av8: 'av8.png', av9: 'av9.png' };
+var AVATARS = ['av1', 'av2', 'av3', 'av4', 'av5', 'av6', 'av7', 'av8', 'av9'];
 var ASSET = {}, ASSET_RATIO = {};
 (function () {
   Object.keys(ASSET_FILES).forEach(function (k) {
@@ -1041,7 +1046,7 @@ function yokaiImgs() { return ['yokai1', 'yokai2', 'yokai3', 'yokai4'].filter(fu
 
 /* ================= 表參道地圖（16:9，座標對應背景圖 1672×941） ================= */
 var MAP = { W: 1672, H: 941,
-  path: [[140,905],[270,790],[400,705],[520,640],[630,595],[820,555],[980,525],[1130,495],[1155,485],[1080,450],[930,427],[780,410],[655,402],[625,390],[680,370],[830,347],[980,327],[1130,310],[1160,302],[1080,280],[930,260],[780,245],[670,235],[645,227],[705,207],[855,182],[1005,157],[1060,142],[1005,127],[930,117]] };
+  path: [[1450,850],[1100,848],[750,845],[450,830],[280,800],[250,775],[330,745],[550,690],[850,640],[1150,600],[1320,565],[1300,545],[1150,525],[850,495],[600,478],[430,465],[440,448],[650,438],[950,420],[1160,392],[1170,378],[1050,365],[850,350],[700,335],[640,318],[700,300],[900,285],[1080,265],[1130,248],[1050,235],[900,218],[760,198],[725,180],[780,165],[850,152]] };
 (function () { var L = [0], P0 = MAP.path; for (var i = 1; i < P0.length; i++) L.push(L[i - 1] + Math.hypot(P0[i][0] - P0[i - 1][0], P0[i][1] - P0[i - 1][1])); MAP.len = L; })();
 /* 參道上第 p 座鳥居（可以是小數）的位置；0 = 參道入口，summit = 神社 */
 function posXY(p, summit) {
@@ -1117,14 +1122,28 @@ function drawMap(svg, opt) {
       var p = st.players[r.seat], me = opt.me === r.seat, hi = opt.hiGroup && String(opt.hiGroup) === String(r.group);
       var dx, dy = 0;
       if (top) { var row = Math.floor(i / 9), inRow = Math.min(9, n - row * 9); dx = (i % 9 - (inRow - 1) / 2) * 20; dy = -18 - row * 26; }
-      else dx = (i - (n - 1) / 2) * (opt.zoomed ? 24 : 15) * s;
-      var X = q[0] + dx, Y = q[1] + dy + 4, k = opt.mini ? 1.6 : (opt.big ? 1.45 : 0.95) * s * 1.5;
+      var X, Y;
+      if (top) { X = q[0] + dx; Y = q[1] + dy + 4; }
+      else {
+        /* 同一座鳥居的人沿著參道前後排開，不擠成一團 */
+        var gap = (opt.mini ? 10 : opt.zoomed ? 30 : 24) * s / (MAP.len[MAP.len.length - 1] / summit), off = (i - (n - 1) / 2) * gap;
+        if (Math.abs(off) > 0.46) off = 0.46 * Math.sign(off) * (0.6 + 0.4 * Math.abs(i - (n - 1) / 2) / Math.max(1, (n - 1) / 2));
+        var qq = posXY(Math.max(0, Math.min(summit, +pos + off)), summit); X = qq[0]; Y = qq[1] + 4 + (i % 2 ? -5 : 0) * s;
+      }
+      var k = opt.mini ? 1.6 : (opt.big ? 1.45 : 0.95) * s * 1.5;
       var id = 'pl' + r.seat, el = svg.querySelector('#' + id);
       if (!el) { el = document.createElementNS('http://www.w3.org/2000/svg', 'g'); el.id = id; el.setAttribute('class', 'pl'); pls.appendChild(el); el._pos = p.pos; }
       var caught = running && w > p.pos, lb = opt.mini ? '' : (opt.zoomed && !me && !hi ? '' : lab(r));
-      var keyp = lb + '|' + me + '|' + caught + '|' + !!opt.mini;
+      var av = p.av && ASSET[p.av] ? p.av : '';
+      var keyp = lb + '|' + me + '|' + caught + '|' + !!opt.mini + '|' + av;
       if (el._key !== keyp) {
+        var avH = 40 * (ASSET_RATIO[av] || 1.15);
         el.innerHTML = opt.mini ? '<circle r="' + (me ? 16 : 9) + '" fill="' + (me ? '#fff36b' : gcol(r.group)) + '" stroke="' + (me ? '#d64535' : '#fff') + '" stroke-width="' + (me ? 6 : 3) + '"/>' :
+          av ? ((me ? '<ellipse cy="-16" rx="26" ry="30" fill="#fff36b" opacity=".6"/>' : '') +
+            '<ellipse cy="2" rx="17" ry="5.5" fill="' + gcol(r.group) + '" stroke="#fff" stroke-width="1.5"/>' +
+            '<image href="' + ASSET[av] + '" x="-20" y="' + (2 - avH).toFixed(1) + '" width="40" height="' + avH.toFixed(1) + '"' + (caught ? ' opacity=".6" style="filter:grayscale(.6)"' : '') + '/>' +
+            (caught ? '<ellipse cy="-14" rx="22" ry="24" fill="#7b2cbf" opacity=".38"/>' : '') +
+            (lb ? '<text y="18" text-anchor="middle" font-size="' + (opt.big ? 14 : 12) + '" font-weight="700" fill="#fff" stroke="' + gcol(r.group) + '" stroke-width="3.5" paint-order="stroke">' + h(lb) + '</text>' : '')) :
           (me ? '<circle cy="-8" r="21" fill="#fff36b" opacity=".75"/>' : '') + (caught ? '<circle cy="-10" r="20" fill="#7b2cbf" opacity=".45"/>' : '') + figure(caught ? '#8e6aa8' : gcol(r.group), lb, opt.big);
         el._key = keyp;
       }
@@ -1262,7 +1281,7 @@ function student() {
   var seat = store('climb_me_' + P.cls);
   if (!seat || !rmap()[seat]) return pickName();
   var nk = store('climb_nick_' + P.cls);
-  api({ op: 'act', act: { type: 'join', seat: seat, human: 1, nick: nk == null ? undefined : nk } }).then(function (r) { took(r); if (r.err) { store('climb_me_' + P.cls, null); return pickName(); } stuFrame(seat); });
+  api({ op: 'act', act: { type: 'join', seat: seat, human: 1, nick: nk == null ? undefined : nk, av: store('climb_av_' + P.cls) || undefined } }).then(function (r) { took(r); if (r.err) { store('climb_me_' + P.cls, null); return pickName(); } stuFrame(seat); });
 }
 function pickName(group) {
   var gs = groupsOf(S.roster), x = '<div class="wrap"><h2>選擇你的組別</h2><div class="namegrid">';
@@ -1279,13 +1298,15 @@ function pickName(group) {
   [].forEach.call(document.querySelectorAll('[data-s]'), function (b) { b.onclick = function () { var s = b.getAttribute('data-s'); nickBox(s); }; });
 }
 function nickBox(s) {
-  var m = document.createElement('div'), old = (S.state && S.state.players[s] && S.state.players[s].nick) || store('climb_nick_' + P.cls) || '';
+  var m = document.createElement('div'), old = (S.state && S.state.players[s] && S.state.players[s].nick) || store('climb_nick_' + P.cls) || '', oldAv = store('climb_av_' + P.cls) || AVATARS[(+s) % AVATARS.length];
   m.className = 'modal';
   m.innerHTML = '<div class="box"><h2>你是 ' + h(s) + ' 號嗎？</h2><p class="muted">可以取一個暱稱（最多 6 個字，可不填），山上會顯示暱稱；不填就顯示座號。請不要用真實姓名。</p>' +
     '<input id="nk" maxlength="6" placeholder="暱稱（選填）" value="' + h(old) + '" style="width:100%;font-size:18px;padding:10px;border:1px solid var(--line);border-radius:10px">' +
+    '<p class="muted" style="margin:12px 0 6px">選一個參拜的角色：</p><div class="avgrid">' + AVATARS.map(function (a) { return '<button type="button" data-av="' + a + '"' + (a === oldAv ? ' class="on"' : '') + '>' + (ASSET[a] ? '<img src="' + ASSET[a] + '" alt="">' : a) + '</button>'; }).join('') + '</div>' +
     '<div class="ctrl" style="margin-top:14px"><button class="pri" data-y>是，開始</button><button data-n>不是</button></div></div>';
   document.body.appendChild(m);
-  $('[data-y]', m).onclick = function () { var nk = $('#nk', m).value; m.remove(); store('climb_me_' + P.cls, s); store('climb_nick_' + P.cls, nk); student(); };
+  [].forEach.call(m.querySelectorAll('[data-av]'), function (b) { b.onclick = function () { oldAv = b.getAttribute('data-av'); [].forEach.call(m.querySelectorAll('[data-av]'), function (x) { x.classList.toggle('on', x === b); }); }; });
+  $('[data-y]', m).onclick = function () { var nk = $('#nk', m).value; m.remove(); store('climb_me_' + P.cls, s); store('climb_nick_' + P.cls, nk); store('climb_av_' + P.cls, oldAv); student(); };
   $('[data-n]', m).onclick = function () { m.remove(); };
 }
 /* 顧問：老師按開始後公布陣營（只跳一次） */

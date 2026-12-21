@@ -1,4 +1,4 @@
-/* ===== 爬山淹水：Google Apps Script 後端（第四版：表參道・鬼怪追擊） =====
+/* ===== 表參道：鬼怪追擊（原名：爬山淹水）Google Apps Script 後端 =====
  * 上方的 ENGINE 是遊戲規則（與網頁共用），請不要手動修改。
  * 要改設定，改下面「設定」區就好。
  */
@@ -117,7 +117,7 @@ var ENGINE = (function () {
     switch (act.type) {
       case 'join': {
         if (!rm[seat]) return { ok: false, err: '名單中找不到這個座號' };
-        var pj = player(st, seat, now); pj.in = 1; if (act.nick != null) pj.nick = cleanNick(act.nick);
+        var pj = player(st, seat, now); pj.in = 1; if (act.nick != null) pj.nick = cleanNick(act.nick); if (act.av != null) pj.av = String(act.av).replace(/[^\w-]/g, '').slice(0, 12);
         if (isAngel(rm[seat]) && !pj.side && g.status !== 'idle') {
           pj.side = lateRole(st, roster);
           pushEv(st, now, (pj.side === 'yokai' ? '👹 ' : '🧙 ') + label(st, seat) + ' 加入' + SIDE_NAME[pj.side] + '陣營', 'role', seat);
@@ -290,7 +290,7 @@ function ss_() {
 function setup() {
   var props = PropertiesService.getScriptProperties(), ss = null;
   try { ss = ss_(); } catch (e) { }
-  if (!ss) { ss = SpreadsheetApp.create('爬山淹水・名單與答題紀錄'); props.setProperty('SHEET_ID', ss.getId()); }
+  if (!ss) { ss = SpreadsheetApp.create('表參道：鬼怪追擊・名單與答題紀錄'); props.setProperty('SHEET_ID', ss.getId()); }
   var sh = ss.getSheetByName(ROSTER_SHEET) || ss.insertSheet(ROSTER_SHEET);
   if (sh.getLastRow() < 2) { sh.clear(); sh.getRange(1, 1, 1, 4).setValues([['班級', '組別', '角色', '座號']]); sh.getRange(2, 1, SEED_ROSTER.length, 4).setNumberFormat('@').setValues(SEED_ROSTER); }
   var s1 = ss.getSheetByName('工作表1') || ss.getSheetByName('Sheet1'); if (s1 && ss.getSheets().length > 1 && s1.getLastRow() === 0) ss.deleteSheet(s1);
@@ -302,7 +302,7 @@ function setup() {
 function doGet(e) {
   var p = (e && e.parameter) || {};
   if (p.q) return ContentService.createTextOutput(handle_(p.q)).setMimeType(ContentService.MimeType.JSON);
-  return HtmlService.createTemplateFromFile('index').evaluate().setTitle('爬山淹水・自然科')
+  return HtmlService.createTemplateFromFile('index').evaluate().setTitle('表參道：鬼怪追擊・自然科')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1').setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
 }
 function api(reqJson) { return handle_(reqJson); }

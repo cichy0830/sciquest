@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>爬山淹水｜自然科</title>
+<title>表參道：鬼怪追擊｜自然科</title>
 <meta name="claude:search" content="國中自然科的分組答題遊戲：學生依序答題爬山，水位隨時間上漲，答對可以自己往上爬或救組員。有學生作答頁、老師控制台與投影用的戰況頁，題目引導學生先找已知、求什麼與關係再作答。類似課堂即時競賽、闖關遊戲。">
 <style>
 :root{--ink:#1d2433;--sub:#5b6478;--line:#dfe3ea;--bg:#f4f6f9;--card:#fff;--brand:#1f6fb2;--ok:#1e9e5a;--warn:#e6a100;--bad:#d64535;--sky1:#cfe8ff;--sky2:#f3f9ff;--water:#2a7fd4}
@@ -107,7 +107,7 @@ body.screen{overflow:hidden;background:#0f1b2d;color:#fff}
 #demobar button.on{background:#f1c40f;color:#1d2433;border-color:#f1c40f}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
-<link rel="stylesheet" href="https://cichy0830.github.io/sciquest/climb-assets/climb.css?v=202612210954">
+<link rel="stylesheet" href="https://cichy0830.github.io/sciquest/climb-assets/climb.css?v=202612211456">
 </head>
 <body>
 <div id="app"><div class="wrap"><p class="muted">載入中……</p></div></div>
@@ -226,7 +226,7 @@ var ENGINE = (function () {
     switch (act.type) {
       case 'join': {
         if (!rm[seat]) return { ok: false, err: '名單中找不到這個座號' };
-        var pj = player(st, seat, now); pj.in = 1; if (act.nick != null) pj.nick = cleanNick(act.nick);
+        var pj = player(st, seat, now); pj.in = 1; if (act.nick != null) pj.nick = cleanNick(act.nick); if (act.av != null) pj.av = String(act.av).replace(/[^\w-]/g, '').slice(0, 12);
         if (isAngel(rm[seat]) && !pj.side && g.status !== 'idle') {
           pj.side = lateRole(st, roster);
           pushEv(st, now, (pj.side === 'yokai' ? '👹 ' : '🧙 ') + label(st, seat) + ' 加入' + SIDE_NAME[pj.side] + '陣營', 'role', seat);
@@ -454,6 +454,6 @@ if (typeof module !== 'undefined') module.exports = QLIB;
 <script>(window.UNITS = window.UNITS || []).push(window.UNIT);</script>
 <? } ?>
 <script>var CONFIG = {"gas":true,"cls":"802","execUrl":"<?= execUrl_() ?>"};</script>
-<script src="https://cichy0830.github.io/sciquest/climb-assets/climb.js?v=202612210954"></script>
+<script src="https://cichy0830.github.io/sciquest/climb-assets/climb.js?v=202612211456"></script>
 </body>
 </html>
