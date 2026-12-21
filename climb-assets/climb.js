@@ -449,8 +449,14 @@ function stuTick() {
   if (ph !== 'idle') stuWatch(p, w);
   $('#st-help').textContent = p.help ? '🙋 已舉手' : '🙋 舉手';
   $('#st-help').style.background = p.help ? '#fff0ee' : '';
-  $('#st-wait').innerHTML = ph === 'idle' ? '<div class="fb tip">老師還沒按開始。你可以先看看題目，開始後答對才會通過鳥居。</div>' : ph === 'paused' ? '<div class="fb tip">⏸ 老師暫停中</div>' : ph === 'ended' ? '<div class="fb ok">🏁 時間到！請看黑板上的結果。你還是可以繼續練習。</div>' : '';
-  if (!L) newQ(p.q);
+  $('#st-wait').innerHTML = '';
+  /* 只有遊戲進行中才能作答：開始前、暫停、時間到都鎖住題目 */
+  if (ph !== 'running') {
+    var lk = ph === 'idle' ? '⛩️ 等老師按「開始」，題目就會出現。<br><small>先看看地圖，找到自己的位置吧！</small>' : ph === 'paused' ? '⏸ 老師暫停中，等一下再繼續。' : '🏁 時間到！<br><small>請看大螢幕上的結果和錯題排行。</small>';
+    if (!$('#qcard .locked') || $('#qcard .locked').getAttribute('data-ph') !== ph) $('#qcard').innerHTML = '<div class="locked" data-ph="' + ph + '">' + lk + '</div>';
+    if (ph === 'ended') [].forEach.call(document.querySelectorAll('.modal:not(#rolebox)'), function (m) { m.remove(); });
+    L = null;
+  } else if (!L) newQ(p.q);
   else if (!L.done && p.q !== L.i) { if (!(L.ahead && p.q === L.i - 1)) newQ(p.q); }
   else if (L.ahead && p.q === L.i) L.ahead = false;
   stuClock();
@@ -639,10 +645,13 @@ function chooseTarget(cb) {
   [].forEach.call(m.querySelectorAll('[data-t]'), function (b) { b.onclick = function () { m.remove(); cb(b.getAttribute('data-t')); }; });
 }
 
+/* 老師密碼：全形數字（中文輸入法）轉半形、去掉空白 */
+function normPin(v) { return String(v || '').replace(/[０-９]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); }).replace(/\s/g, ''); }
+
 /* ================= 老師端 ================= */
 function teacher() {
   var pin = store('climb_pin') || '';
-  $('#app').innerHTML = '<div class="hdr"><b>🧑‍🏫 老師控制台・' + h(P.cls) + '</b><span class="pill" id="t-unit"></span><span class="pill" id="t-ph"></span><span class="pill" id="t-time"></span><span class="pill" id="t-water"></span><span class="pill" id="t-camp"></span><span class="sp"></span>' + (DEMO ? '' : '<input id="t-pin" type="password" placeholder="老師密碼" value="' + h(pin) + '" style="width:110px;padding:8px;border:1px solid var(--line);border-radius:8px">') + '</div>' +
+  $('#app').innerHTML = '<div class="hdr"><b>🧑‍🏫 老師控制台・' + h(P.cls) + '</b><span class="pill" id="t-unit"></span><span class="pill" id="t-ph"></span><span class="pill" id="t-time"></span><span class="pill" id="t-water"></span><span class="pill" id="t-camp"></span><span class="sp"></span>' + (DEMO ? '' : '<input id="t-pin" type="text" inputmode="numeric" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="老師密碼" value="' + h(pin) + '" style="width:110px;padding:8px;border:1px solid var(--line);border-radius:8px;-webkit-text-security:disc">') + '</div>' +
     '<div class="wrap" style="max-width:1300px"><div class="card ctrl">' +
     '<button class="pri" data-a="start">▶ 開始（公布顧問陣營）</button><button data-a="pause">⏸ 暫停</button><button data-a="resume">▶ 繼續</button><button data-a="end">🏁 結束</button>' +
     '<span style="width:12px"></span><button data-a="slow">🐢 鬼怪變慢</button><button data-a="fast">👹 鬼怪變快</button><button data-a="ebb">🌤 鬼怪退後半座</button>' +
@@ -657,7 +666,7 @@ function teacher() {
   if (MODE_GAS) { $('#t-scr').href = CONFIG.execUrl + '?mode=screen&cls=' + encodeURIComponent(P.cls); }
   [].forEach.call(document.querySelectorAll('[data-a]'), function (b) {
     b.onclick = function () {
-      var a = b.getAttribute('data-a'), pinv = $('#t-pin') ? $('#t-pin').value : '';
+      var a = b.getAttribute('data-a'), pinv = normPin($('#t-pin') ? $('#t-pin').value : '');
       store('climb_pin', pinv);
       var o = { start: { type: 'start' }, pause: { type: 'pause' }, resume: { type: 'resume' }, end: { type: 'end' }, slow: { type: 'speed', f: .8 }, fast: { type: 'speed', f: 1.25 }, ebb: { type: 'ebb', d: .5 }, reloadRoster: { type: 'reloadRoster' } }[a];
       if (a === 'reset') { return confirmBox('確定要重設？所有人的位置、陣營與進度都會清空。', function () { act({ type: 'reset' }, pinv).then(tTick); }); }
@@ -725,9 +734,43 @@ function missHtml(st, big, n) {
     Object.keys(m.o || {}).forEach(function (k) { if (!top || m.o[k] > m.o[top]) top = k; });
     var stem = q.stem.map(function (s) { return typeof s === 'string' ? s : (s.k || s.q || s.x); }).join('').replace(/\{=?[^}]+\}/g, '□');
     var head = G.items.length > 1 ? '<b>' + h(G.name || '同類題') + '</b>（' + G.items.map(function (x) { return h(x.q.id); }).join('、') + '）' : '<b>' + h(q.id) + '（' + h(q.src) + '）</b>';
-    return '<li>' + head + '　答錯 ' + G.w + ' 次' + (G.g ? '、放棄 ' + G.g + ' 次' : '') + (G.c ? '、答對 ' + G.c + ' 次' : '') + (q.kind === 'calc' ? '　<span class="muted">（計算題：換數字也算同一題）</span>' : '') + '<br><span class="muted">' + (G.items.length > 1 ? '錯最多的是 ' + h(q.id) + '：' : '') + h(stem.length > 70 ? stem.slice(0, 70) + '…' : stem) + '</span>' +
+    var gb = '<span class="gbtns">' + G.items.map(function (x) { return '<button class="gbtn" data-guide="' + h(x.q.id) + '" data-group="' + h(G.items.map(function (y) { return y.q.id; }).join(',')) + '">🔍 放大講解 ' + h(x.q.id) + '</button>'; }).join('') + '</span>';
+    return '<li>' + head + gb + '　答錯 ' + G.w + ' 次' + (G.g ? '、放棄 ' + G.g + ' 次' : '') + (G.c ? '、答對 ' + G.c + ' 次' : '') + (q.kind === 'calc' ? '　<span class="muted">（計算題：換數字也算同一題）</span>' : '') + '<br><span class="muted">' + (G.items.length > 1 ? '錯最多的是 ' + h(q.id) + '：' : '') + h(stem.length > 70 ? stem.slice(0, 70) + '…' : stem) + '</span>' +
       (top != null && q.opts ? '<br>最多人誤選：(' + 'ABCD'[top] + ') ' + (q.optText ? h(q.optText[top]) : h(q.opts[top])) + (q.mis && q.mis[top] ? '<br><span style="color:#8f2418">→ ' + h(q.mis[top]) + '</span>' : '') : '') + '</li>';
   }).join('') + '</ol>';
+}
+
+/* ================= 導學：放大題目，按鈕逐步圈出已知、求什麼、關係、答案 ================= */
+function openGuide(qid, group) {
+  var old = document.querySelector('.guide'), keep = old ? old.className : '';
+  if (old) old.remove();
+  var q; try { q = Q.byId(U, qid); } catch (e) { toast('找不到題目 ' + qid, 'bad'); return; }
+  var idx = U.questions.indexOf(q), inst = Q.at(U, idx, '1'), st = S.state, qs = st && st.qs[qid] || { w: 0, c: 0, g: 0, o: {} };
+  var tot = 0; Object.keys(qs.o || {}).forEach(function (k) { tot += qs.o[k]; });
+  var m = document.createElement('div'); m.className = 'guide';
+  var x = '<div class="gtop"><b>' + h(q.id) + '</b><span>' + h(q.sec) + '・' + h(q.src) + (q.rate ? '・全國通過率 ' + h(q.rate) : '') + '</span><span class="gst">全班：答錯 ' + qs.w + '・放棄 ' + qs.g + '・答對 ' + qs.c + '</span><span style="flex:1"></span>' +
+    (group && group.length > 1 ? group.map(function (id) { return '<button class="gsw' + (id === qid ? ' on' : '') + '" data-guide="' + h(id) + '" data-group="' + h(group.join(',')) + '">' + h(id) + '</button>'; }).join('') : '') +
+    '<button class="gx" data-close>✕ 關閉</button></div>';
+  x += '<div class="gctl"><button data-t="show-k">① 圈出已知</button><button data-t="show-q">② 圈出求什麼</button><button data-t="show-r">③ 關係（公式）</button><button data-t="show-a">④ 答案與解說</button><button data-all>全部顯示</button><button data-none>全部隱藏</button></div>';
+  x += '<div class="gstem">' + inst.segs.map(function (sg) { return sg.type === 'p' ? h(sg.t) : '<span class="g-' + sg.type + '">' + h(sg.t) + '</span>'; }).join('') + '</div>';
+  if (q.fig) x += '<div class="gfig">' + q.fig + '</div>';
+  x += '<div class="grel"><span>關係</span>' + h(U.cards[q.rel.ans]) + '</div>';
+  if (q.kind === 'concept') x += '<div class="gopts' + (q.optText ? ' graphs' : '') + '">' + q.opts.map(function (o, k) {
+    var n = (qs.o || {})[k] || 0;
+    return '<div class="gopt' + (k === q.ans ? ' right' : '') + '"><b>(' + 'ABCD'[k] + ')</b> ' + (q.optText ? o + '<div>' + h(q.optText[k]) + '</div>' : h(o)) + (n ? '<em>' + n + ' 人次誤選</em>' : '') + (k !== q.ans && q.mis && q.mis[k] ? '<div class="gmis">→ ' + h(q.mis[k]) + '</div>' : '') + '</div>';
+  }).join('') + '</div>';
+  else x += '<div class="gans gsteps">' + inst.steps.map(function (s2) { return '<div>' + h(s2.label) + ' <b>' + s2.ans + '</b> ' + h(s2.unit) + '</div>'; }).join('') + '<div class="muted">（計算題每位學生的數字不同，這裡用其中一組數字講解）</div></div>';
+  x += '<div class="gans gexp">💡 ' + h(inst.explain) + '</div>';
+  m.innerHTML = x;
+  if (keep) m.className = keep;
+  document.body.appendChild(m);
+  var sync = function () { [].forEach.call(m.querySelectorAll('[data-t]'), function (b) { b.classList.toggle('on', m.classList.contains(b.getAttribute('data-t'))); }); };
+  [].forEach.call(m.querySelectorAll('[data-t]'), function (b) { b.onclick = function () { m.classList.toggle(b.getAttribute('data-t')); sync(); }; });
+  m.querySelector('[data-all]').onclick = function () { ['show-k', 'show-q', 'show-r', 'show-a'].forEach(function (c) { m.classList.add(c); }); sync(); };
+  m.querySelector('[data-none]').onclick = function () { ['show-k', 'show-q', 'show-r', 'show-a'].forEach(function (c) { m.classList.remove(c); }); sync(); };
+  m.querySelector('[data-close]').onclick = function () { m.remove(); };
+  if (!keep) m.className = 'guide';
+  sync();
 }
 
 /* ================= 戰況頁（16:9 全圖） ================= */
@@ -779,8 +822,8 @@ function sTick() {
       '<div class="winner ' + R.camp.winner + '">' + (win ? '🧙 陰陽師陣營獲勝！' : '👹 鬼怪陣營獲勝！') + '<small>全班存活率 ' + Math.round(R.camp.rate * 100) + '%（' + R.camp.alive + '/' + R.camp.total + '），門檻 ' + Math.round(R.camp.need * 100) + '%</small></div>' +
       '<table><tr><th>名次</th><th>組別</th><th>存活</th><th>存活率</th><th>抵達神社</th><th>救援次數</th></tr>' +
       R.groups.map(function (G, k) { return '<tr><td>' + (['🥇', '🥈', '🥉'][k] || (k + 1)) + '</td><td><span class="dot" style="background:' + gcol(G.group) + '"></span> 第 ' + G.group + ' 組</td><td><b>' + G.alive + '</b> / ' + G.total + '</td><td>' + Math.round(G.rate * 100) + '%</td><td>' + G.top + '</td><td>' + G.res + '</td></tr>'; }).join('') +
-      '</table><h2 style="margin:22px 0 4px">📌 錯題排行（導學用）</h2><p class="muted" style="margin:0 0 4px">同一題換數字、同一類概念的題目合併計算，由錯最多的開始。</p>' + missHtml(st, true, 8) + '<p class="muted">按 Esc 或點這裡關閉，回到地圖。</p></div></div>';
-    res.firstChild.onclick = function () { res.innerHTML = '<span></span>'; };
+      '</table><h2 style="margin:22px 0 4px">📌 錯題排行（導學用）</h2><p class="muted" style="margin:0 0 4px">同一題換數字、同一類概念的題目合併計算，由錯最多的開始。</p>' + missHtml(st, true, 8) + '<p><button class="gbtn" id="res-close">🗺️ 回到地圖</button> <span class="muted">（或按 Esc）</span></p></div></div>';
+    $('#res-close').onclick = function () { res.innerHTML = '<span></span>'; };
   }
   if (ph !== 'ended') res.innerHTML = '';
 }
@@ -825,7 +868,8 @@ function boot(params) {
   if (errs.length) { $('#app').innerHTML = '<div class="wrap"><div class="err"><b>題庫格式有問題：</b><br>' + errs.map(h).join('<br>') + '</div></div>'; return; }
   load(true).then(start);
 }
-document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { var r = document.querySelector('#s-res'); if (r && r.innerHTML) r.innerHTML = '<span></span>'; } });
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { var gd = document.querySelector('.guide'); if (gd) { gd.remove(); return; } var r = document.querySelector('#s-res'); if (r && r.innerHTML) r.innerHTML = '<span></span>'; } });
+document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-guide]'); if (!b) return; e.preventDefault(); e.stopPropagation(); openGuide(b.getAttribute('data-guide'), (b.getAttribute('data-group') || '').split(',').filter(Boolean)); }, true);
 if (MODE_GAS) google.script.url.getLocation(function (loc) { var p = {}; Object.keys(loc.parameter || {}).forEach(function (k) { p[k] = loc.parameter[k]; }); boot(p); });
 else { var p = {}; (location.search.replace(/^\?/, '') + '&' + location.hash.replace(/^#/, '').replace(/-/g, '&')).split('&').forEach(function (kv) { if (!kv) return; var a = kv.split('='); p[decodeURIComponent(a[0])] = decodeURIComponent((a[1] || '').replace(/\+/g, ' ')); }); boot(p); }
 })();
