@@ -171,7 +171,7 @@ $("gateBtn").addEventListener("click",()=>{
   if(!pin){pin=prompt("請輸入老師密碼")||"";if(!pin)return;}
   jsonp("action=open&v="+(gateOpen?"0":"1")+"&pin="+encodeURIComponent(pin),r=>{
     if(r&&r.ok){try{localStorage.setItem("sqpin",pin);}catch(e){}gateOpen=!!r.open;gateUI();}
-    else{try{localStorage.removeItem("sqpin");}catch(e){}alert(r&&r.err==="pin"?"密碼不對":"連不到試算表，請再試一次");}});});
+    else{try{localStorage.removeItem("sqpin");}catch(e){}alert(r&&r.err==="pin"?"密碼不對":r&&r.err?"試算表後台還沒有「開放導學」功能，需要更新 Apps Script（"+r.err+"）。先請學生輸入畫面上的備用碼。":"連不到試算表，請再試一次");}});});
 gateUI();readGate();
 load();setInterval(()=>{load();readGate();},5000);
 </script>
