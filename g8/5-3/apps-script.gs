@@ -30,7 +30,8 @@ function doGet(e) {
     else out = record_(p);
   } catch (err) { out = { ok: false, err: String(err) }; }
   const txt = JSON.stringify(out);
-  if (p.callback) return ContentService.createTextOutput(p.callback + '(' + txt + ')').setMimeType(ContentService.MimeType.JAVASCRIPT);
+  const cb = String(p.callback || '').replace(/[^\w$]/g, '');
+  if (cb) return ContentService.createTextOutput(cb + '(' + txt + ')').setMimeType(ContentService.MimeType.JAVASCRIPT);
   return ContentService.createTextOutput(txt).setMimeType(ContentService.MimeType.JSON);
 }
 
