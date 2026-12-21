@@ -1,0 +1,513 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>化學式工廠</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700;900&display=swap">
+<style>
+:root{
+  --bg:#EFF2F5;--panel:#FFFFFF;--ink:#1B2430;--muted:#566273;--line:#CBD3DD;
+  --wave:#2C5D8A;--wave-soft:#DCE7F2;--rope:#8A4B22;--rope-soft:#F4E6DA;--ok:#2F6B3A;--ok-soft:#E1EFE3;
+  --display:"Noto Serif TC","Songti TC",serif;
+  --body:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;
+  --sym:Georgia,"Times New Roman",serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.6}
+button,input{font:inherit;color:inherit}
+.hide{display:none!important}
+.app{height:100%;height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr)}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:8px 16px;padding-top:max(8px,env(safe-area-inset-top,0px));background:var(--panel);border-bottom:1px solid var(--line)}
+.top h1{font-family:var(--display);font-size:clamp(19px,2.6vw,24px);margin:0;line-height:1.3}
+.top .me{margin-left:auto;font-size:14px;color:var(--muted);display:flex;gap:10px;align-items:center}
+.link{background:none;border:0;padding:8px 0;color:var(--wave);text-decoration:underline;cursor:pointer;font-size:14px}
+main{min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:16px;padding-bottom:max(20px,env(safe-area-inset-bottom,0px))}
+main.play{overflow:hidden;padding:10px 12px max(10px,env(safe-area-inset-bottom,0px))}
+.wrap{max-width:1120px;margin:0 auto;display:grid;gap:16px}
+.two{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
+h2{font-family:var(--display);font-size:22px;line-height:1.4;margin:0}
+p{margin:0}
+.note{font-size:14px;color:var(--muted)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;display:grid;gap:14px;align-content:start}
+.btn{min-height:50px;padding:0 20px;border-radius:12px;border:2px solid var(--wave);background:transparent;color:var(--wave);font-weight:700;cursor:pointer}
+.btn.pri{background:var(--wave);color:#fff}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.row{display:flex;flex-wrap:wrap;gap:10px}
+button:focus-visible,input:focus-visible{outline:3px solid var(--rope);outline-offset:2px}
+/* 登入 */
+.seats{display:grid;grid-template-columns:repeat(auto-fill,minmax(50px,1fr));gap:8px}
+.seat{min-height:46px;border:2px solid var(--line);border-radius:10px;background:var(--bg);font-weight:700;cursor:pointer;font-variant-numeric:tabular-nums}
+.seat[aria-pressed=true]{background:var(--wave);border-color:var(--wave);color:#fff}
+.nick{width:100%;font-size:20px;font-weight:700;padding:10px 12px;border:2px solid var(--line);border-radius:10px;background:var(--bg)}
+label{font-weight:700;display:grid;gap:6px}
+.warn{background:var(--rope-soft);color:var(--rope);border-radius:10px;padding:10px 12px;font-weight:700}
+/* 關卡 */
+.lvs{display:grid;gap:10px}
+.lv{display:grid;grid-template-columns:1fr auto;gap:0 12px;align-items:center;text-align:left;padding:12px 16px;border:2px solid var(--line);border-radius:12px;background:var(--bg);cursor:pointer}
+.lv:hover:not(:disabled){border-color:var(--wave)}
+.lv:disabled{opacity:.55;cursor:not-allowed}
+.lv b{font-size:18px}
+.lv .s{font-family:var(--sym);color:var(--muted);font-size:16px;overflow-wrap:anywhere}
+.lv .p{grid-row:1/3;grid-column:2;font-weight:700;font-variant-numeric:tabular-nums;text-align:right}
+/* 排行榜 */
+.tabs{display:flex;flex-wrap:wrap;gap:6px}
+.tab{min-height:40px;padding:0 12px;border:1px solid var(--line);border-radius:999px;background:var(--panel);cursor:pointer;font-size:14px}
+.tab[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th{font-size:13px;color:var(--muted);font-weight:500;text-align:left;padding:4px 6px;white-space:nowrap}
+td{border-top:1px solid var(--line);padding:7px 6px}
+td.r,th.r{text-align:right}
+td.nm{font-weight:700;overflow-wrap:anywhere}
+tr.top3 td:first-child{font-weight:700;color:var(--rope)}
+tr.mine td{background:var(--wave-soft)}
+/* 牌桌 */
+.table{height:100%;max-width:1120px;margin:0 auto;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:8px}
+.hud{display:grid;gap:4px}
+.hr{display:flex;align-items:center;gap:2px 14px;font-size:14px;color:var(--muted)}
+.hr .link{padding:4px 0}
+.hr .sp{margin-left:auto}
+.big3{display:grid;grid-template-columns:1fr auto 1fr;align-items:end;gap:10px}
+.big3 div{display:grid;line-height:1.1}
+.big3 small{font-size:13px;color:var(--muted)}
+.big3 b{font-size:38px;font-variant-numeric:tabular-nums}
+.big3 .c{text-align:center}.big3 .c b{font-size:24px}
+.big3 .e{text-align:right}
+#hs{color:var(--wave);display:inline-block;transform-origin:left bottom}
+#hs.pop{animation:pop .35s ease-out}#hs.dn{color:var(--rope);animation:shake .3s}
+#ht{display:inline-block;transform-origin:right bottom}
+.tbar{height:12px;border-radius:99px;background:var(--line);overflow:hidden}
+.tbar i{display:block;height:100%;width:100%;background:var(--ok);transform-origin:left;border-radius:99px}
+.mid #ht{color:#A65A00}.mid .tbar i{background:#D97706}
+.hot #ht{color:#B91C1C;animation:pop 1s infinite}.hot .tbar i{background:#B91C1C}
+.table.hot{box-shadow:0 0 0 4px #F3B4B4;border-radius:12px}
+@keyframes pop{0%{transform:scale(1)}30%{transform:scale(1.18)}100%{transform:scale(1)}}
+@keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.fly{position:fixed;z-index:9;pointer-events:none;font-weight:700;font-size:30px;color:var(--ok);text-shadow:0 0 6px #fff,0 0 6px #fff;transform:translate(-50%,-50%);animation:fly .95s ease-out forwards;white-space:nowrap}
+.fly.m{color:#B91C1C}
+@keyframes fly{0%{opacity:0;margin-top:14px}20%{opacity:1}60%{opacity:1}100%{opacity:0;margin-top:-44px}}
+.cd{position:fixed;inset:0;z-index:10;display:grid;place-items:center;background:rgba(27,36,48,.62);color:#fff;font-weight:700;font-size:min(34vw,190px);line-height:1;text-align:center}
+.cd span{animation:pop .5s ease-out}
+.cd.t{font-size:min(17vw,96px)}
+.snd{border:1px solid var(--line);background:var(--bg);border-radius:999px;min-height:36px;padding:0 10px;font-size:13px;color:var(--ink);cursor:pointer;white-space:nowrap}
+.snd[aria-pressed=false]{color:var(--muted);text-decoration:line-through;background:none}
+@media(max-width:480px){.top{padding-left:12px;padding-right:12px;gap:4px 6px}.top h1{font-size:17px}.top .me{gap:6px;font-size:13px}.top .link{font-size:13px}.snd{padding:0 8px;font-size:12px}}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mode{border:2px solid var(--line);border-radius:12px;background:var(--bg);padding:10px 12px;text-align:left;cursor:pointer;line-height:1.4}
+.mode b{display:block;font-size:19px}.mode span{font-size:14px}
+.mode[aria-pressed=true]{background:var(--wave);border-color:var(--wave);color:#fff}
+
+/* 作答區 */
+.fx{font-family:var(--sym);white-space:nowrap}
+.fx sub{font-size:.62em;line-height:0;vertical-align:-.28em}
+.arena{min-height:0;overflow-y:auto;display:grid;align-content:center;gap:14px;width:100%;max-width:820px;margin:0 auto}
+.ask{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;text-align:center;display:grid;gap:6px;justify-items:center}
+.ask .t{font-size:14px;color:var(--muted)}
+.ask .q{font-size:clamp(28px,7vw,46px);font-weight:700;line-height:1.3}
+.ask .q.fx{font-size:clamp(46px,13vw,78px);color:var(--wave)}
+.ask .q.s{font-size:clamp(21px,5.4vw,30px);line-height:1.5;text-wrap:balance}
+.ans{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ans.one{grid-template-columns:1fr}
+.a{min-height:62px;border:2px solid var(--line);border-radius:12px;background:var(--panel);font-weight:700;font-size:20px;line-height:1.35;padding:8px 12px;cursor:pointer}
+.a:hover:not(:disabled){border-color:var(--wave)}
+.a:disabled{cursor:default}
+.a.ok{border-color:var(--ok);background:var(--ok-soft);color:var(--ok)}
+.a.no{border-color:var(--rope);background:var(--rope-soft);color:var(--rope);animation:shake .3s}
+.belt{min-height:84px;width:100%;border:2px dashed var(--line);border-radius:12px;background:var(--bg);display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px;padding:8px}
+.belt.ok{border:2px solid var(--ok);background:var(--ok-soft)}
+.belt.no{border:2px solid var(--rope);background:var(--rope-soft);animation:shake .3s}
+.sl{border:2px solid transparent;border-radius:10px;background:none;padding:2px 6px;font-size:46px;line-height:1.15;font-weight:700;color:var(--wave);cursor:pointer;min-width:44px;min-height:60px}
+.sl[aria-pressed=true]{border-color:var(--rope);background:var(--panel)}
+.keys{display:grid;gap:8px}
+.kr{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center}
+.kr>span{font-size:14px;color:var(--muted);width:100%;text-align:center}
+.el,.nu{min-width:58px;min-height:54px;border-radius:10px;border:2px solid var(--wave);background:var(--panel);color:var(--wave);font-family:var(--sym);font-size:26px;font-weight:700;cursor:pointer;line-height:1.1}
+.nu{min-width:48px;min-height:48px;border-color:var(--line);color:var(--ink);font-size:21px}
+.nu:disabled{opacity:.4;cursor:not-allowed}
+.act{display:grid;grid-template-columns:auto 1fr;gap:8px}
+.mol{height:86px}
+.why{font-size:16px;line-height:1.55}
+.say{min-height:52px;display:grid;place-items:center;text-align:center;border-radius:10px;font-weight:700;padding:6px 12px;line-height:1.45}
+.say.g{background:var(--ok-soft);color:var(--ok)}
+.say.n{background:var(--rope-soft);color:var(--rope)}
+#hs.dn{color:var(--wave)}
+.lines{display:grid;gap:10px;margin:0;padding:16px;list-style:none}
+.lines li{display:grid;grid-template-columns:minmax(0,1fr);gap:2px;padding-top:10px;border-top:1px solid var(--line)}
+.lines li:first-child{border:0;padding-top:0}
+.fl{display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:8px}
+.fl div{border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:8px;text-align:center;display:grid;line-height:1.35}
+.fl .fx{font-size:26px;font-weight:700;color:var(--wave)}
+.fl span:last-child{font-size:16px;font-weight:700}
+@media(max-height:760px){.belt{min-height:70px}.sl{font-size:38px;min-height:52px}.ask{padding:10px}.arena{gap:8px}.kr{gap:6px}.keys{gap:6px}.mol{height:70px}}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="top"><h1>化學式工廠</h1><div class="me" id="me"></div><button class="snd" id="bM">音樂</button><button class="snd" id="bS">音效</button></div>
+  <main id="m"></main>
+</div>
+<script>
+/* ===== 設定：物質清單 =====
+   課本表 6-3 的 16 種，加上一氧化碳（和二氧化碳對照）。
+   f 化學式、n 名稱、d 難度（1 先出）、mix 第 1 關的混淆選項、x 第 2 關多給的元素、m＝1 表示由分子組成 */
+const SUBS=[
+ {f:"H2O",n:"水",d:1,m:1,mix:["氫氣","氧氣","二氧化碳","臭氧"],x:["He","C","N"]},
+ {f:"CO2",n:"二氧化碳",d:1,m:1,mix:["一氧化碳","二氧化錳","碳酸鈣","氧氣"],x:["Ca","Cu","Cl"]},
+ {f:"CO",n:"一氧化碳",d:1,m:1,mix:["二氧化碳","氧化銅","碳酸鈣","臭氧"],x:["Cu","Ca","N"]},
+ {f:"O2",n:"氧氣",d:1,m:1,mix:["臭氧","氮氣","氦氣","二氧化碳"],x:["N","H","He","C"]},
+ {f:"O3",n:"臭氧",d:1,m:1,mix:["氧氣","氮氣","二氧化碳","氫氣"],x:["N","H","He","C"]},
+ {f:"N2",n:"氮氣",d:1,m:1,mix:["氧氣","氦氣","氯化鈉","臭氧"],x:["Na","O","He","H"]},
+ {f:"He",n:"氦氣",d:1,m:1,mix:["氫氣","氮氣","氧氣","臭氧"],x:["H","N","O","Hg"]},
+ {f:"NaCl",n:"氯化鈉",d:1,mix:["氯化鈣","氫氧化鈉","碳酸鈣","硝酸鉀"],x:["N","C","Ca"]},
+ {f:"MgO",n:"氧化鎂",d:2,mix:["氧化銅","二氧化錳","氯化鈣","一氧化碳"],x:["Mn","Cu","C"]},
+ {f:"CuO",n:"氧化銅",d:2,mix:["氧化鎂","一氧化碳","二氧化碳","二氧化錳"],x:["C","Mg","Ca"]},
+ {f:"MnO2",n:"二氧化錳",d:2,mix:["氧化鎂","二氧化碳","氧化銅","臭氧"],x:["Mg","C","N"]},
+ {f:"CaCl2",n:"氯化鈣",d:2,mix:["氯化鈉","碳酸鈣","氧化鎂","氫氧化鈉"],x:["C","Na","K"]},
+ {f:"NaOH",n:"氫氧化鈉",d:3,mix:["氯化鈉","水","碳酸鈣","硝酸鉀"],x:["N","Cl","C"]},
+ {f:"CaCO3",n:"碳酸鈣",d:3,mix:["氯化鈣","二氧化碳","硝酸鉀","葡萄糖"],x:["Cl","K","Na"]},
+ {f:"H2SO4",n:"硫酸",d:3,m:1,mix:["水","硝酸鉀","碳酸鈣","氫氧化鈉"],x:["Si","N","C"]},
+ {f:"KNO3",n:"硝酸鉀",d:3,mix:["碳酸鈣","硫酸","氮氣","氯化鈉"],x:["Ca","Na","C"]},
+ {f:"C6H12O6",n:"葡萄糖",d:3,m:1,mix:["二氧化碳","硫酸","碳酸鈣","水"],x:["Ca","Cl","N"]}
+];
+/* 第 3 關。{ } 裡是化學式；ok 標籤對不對；fix 錯的標籤要改成哪一個（o[0] 是正確答案，畫面會打亂） */
+const TAGS=[
+ {k:"CO2",d:1,t:"{CO2} 的名稱是一氧化碳",ok:0,q:"{CO2} 的名稱是？",o:["二氧化碳","三氧化碳","碳化二氧"],w:"有 2 個氧原子，所以叫「二」氧化碳。{CO} 才是一氧化碳。"},
+ {k:"O3",d:1,t:"{O3} 是臭氧的化學式",ok:1,w:"一個臭氧分子有 3 個氧原子，寫成 {O3}。"},
+ {k:"O2",d:1,t:"氧氣的化學式是 {O}",ok:0,q:"氧氣的化學式是？",o:["{O2}","{O3}","{2O}"],w:"一個氧分子有 2 個氧原子，寫成 {O2}。{O} 只代表一個氧原子。"},
+ {k:"He",d:1,t:"氦氣的化學式是 {He2}",ok:0,q:"氦氣的化學式是？",o:["{He}","{H2}","{He3}"],w:"氦氣由單一原子所組成，直接寫 {He}。"},
+ {k:"H2O",d:1,t:"{H2O} 裡的小字 2，表示一個水分子有 2 個氫原子",ok:1,w:"右下角的數字是前面那種原子的數目。"},
+ {k:"MgO",d:1,t:"氧化鎂的化學式是 {MgO}",ok:1,w:"金屬符號寫在前面，和中文唸法相反。"},
+ {k:"CuO",d:1,t:"氧化銅的化學式是 {OCu}",ok:0,q:"氧化銅的化學式是？",o:["{CuO}","{CO}","{Cu2O}"],w:"中文先唸氧，但化學式的金屬符號要寫在前面。"},
+ {k:"N2",d:2,t:"{N2} 的小字 2，表示有 2 個氮分子",ok:0,q:"{N2} 的小字 2 表示？",o:["一個分子有 2 個氮原子","有 2 種元素","有 2 個氮分子"],w:"右下角的數字是分子裡的原子數目。2 個氮分子要寫成 {2N2}。"},
+ {k:"H2O",d:2,t:"{2H2O} 表示 2 個水分子",ok:1,w:"寫在前面的大字 2 是分子數目。"},
+ {k:"H2O",d:2,t:"{2H2O} 前面的大字 2，表示一個水分子有 2 個氫原子",ok:0,q:"前面的大字 2 表示？",o:["有 2 個水分子","有 2 個氧原子","有 2 種元素"],w:"前面的大字是分子數目；一個分子有幾個氫原子，要看右下角的小字。"},
+ {k:"O3",d:2,t:"{O2} 和 {O3} 是同一種物質",ok:0,q:"{O2} 和 {O3} 差在哪裡？",o:["一個分子裡的原子數目","組成的元素種類","分子的數目"],w:"兩種都由氧原子組成，但一個分子的原子數目不同，是不同的物質。"},
+ {k:"NaCl",d:2,t:"氯化鈉的化學式是 {ClNa}",ok:0,q:"氯化鈉的化學式是？",o:["{NaCl}","{NaCl2}","{NaOH}"],w:"金屬符號寫在前面、非金屬寫在後面，和中文唸法相反。"},
+ {k:"CaCl2",d:2,t:"氯化鈣的化學式是 {CaCl2}",ok:1,w:"鈣和氯的原子數目比是 1：2。"},
+ {k:"MnO2",d:2,t:"二氧化錳的化學式是 {Mn2O}",ok:0,q:"二氧化錳的化學式是？",o:["{MnO2}","{MgO2}","{MnO}"],w:"「二」說的是氧，所以 2 寫在 {O} 的右下角。"},
+ {k:"CO2",d:2,t:"一個 {CO2} 分子共有 3 個原子",ok:1,w:"1 個碳原子加 2 個氧原子，共 3 個。"},
+ {k:"CO",d:2,t:"{CO} 和 {CO2} 都由碳、氧兩種元素組成",ok:1,w:"元素種類相同，但分子裡的氧原子數目不同，是不同的物質。"},
+ {k:"NaOH",d:3,t:"{NaOH} 是氯化鈉",ok:0,q:"{NaOH} 的名稱是？",o:["氫氧化鈉","碳酸鈉","氧化鈉"],w:"原子團 {OH} 寫在後面，唸作「氫氧化」。氯化鈉是 {NaCl}。"},
+ {k:"CaCO3",d:3,t:"{CaCO3} 是碳酸鈣",ok:1,w:"{Ca} 是鈣，原子團 {CO3} 寫在後面，唸作「碳酸」。"},
+ {k:"KNO3",d:3,t:"{KNO3} 是碳酸鉀",ok:0,q:"{KNO3} 的名稱是？",o:["硝酸鉀","硫酸鉀","氧化鉀"],w:"原子團 {NO3} 唸作「硝酸」，有碳的 {CO3} 才唸作「碳酸」。"},
+ {k:"H2SO4",d:3,t:"一個 {H2SO4} 分子有 4 個氧原子",ok:1,w:"{O} 右下角的 4 就是氧原子的數目。"},
+ {k:"C6H12O6",d:3,t:"{C6H12O6} 是葡萄糖",ok:1,w:"含碳、氫、氧的化合物，依碳、氫、氧的順序書寫。"},
+ {k:"NaCl",d:3,t:"{NaCl} 表示一個氯化鈉分子",ok:0,q:"{NaCl} 表示什麼？",o:["鈉和氯的原子數目比 1：1","一個鈉原子的質量","兩個氯化鈉分子"],w:"氯化鈉不是由分子組成，化學式表示最簡單的原子數目比。"},
+ {k:"O2",d:3,t:"{3O2} 一共有 6 個氧原子",ok:1,w:"3 個分子，每個分子有 2 個氧原子：3×2＝6。"},
+ {k:"O3",d:3,t:"{2O3} 一共有 5 個氧原子",ok:0,q:"{2O3} 一共有幾個氧原子？",o:["6 個","5 個","3 個"],w:"2 個分子，每個分子有 3 個氧原子：2×3＝6，不是相加。"}
+];
+const LV=[{k:"1",name:"第 1 關　看式選名",tab:"看式選名",s:"看到化學式，選出名稱"},{k:"2",name:"第 2 關　拼裝工廠",tab:"拼裝工廠",s:"看到名稱，用元素和數字拼出化學式"},{k:"3",name:"第 3 關　真假標籤",tab:"真假標籤",s:"判斷標籤對不對，貼錯的要改正"}];
+const PRACTICE=10;                           /* 練習一輪幾題；答錯的會在最後再出現一次 */
+const SEATS=Array.from({length:27},(_,i)=>i+1);  /* 802 座號 1～27 */
+const TEST=99;                               /* 老師測試帳號：不列入排行榜 */
+const LIMIT=60;                              /* 挑戰限時（秒） */
+const RUN="802-formula-1221";                /* 活動代號：換班級或重新計分時改這裡 */
+const API="https://script.google.com/macros/s/AKfycbyUZ5a_5gkESIVHC-83o-YNyWSNxhNF8iSRiDNs0qv6qRc91sH7MBW___YBmnNoq8kMyg/exec"; /* 和 5-1 結論牆共用後端，用 RUN 分開 */
+
+/* ===== 工具 ===== */
+const Q=new URLSearchParams(location.search),TEACH=Q.has("teacher");
+const $=id=>document.getElementById(id),M=$("m");
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d;}catch(e){return d;}};
+const put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}};
+const mmss=s=>Math.floor(s/60)+":"+String(s%60).padStart(2,"0");
+/* H2O → H<sub>2</sub>O；最前面的數字是分子數目，不變小字 */
+const sub=f=>f.replace(/([A-Za-z])(\d+)/g,"$1<sub>$2</sub>");
+const fx=f=>`<span class="fx">${sub(f)}</span>`;
+const rich=t=>t.replace(/\{(\w+)\}/g,(_,f)=>fx(f));
+const split=f=>[...f.matchAll(/([A-Z][a-z]?)(\d*)/g)].map(m=>[m[1],+(m[2]||1)]);
+const BY=Object.fromEntries(SUBS.map(s=>[s.f,s]));
+let me=null;            /* {seat,nick}；不記住上一位使用者，避免共用平板記錯人 */
+let recs=[],online=null,queue=get("fm6-queue",[]);
+
+/* ===== 聲音：全部用程式合成，不需要音檔 ===== */
+const SND=(()=>{
+  let ac=null,mus,fx,timer=null,next=0,step=0,bpm=112,playing=false;
+  const on={m:get("fm6-m",true),s:get("fm6-s",true)};
+  const hz=n=>440*Math.pow(2,(n-69)/12);
+  function init(){if(!ac){const A=window.AudioContext||window.webkitAudioContext;if(!A)return false;
+      ac=new A();const lim=ac.createDynamicsCompressor();lim.connect(ac.destination);
+      mus=ac.createGain();fx=ac.createGain();mus.gain.value=on.m?.5:0;fx.gain.value=on.s?.9:0;mus.connect(lim);fx.connect(lim);}
+    if(ac.state!=="running")ac.resume().catch(()=>{});return true;}
+  function note(out,f,t,d,v,type,to){const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+d);
+    g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(v,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(out);o.start(t);o.stop(t+d+.03);}
+  const F=(n,t,d,v,type,to)=>note(fx,hz(n),ac.currentTime+t,d,v,type,to&&hz(to));
+  /* 背景音樂：4 小節循環，每小節 8 個八分音符 */
+  const BASS=[48,45,41,43],ARP=[[60,64,67,72],[57,60,64,69],[53,57,60,65],[55,59,62,67]];
+  const TUNE=[76,0,79,76,74,0,72,0, 72,0,76,72,69,0,0,0, 69,0,72,69,65,0,69,0, 71,0,74,71,67,0,74,0,
+              79,0,76,0,84,83,79,0, 76,0,72,76,81,0,79,0, 77,0,81,77,76,0,72,0, 74,76,74,71,72,0,0,0];
+  function sched(){const e=60/bpm/2;if(next<ac.currentTime-.2)next=ac.currentTime+.03;
+    while(next<ac.currentTime+.18){const bar=Math.floor(step/8)%4,b=step%8;
+      if(b%4===0)note(mus,hz(BASS[bar]),next,e*3,.2,"triangle");
+      if(b===6)note(mus,hz(BASS[bar]+7),next,e*1.4,.13,"triangle");
+      note(mus,hz(ARP[bar][[0,2,1,3,2,1,3,1][b]]),next,e*.9,.05,"square");
+      const m=TUNE[step%64];if(m)note(mus,hz(m),next,e*1.7,.11,"triangle");
+      step++;next+=e;}}
+  return {on,init,
+    music(sp){if(!init())return;bpm=sp;playing=true;step=0;next=ac.currentTime+.05;clearInterval(timer);timer=setInterval(sched,60);},
+    speed(sp){bpm=sp;},
+    stop(){playing=false;clearInterval(timer);},
+    set(k,v){on[k]=v;put("fm6-"+k,v);init();if(!ac)return;(k==="m"?mus:fx).gain.setTargetAtTime(v?(k==="m"?.5:.9):0,ac.currentTime,.03);},
+    flip(){if(init())F(84,0,.05,.1,"triangle",79);},
+    good(c){if(!init())return;const u=Math.min(6,c-1);F(76+u,0,.14,.3,"triangle");F(81+u,.09,.3,.32,"triangle");F(88+u,.09,.22,.08,"sine");},
+    bad(){if(!init())return;F(55,0,.18,.2,"sawtooth",50);F(49,.14,.28,.2,"sawtooth",44);},
+    tick(h){if(init())F(h?88:81,0,.07,.22,"square");},
+    go(){if(init())F(91,0,.4,.3,"triangle");},
+    win(){if(!init())return;[72,76,79,84].forEach((n,i)=>F(n,i*.11,.24,.3,"triangle"));[76,79,84].forEach(n=>F(n,.46,.7,.18,"triangle"));},
+    time(){if(!init())return;F(74,0,.22,.28,"square");F(70,.22,.22,.28,"square");F(65,.44,.6,.28,"square");},
+    hide(h){if(!ac)return;if(h)ac.suspend().catch(()=>{});else ac.resume().catch(()=>{});},
+    get ctx(){return {ac,mus,fx,playing,bpm};}};
+})();
+[["bM","m"],["bS","s"]].forEach(([id,k])=>{const b=$(id),d=()=>{b.setAttribute("aria-pressed",SND.on[k]);b.title=SND.on[k]?"按一下關閉":"按一下開啟";};d();b.onclick=()=>{SND.set(k,!SND.on[k]);d();};});
+document.addEventListener("visibilitychange",()=>SND.hide(document.hidden));
+
+/* ===== 紀錄 ===== */
+function parse(rows){return rows.map(r=>{try{const o=JSON.parse(r.text);const s=parseInt(r.seat,10);
+  return (r.kind==="el"||r.kind==="pr")&&LV.some(l=>l.k===String(o.l))&&(SEATS.includes(s)||s===TEST)?{s,nick:String(o.n||"").slice(0,8),l:String(o.l),sc:Math.max(0,Math.min(99999,+o.sc||0)),pr:r.kind==="pr",p:+o.p||0,q:+o.q||0,m:Array.isArray(o.m)?o.m.filter(x=>BY[x]):[],id:o.id,at:+r.t||Date.parse(r.t)||0}:null;}catch(e){return null;}}).filter(Boolean);}
+async function pull(){
+  try{const r=await fetch(API+"?run="+encodeURIComponent(RUN)+"&_="+Date.now());const j=await r.json();
+    const got=parse(j.rows||[]),ids=new Set(got.map(x=>x.id));
+    recs=got.concat(parse(queue).filter(x=>!ids.has(x.id)));
+    queue=queue.filter(q=>{try{return !ids.has(JSON.parse(q.text).id);}catch(e){return false;}});put("fm6-queue",queue);
+    online=true;}
+  catch(e){online=false;const ids=new Set(recs.map(x=>x.id));recs=recs.concat(parse(queue).filter(x=>!ids.has(x.id)));}
+}
+/* 成績先存在平板，讀回確認有收到才從待送清單移除 */
+let flushing=null;
+function flush(){return flushing||(flushing=(async()=>{for(const q of queue.slice()){try{await fetch(API,{method:"POST",body:JSON.stringify(q)});}catch(e){break;}}await pull();})().finally(()=>flushing=null));}
+/* 只有挑戰（kind=el）列入排行榜：每關一個排行榜，取個人最高分。練習（kind=pr）只給老師頁看。 */
+function people(){
+  const P={};
+  recs.slice().sort((a,b)=>a.at-b.at).forEach(r=>{if(r.s===TEST)return;const p=P[r.s]||(P[r.s]={s:r.s,best:{},n:0,np:0,m:{}});
+    p.nick=r.nick;r.m.forEach(x=>p.m[x]=(p.m[x]||0)+1);
+    if(r.pr){p.np++;return;}
+    p.n++;if(!p.best[r.l]||r.sc>p.best[r.l].sc)p.best[r.l]=r;});
+  return Object.values(P);
+}
+const table=k=>people().filter(p=>p.best[k]).map(p=>({s:p.s,nick:p.nick,r:p.best[k],v:p.best[k].sc})).sort((a,b)=>b.v-a.v||a.r.at-b.r.at);
+const best=k=>{const v=recs.filter(r=>me&&r.s===me.seat&&r.l===k&&!r.pr).map(r=>r.sc);return v.length?Math.max(...v):null;};
+let tab="1";
+function rankHTML(){
+  const T=table(tab);
+  let h=`<div class="tabs">${LV.map(l=>`<button class="tab" data-tab="${l.k}" aria-pressed="${tab===l.k}">${l.tab}</button>`).join("")}</div>`;
+  if(online===false)h+=`<p class="warn">現在連不上排行榜，成績會先存在這台裝置，連上後自動補送。</p>`;
+  if(online===null)return h+`<p class="note">排行榜讀取中…</p>`;
+  if(!T.length)return h+`<p class="note">這一關還沒有人上榜，挑戰模式的第一名等你來拿。</p>`;
+  let rank=0,last=null;
+  return h+`<table><thead><tr><th>名次</th><th>座號</th><th>暱稱</th><th class="r">答對</th><th class="r">分數</th></tr></thead><tbody>`+
+    T.map((p,i)=>{if(p.v!==last){rank=i+1;last=p.v;}return `<tr class="${rank<=3?"top3":""} ${me&&me.seat===p.s?"mine":""}"><td>${rank}</td><td>${p.s}</td><td class="nm">${esc(p.nick)}</td><td class="r">${p.r.p} 題</td><td class="r"><b>${p.v}</b></td></tr>`;}).join("")+"</tbody></table>";
+}
+function drawRank(){const e=$("rank");if(!e)return;e.innerHTML=rankHTML();e.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{tab=b.dataset.tab;drawRank();});}
+function show(html,play){if(!play)SND.stop();document.querySelectorAll(".cd,.fly").forEach(e=>e.remove());M.className=play?"play":"";M.innerHTML=html;M.scrollTop=0;
+  $("me").innerHTML=me&&!play?`<span>${isTest()?"老師測試帳號":me.seat+" 號　"+esc(me.nick)}</span><button class="link" id="out">換人玩</button>`:"";
+  if($("out"))$("out").onclick=()=>{me=null;login();};}
+
+/* ===== 登入 ===== */
+function login(){
+  let seat=null,sure=false;
+  show(`<div class="wrap two"><div class="panel"><h2>你是幾號？</h2>
+    <div class="seats">${SEATS.map(s=>`<button class="seat" data-s="${s}" aria-pressed="false">${s}</button>`).join("")}</div>
+    <p class="note">座號一定要選對，獎勵會依照座號發給你。</p>
+    <label>綽號或暱稱（最多 8 個字）<input class="nick" id="nick" maxlength="8" autocomplete="off" placeholder="不用寫本名"></label>
+    <p class="warn hide" id="w"></p>
+    <button class="btn pri" id="go" disabled>選好座號、填好暱稱</button>
+    <button class="link" id="tt" style="justify-self:start">老師測試（不列入排行榜）</button></div>
+    <div class="panel"><h2>排行榜</h2><div id="rank" style="display:grid;gap:12px"></div></div></div>`);
+  const upd=()=>{const n=$("nick").value.trim();$("go").disabled=!(seat&&n);$("go").textContent=seat&&n?(sure?`沒錯，我就是 ${seat} 號`:`我是 ${seat} 號，開始`):"選好座號、填好暱稱";};
+  const reset=()=>{sure=false;$("w").classList.add("hide");upd();};
+  M.querySelectorAll(".seat").forEach(b=>b.onclick=()=>{seat=+b.dataset.s;M.querySelectorAll(".seat").forEach(x=>x.setAttribute("aria-pressed",x===b));
+    const old=recs.filter(r=>r.s===seat).sort((a,b)=>b.at-a.at)[0];if(old&&!$("nick").value)$("nick").placeholder="上次用的是「"+old.nick+"」";reset();});
+  $("nick").oninput=reset;
+  $("go").onclick=()=>{const n=$("nick").value.trim(),old=recs.filter(r=>r.s===seat).sort((a,b)=>b.at-a.at)[0];
+    if(old&&old.nick!==n&&!sure){sure=true;$("w").textContent=`${seat} 號之前用過「${old.nick}」這個暱稱。確定你是 ${seat} 號嗎？`;$("w").classList.remove("hide");upd();return;}
+    me={seat,nick:n};home();};
+  $("tt").onclick=asTest;
+  drawRank();flush().then(drawRank);
+}
+function asTest(){me={seat:TEST,nick:"老師測試"};home();}
+const isTest=()=>!!me&&me.seat===TEST;
+
+/* ===== 選關 ===== */
+let mode="pr";   /* pr 練習、el 挑戰 */
+function home(){
+  const ch=mode==="el";
+  show(`<div class="wrap two"><div class="panel"><h2>選模式，再選一關</h2>
+    <div class="modes"><button class="mode" data-m="pr" aria-pressed="${!ch}"><b>練習</b><span>不限時，不列入排行榜</span></button><button class="mode" data-m="el" aria-pressed="${ch}"><b>挑戰</b><span>限時 1 分鐘，列入排行榜</span></button></div>
+    <div class="lvs">${LV.map(l=>{const b=ch?best(l.k):null;return `<button class="lv" data-l="${l.k}"><b>${l.name}</b><span class="s" style="font-family:inherit;font-size:15px">${l.s}</span><span class="p">${b===null?"":"最高 "+b}</span></button>`;}).join("")}</div>
+    <p class="note">${ch?"1 分鐘內答對愈多，分數愈高，連續答對會加分，答錯扣 30 分。三關各有一個排行榜，都只算個人最高分。":`開始前先看重點，一輪 ${PRACTICE} 題，答錯的最後會再出現一次。`}</p>${isTest()?'<p class="warn">測試帳號：成績不列入排行榜。</p>':""}</div>
+    <div class="panel"><h2>排行榜</h2><div id="rank" style="display:grid;gap:12px"></div></div></div>`);
+  M.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{mode=b.dataset.m;home();});
+  M.querySelectorAll("[data-l]").forEach(b=>b.onclick=()=>{SND.init();tab=b.dataset.l;start(b.dataset.l);});
+  drawRank();pull().then(()=>{if($("rank"))drawRank();});
+}
+const start=k=>mode==="el"?play(k):study(k);
+
+/* ===== 練習前的重點 ===== */
+function study(k){
+  const L=LV.find(l=>l.k===k);
+  const body=k==="1"?`<div class="fl">${SUBS.map(s=>`<div>${fx(s.f)}<span>${s.n}</span></div>`).join("")}</div>`:
+   k==="2"?`<ul class="lines panel" style="gap:10px"><li><b>同種原子組成的分子，右下角寫原子數目</b><span>${rich("氧氣 {O2}、臭氧 {O3}。只有 1 個就省略不寫：氦氣 {He}。")}</span></li><li><b>金屬寫前面，非金屬寫後面</b><span>${rich("和中文唸法相反：氯化鈉 {NaCl}、氯化鈣 {CaCl2}。")}</span></li><li><b>氧寫在後面</b><span>${rich("二氧化碳 {CO2}、氧化鎂 {MgO}。")}</span></li><li><b>有碳、氫、氧，就照碳、氫、氧的順序</b><span>${rich("葡萄糖 {C6H12O6}。")}</span></li><li><b>原子團寫在後面</b><span>${rich("氫氧化鈉 {NaOH}、碳酸鈣 {CaCO3}、硝酸鉀 {KNO3}、硫酸 {H2SO4}。")}</span></li></ul>`:
+   `<ul class="lines panel" style="gap:10px"><li><b>右下角的小字：原子數目</b><span>${rich("{H2O} 的 2，表示一個水分子有 2 個氫原子。")}</span></li><li><b>最前面的大字：分子數目</b><span>${rich("{2H2O} 前面的 2，表示有 2 個水分子。")}</span></li><li><b>元素相同，原子數目不同，就是不同物質</b><span>${rich("{O2} 是氧氣，{O3} 是臭氧；{CO} 是一氧化碳，{CO2} 是二氧化碳。")}</span></li><li><b>名稱裡的「二」說的是氧</b><span>${rich("二氧化錳是 {MnO2}，2 寫在 {O} 的右下角。")}</span></li></ul>`;
+  show(`<div class="wrap"><h2>${L.name}：先看重點</h2>${body}<div class="row"><button class="btn pri" id="go">看完了，開始練習</button><button class="btn" id="bk">回選關</button></div></div>`);
+  $("go").onclick=()=>play(k);$("bk").onclick=home;
+}
+
+/* ===== 粒子模型：由分子組成的畫一個分子，其他用原子數目比 ===== */
+const COL={H:["#F4F6F8","#1B2430"],O:["#D0392B","#fff"],C:["#3B424C","#fff"],N:["#3565B5","#fff"],He:["#BFE3E8","#1B2430"]};
+const SHAPE={He:[["He",0,0]],N2:[["N",-19,0],["N",19,0]],O2:[["O",-19,0],["O",19,0]],O3:[["O",0,-12],["O",-31,12],["O",31,12]],H2O:[["H",-27,16],["H",27,16],["O",0,-8]],CO:[["C",-19,0],["O",19,0]],CO2:[["O",-37,0],["O",37,0],["C",0,0]]};
+function model(s){
+  if(SHAPE[s.f])return `<svg class="mol" viewBox="-70 -42 140 84" role="img" aria-label="${s.n}的粒子模型">${SHAPE[s.f].map(([e,x,y])=>{const r=e==="H"?15:22;return `<circle cx="${x}" cy="${y}" r="${r}" fill="${COL[e][0]}" stroke="#1B2430" stroke-width="1.5"/><text x="${x}" y="${y+5}" text-anchor="middle" font-size="14" font-weight="700" fill="${COL[e][1]}">${e}</text>`;}).join("")}</svg>`;
+  const P={};split(s.f).forEach(([e,n])=>P[e]=(P[e]||0)+n);const E=Object.entries(P);
+  return `<p class="why">${s.m?`一個${s.n}分子有 `+E.map(([e,n])=>`${n} 個 ${fx(e)}`).join("、"):`原子數目比　${E.map(([e])=>fx(e)).join("：")}＝${E.map(([,n])=>n).join("：")}`}</p>`;
+}
+
+/* ===== 作答 ===== */
+let clock=null;
+function play(k){
+  const ch=mode==="el",L=LV.find(l=>l.k===k),src=k==="3"?TAGS:SUBS;
+  /* 由淺到深出題；全部出完就打亂再來一輪 */
+  const ramp=()=>[1,2,3].flatMap(d=>shuf(src.filter(x=>x.d===d)));
+  let deck=ch?ramp():[1,2,3].flatMap((d,i)=>shuf(src.filter(x=>x.d===d)).slice(0,[4,3,3][i])),pos=0;
+  const total=deck.length,retry=[];
+  let sc=0,shown=0,ok=0,done=0,combo=0,over=false,t0=0,sec=0,last=LIMIT,miss={},it=null,firstTry=true;
+  show(`<div class="table" id="tb"><div class="hud"><div class="hr"><span>${ch?"挑戰":"練習"}　${L.name}</span><span class="sp"></span>${isTest()?'<button class="link" id="skip">直接完成</button>':""}<button class="link" id="quit">放棄</button></div>
+    <div class="big3"><div><small>分數</small><span><b id="hs">0</b></span></div><div class="c"><small>${ch?"答對":"進度"}</small><b id="hp">${ch?0:"1/"+total}</b></div><div class="e"><small>${ch?"剩下秒數":"已用時間"}</small><span><b id="ht">${ch?LIMIT:"0:00"}</b></span></div></div>
+    ${ch?'<div class="tbar"><i id="tb1"></i></div>':""}</div>
+    <div class="arena" id="ar"></div><div class="say" id="say" aria-live="polite"></div></div>`,true);
+  const ar=$("ar"),live=()=>ar.isConnected;
+  const say=(h,c)=>{$("say").innerHTML=h?`<div>${h}</div>`:"";$("say").className="say "+(c||"");};
+  const again=(e,c)=>{e.classList.remove("pop","dn");void e.offsetWidth;e.classList.add(c);};
+  const hud=d=>{$("hp").textContent=ch?ok:Math.min(done+1,total+retry.length)+"/"+(total+retry.length);const e=$("hs"),from=shown,to=sc,b=performance.now();shown=sc;if(d)again(e,d>0?"pop":"dn");
+    const run=n=>{const x=Math.min(1,(n-b)/350);if(shown!==to||!live())return;e.textContent=Math.round(from+(to-from)*x);if(x<1)requestAnimationFrame(run);};requestAnimationFrame(run);setTimeout(()=>{if(live()&&shown===to)e.textContent=to;},400);};
+  const fly=(b,t,m)=>{const r=b.getBoundingClientRect(),e=document.createElement("div");e.className="fly"+(m?" m":"");e.textContent=t;e.style.left=Math.max(70,Math.min(innerWidth-70,r.left+r.width*.84))+"px";e.style.top=r.top+6+"px";document.body.append(e);setTimeout(()=>e.remove(),950);};
+  const cover=(t,c)=>{document.querySelectorAll(".cd").forEach(e=>e.remove());if(!t)return;const e=document.createElement("div");e.className="cd "+(c||"");e.innerHTML=`<span>${t}</span>`;document.body.append(e);};
+  const elapsed=()=>t0?(Date.now()-t0)/1000:0;
+  clearInterval(clock);
+  clock=setInterval(()=>{
+    if(!live())return clearInterval(clock);if(!t0||over)return;const x=elapsed();
+    if(!ch){$("ht").textContent=mmss(Math.floor(x));return;}
+    const left=Math.max(0,LIMIT-x),n=Math.ceil(left);$("tb1").style.transform=`scaleX(${left/LIMIT})`;
+    if(n!==last){last=n;$("ht").textContent=n;const T=$("tb");T.classList.toggle("mid",n<=20&&n>10);T.classList.toggle("hot",n<=10);
+      if(n===10)SND.speed(176);else if(n===20)SND.speed(152);if(n<=10&&n>0)SND.tick(n<=3);}
+    if(left<=0)end(true);
+  },100);
+  if($("skip"))$("skip").onclick=()=>end(false);
+  $("quit").onclick=()=>{over=true;clearInterval(clock);home();};
+  function end(timeup){
+    if(over)return;over=true;clearInterval(clock);sec=ch&&timeup?LIMIT:Math.round(elapsed());SND.stop();
+    if(timeup){cover("時間到！","t");SND.time();setTimeout(()=>live()&&finish(),1500);}else finish();
+  }
+  /* 計分：答對 100，連續答對每題多 20（最多多 100）；答錯扣 30 */
+  function good(el,base){combo++;const plus=base+Math.min(100,20*(combo-1));sc+=plus;ok++;SND.good(combo);fly(el,"＋"+plus+(combo>1?` 連${combo}`:""));hud(1);}
+  function bad(el,key){combo=0;const cut=Math.min(30,sc);sc-=cut;miss[key]=(miss[key]||0)+1;SND.bad();if(cut)fly(el,"－"+cut,true);hud(cut?-1:0);
+    if(!ch&&firstTry&&!it.again)retry.push({...it,again:1});firstTry=false;}
+  /* 答完一題：挑戰自動換題，練習按「下一題」 */
+  function after(right){done++;
+    if(ch||right&&k==="1")return setTimeout(()=>live()&&!over&&next(),right?(k==="1"?450:850):2000);
+    const b=document.createElement("button");b.className="btn pri";b.textContent=pos<deck.length||retry.length?"下一題":"看結果";b.onclick=()=>next();ar.append(b);b.focus({preventScroll:true});b.scrollIntoView({block:"nearest"});
+  }
+  function next(){
+    if(!live()||over)return;
+    if(pos>=deck.length){if(ch){deck=shuf(src);pos=0;}else if(retry.length){deck=deck.concat(retry.splice(0));}else return end(false);}
+    it=deck[pos++];firstTry=true;say(it.again?"剛剛答錯的，再試一次":"");
+    if(!ch)$("hp").textContent=pos+"/"+(deck.length+retry.length);
+    (k==="1"?q1:k==="2"?q2:q3)();ar.scrollTop=0;
+  }
+  function choose(opts,right,cb,one){const box=document.createElement("div");box.className="ans"+(one?" one":"");
+    shuf(opts).forEach(o=>{const b=document.createElement("button");b.className="a";b.innerHTML=rich(o);b.onclick=()=>{if(over)return;const hit=o===right;[...box.children].forEach(x=>x.disabled=true);b.classList.add(hit?"ok":"no");if(!hit)[...box.children].find(x=>x.dataset.r)?.classList.add("ok");cb(hit,b);};if(o===right)b.dataset.r=1;box.append(b);});ar.append(box);return box;}
+  /* 第 1 關 */
+  function q1(){
+    ar.innerHTML=`<div class="ask"><span class="t">這是什麼物質？</span><span class="q fx">${sub(it.f)}</span></div>`;
+    choose([it.n,...shuf(it.mix).slice(0,3)],it.n,(hit,b)=>{
+      if(hit){good(b,100);say(`${fx(it.f)} 是${it.n}`,"g");}else{bad(b,it.f);say(`${fx(it.f)} 是${it.n}`,"n");}after(hit);});
+  }
+  /* 第 2 關 */
+  function q2(){
+    const want=split(it.f),els=shuf([...new Set([...want.map(w=>w[0]),...it.x])].slice(0,6));let sl=[],cur=-1,tries=0,lock=false;
+    ar.innerHTML=`<div class="ask"><span class="t">拼出它的化學式</span><span class="q">${it.n}</span><div class="belt" id="bt"></div><div id="md"></div></div>
+      <div class="keys" id="ks"><div class="kr">${els.map(e=>`<button class="el" data-e="${e}">${e}</button>`).join("")}</div><div class="kr"><span>原子數目（1 不用寫）</span>${[2,3,4,6,12].map(n=>`<button class="nu" data-n="${n}">${n}</button>`).join("")}</div>
+      <div class="act"><button class="btn" id="un">退一格</button><button class="btn pri" id="ck">完成，送出</button></div></div>`;
+    const bt=$("bt"),draw=()=>{bt.className="belt";bt.innerHTML=sl.length?sl.map((s,i)=>`<button class="sl fx" data-i="${i}" aria-pressed="${i===cur}">${s[0]}${s[1]>1?`<sub>${s[1]}</sub>`:""}</button>`).join(""):'<span class="note">先按元素，再按數字</span>';
+      bt.querySelectorAll(".sl").forEach(b=>b.onclick=()=>{if(lock)return;cur=+b.dataset.i;draw();});
+      ar.querySelectorAll(".nu").forEach(b=>b.disabled=cur<0);$("ck").disabled=!sl.length;};
+    ar.querySelectorAll(".el").forEach(b=>b.onclick=()=>{if(lock||over||sl.length>=6)return;SND.flip();sl.push([b.dataset.e,1]);cur=sl.length-1;draw();});
+    ar.querySelectorAll(".nu").forEach(b=>b.onclick=()=>{if(lock||over||cur<0)return;SND.flip();const n=+b.dataset.n;sl[cur][1]=sl[cur][1]===n?1:n;draw();});
+    $("un").onclick=()=>{if(lock||over||!sl.length)return;const s=sl[sl.length-1];if(s[1]>1)s[1]=1;else sl.pop();cur=sl.length-1;draw();};
+    $("ck").onclick=()=>{if(lock||over||!sl.length)return;const got=sl.map(s=>s[0]+(s[1]>1?s[1]:"")).join("");
+      if(got===it.f){lock=true;$("ks").remove();cur=-1;draw2(sl);bt.classList.add("ok");$("md").innerHTML=model(it);good(bt,tries?50:100);say(`${it.n}就是 ${fx(it.f)}`,"g");return after(true);}
+      tries++;bad(bt,it.f);const why=diag(sl,want);
+      if(tries>=2){lock=true;$("ks").remove();cur=-1;draw2(want);bt.classList.add("no");$("md").innerHTML=model(it);say(`正確寫法是 ${fx(it.f)}`,"n");return after(false);}
+      bt.classList.remove("no");void bt.offsetWidth;bt.classList.add("no");say(why,"n");};
+    function draw2(a){bt.className="belt";bt.innerHTML=`<span class="sl fx" style="cursor:default">${sub(a.map(s=>s[0]+(s[1]>1?s[1]:"")).join(""))}</span>`;}
+    draw();
+  }
+  /* 拼錯時告訴學生錯在哪一種：重複寫、元素、順序、數目 */
+  function diag(sl,want){
+    const c=a=>{const o={};a.forEach(([e,n])=>o[e]=(o[e]||0)+n);return o;},A=c(sl),B=c(want),ka=Object.keys(A),kb=Object.keys(B);
+    if(ka.some(e=>!B[e])){const e=ka.find(e=>!B[e]);return `「${it.n}」裡沒有 ${fx(e)} 這種元素`;}
+    if(kb.some(e=>!A[e]))return `少了一種元素，再唸一次「${it.n}」`;
+    if(sl.length!==new Set(sl.map(s=>s[0])).size)return "同一種元素寫一次就好，數目寫在右下角";
+    if(sl.map(s=>s[0]).join()!==want.map(s=>s[0]).join())return want.length>2?"元素都對了，順序再想想：原子團寫在後面":(it.f==="H2O"?"元素都對了，水的氧寫在後面":"元素都對了，但順序反了：和中文唸法相反");
+    return "元素和順序都對了，原子數目再檢查一次";
+  }
+  /* 第 3 關 */
+  function q3(){
+    ar.innerHTML=`<div class="ask"><span class="t">這張標籤貼對了嗎？</span><span class="q s">${rich(it.t)}</span></div>`;
+    const T="貼對了",F="貼錯了";
+    const box=choose([T,F],it.ok?T:F,(hit,b)=>{
+      if(!hit){bad(b,it.k);say(rich(it.w),"n");return after(false);}
+      if(it.ok){good(b,100);say(rich(it.w),"g");return after(true);}
+      SND.flip();say("沒錯，標籤貼錯了。請把它改正","g");box.remove();
+      ar.querySelector(".t").innerHTML=`原本貼的是：${rich(it.t)}`;ar.querySelector(".q").innerHTML=rich(it.q);
+      choose(it.o,it.o[0],(h2,b2)=>{if(h2)good(b2,100);else bad(b2,it.k);say(rich(it.w),h2?"g":"n");after(h2);},true);
+    });
+  }
+  if(ch){let n=3;const step=()=>{if(!live())return;if(over)return cover("");if(n>0){cover(n);SND.tick();n--;setTimeout(step,700);}else{cover("");SND.go();t0=Date.now();SND.music(134);next();}};step();}
+  else{t0=Date.now();SND.music(108);next();}
+
+  function finish(){
+    const before=ch?best(k):null,rec=ch&&before!==null&&sc>before;
+    const t=Date.now(),id=t.toString(36)+Math.random().toString(36).slice(2,7),ms=Object.keys(miss).sort((a,b)=>miss[b]-miss[a]).slice(0,8);
+    const send=ch||!isTest(),row={run:RUN,seat:String(me.seat),role:"std",kind:ch?"el":"pr",text:JSON.stringify({n:me.nick,l:k,sc,t:sec,p:ok,q:done,m:ms,id}),t};
+    if(send){queue.push(row);put("fm6-queue",queue);recs=recs.concat(parse([row]));}
+    tab=k;
+    show(`<div class="wrap two"><div class="panel"><h2>${ch?`時間到，答對 ${ok} 題`:`${L.tab}練習完成`}${rec?"，打破自己的紀錄！":""}</h2>
+      <div class="score" id="fs">0 分</div>
+      <div class="kv"><span>答對</span><span>${ok} 題</span><span>作答</span><span>${done} 題</span>${ch?"":`<span>花費時間</span><span>${mmss(sec)}</span>`}${before!==null?`<span>之前最高分</span><span>${before}</span>`:""}</div>
+      ${ms.length?`<div style="display:grid;gap:8px"><b>這幾個再看一次</b><div class="fl">${ms.map(f=>`<div>${fx(f)}<span>${BY[f].n}</span></div>`).join("")}</div></div>`:(done?`<p style="color:var(--ok);font-weight:700">全部答對，沒有失誤。</p>`:"")}
+      <p class="note" id="sent">${ch?"成績傳送中…":"練習不列入排行榜。"}</p>
+      <div class="row"><button class="btn pri" id="ag">再玩一次</button>${ch?"":'<button class="btn" id="tc">去挑戰這一關</button>'}<button class="btn" id="bk">回選關</button></div></div>
+      <div class="panel"><h2>排行榜</h2><div id="rank" style="display:grid;gap:12px"></div></div></div>`);
+    if(ok)SND.win();
+    const e=$("fs"),b=performance.now(),run=n=>{const x=Math.min(1,(n-b)/900);if(!e.isConnected)return;e.textContent=Math.round(sc*(1-Math.pow(1-x,3)))+" 分";if(x<1)requestAnimationFrame(run);};requestAnimationFrame(run);
+    $("ag").onclick=()=>start(k);$("bk").onclick=home;if($("tc"))$("tc").onclick=()=>{mode="el";play(k);};
+    drawRank();const sent=$("sent");
+    if(send)(async()=>{if(flushing)await flushing;await flush();if(!ch)return;const okk=!queue.some(q=>q.text.includes(id));sent.textContent=okk?"成績已經送出。":"還沒送出，成績先存在這台裝置，下次打開會自動補送。";if($("rank"))drawRank();})();
+  }
+}
+
+/* ===== 教師頁：網址加 ?teacher ===== */
+function teacher(){
+  $("bM").remove();$("bS").remove();
+  const draw=()=>{
+    const P=people(),by=Object.fromEntries(P.map(p=>[p.s,p])),none=SEATS.filter(s=>!by[s]),only=P.filter(p=>!p.n).map(p=>p.s).sort((a,b)=>a-b),E={};
+    P.forEach(p=>Object.keys(p.m).forEach(y=>E[y]=(E[y]||0)+1));
+    const W=Object.entries(E).sort((a,b)=>b[1]-a[1]).slice(0,8);
+    show(`<div class="wrap"><div class="two"><div class="panel"><h2>排行榜</h2><div id="rank" style="display:grid;gap:12px"></div></div>
+     <div style="display:grid;gap:16px"><div class="panel"><h2>全班最容易答錯的化學式</h2>${W.length?`<div class="fl">${W.map(([y,n])=>`<div>${fx(y)}<span>${BY[y].n}</span><small class="note">${n} 人答錯過</small></div>`).join("")}</div>`:'<p class="note">還沒有資料。</p>'}</div>
+     <div class="panel"><h2>還沒玩過（${none.length} 人）</h2><p style="font-variant-numeric:tabular-nums">${none.join("、")||"全班都玩過了"}</p>${only.length?`<p class="note">只練習、還沒挑戰：${only.join("、")}</p>`:""}</div></div></div>
+     <div class="panel"><h2>每個人的挑戰最高分</h2><div class="tw"><table><thead><tr><th>座號</th><th>暱稱</th>${LV.map(l=>`<th class="r">${l.tab}</th>`).join("")}<th class="r">挑戰次數</th><th class="r">練習次數</th></tr></thead><tbody>${P.sort((a,b)=>a.s-b.s).map(p=>`<tr><td>${p.s}</td><td class="nm">${esc(p.nick)}</td>${LV.map(l=>`<td class="r">${p.best[l.k]?.sc??"－"}</td>`).join("")}<td class="r">${p.n}</td><td class="r">${p.np}</td></tr>`).join("")}</tbody></table></div></div></div>`);
+    $("me").textContent=online===false?"連線失敗，10 秒後重試":"每 10 秒更新";drawRank();};
+  draw();const go=async()=>{await pull();const y=M.scrollTop;draw();M.scrollTop=y;};go();setInterval(go,10000);
+}
+TEACH?teacher():(Q.has("test")?asTest():login());
+addEventListener("online",()=>{if(queue.length)flush().then(drawRank);});
+</script>
+</body>
+</html>
