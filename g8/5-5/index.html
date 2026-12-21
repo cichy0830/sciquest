@@ -1,0 +1,628 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>熱的傳播探究站</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700;900&display=swap">
+<style>
+/* 版面：左（直向時為上）是實驗桌與溫度計；右（下）一次只顯示一個步驟。沿用 5-3、5-4 探究站的樣式。 */
+:root{
+  --bg:#EFF2F5; --panel:#FFFFFF; --ink:#1B2430; --muted:#566273; --line:#CBD3DD;
+  --wave:#2C5D8A; --wave-soft:#DCE7F2; --rope:#8A4B22; --rope-soft:#F4E6DA;
+  --ok:#2F6B3A; --ok-soft:#E1EFE3;
+  --display:"Noto Serif TC","Songti TC",serif;
+  --body:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.6}
+.app{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr)}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;padding:8px max(14px,env(safe-area-inset-right,0px)) 8px max(14px,env(safe-area-inset-left,0px));padding-top:max(8px,env(safe-area-inset-top,0px));background:var(--panel);border-bottom:1px solid var(--line)}
+.top .eyebrow{font-size:12px;letter-spacing:.12em;color:var(--wave);font-weight:700}
+.top h1{font-family:var(--display);font-size:clamp(19px,2.6vw,24px);margin:0;line-height:1.3}
+.prog{margin-left:auto;display:flex;gap:6px;align-items:center;font-size:13px;color:var(--muted)}
+.prog .bar{width:120px;height:8px;border-radius:99px;background:var(--line);overflow:hidden}
+.prog .bar i{display:block;height:100%;background:var(--wave);width:0}
+.split{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(330px,1fr);min-height:0}
+@media (max-width:900px), (orientation:portrait){.split{grid-template-columns:1fr;grid-template-rows:minmax(0,46fr) minmax(0,54fr)}}
+.left{position:relative;min-height:0;background:var(--panel);border-right:1px solid var(--line);display:grid;grid-template-rows:minmax(0,1fr) auto}
+@media (max-width:900px), (orientation:portrait){.left{border-right:0;border-bottom:3px solid var(--rope)}}
+.pane{min-height:0;display:none}
+.pane.on{display:block}
+.simbar{display:flex;gap:8px 14px;flex-wrap:wrap;align-items:center;justify-content:space-between;font-size:13px;color:var(--muted);padding:5px 12px;background:var(--panel);border-top:1px solid var(--line)}
+.side{overflow-y:auto;-webkit-overflow-scrolling:touch;min-height:0;padding:14px max(14px,env(safe-area-inset-right,0px)) 30px max(14px,env(safe-area-inset-left,0px))}
+.step{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;display:grid;gap:14px}
+.kicker{font-size:13px;font-weight:700;letter-spacing:.08em;color:var(--rope)}
+.step h2{margin:0;font-size:22px;line-height:1.45;text-wrap:balance}
+.step p{margin:0}
+.note{font-size:14px;color:var(--muted)}
+.big{font-size:19px;line-height:1.65;padding:14px;border-radius:12px;background:var(--bg);border:2px solid var(--line)}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opts.col{flex-direction:column}
+.opts[data-key=seatpick] .opt{min-width:52px;min-height:44px;padding:4px 8px;font-size:17px}
+.opt{all:unset;box-sizing:border-box;cursor:pointer;min-height:52px;min-width:88px;padding:8px 16px;border:2px solid var(--line);border-radius:12px;background:var(--bg);font-weight:700;font-size:18px;display:inline-flex;align-items:center;justify-content:center;text-align:center}
+.opts.col .opt{justify-content:flex-start;text-align:left;font-size:16px;font-weight:500}
+.opt[aria-pressed="true"]{border-color:var(--wave);background:var(--wave);color:var(--panel)}
+.opt:focus-visible,.btn:focus-visible,input:focus-visible{outline:3px solid var(--rope);outline-offset:2px}
+.lab{font-size:14px;color:var(--muted);font-weight:700}
+.field{display:grid;gap:4px}
+.field input{font:inherit;font-size:24px;font-weight:700;width:100%;padding:8px 10px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);text-align:center;font-variant-numeric:tabular-nums}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:50px;padding:0 20px;border-radius:12px;font-weight:700;font-size:17px;text-decoration:none;cursor:pointer;border:2px solid var(--wave);font-family:var(--body);background:transparent;color:var(--wave)}
+.btn.primary{background:var(--wave);color:var(--panel)}
+.btn.sm{min-height:40px;padding:0 12px;font-size:15px}
+.btn[disabled]{opacity:.35;cursor:not-allowed}
+.nav{display:flex;justify-content:space-between;gap:10px;margin-top:4px}
+.fb{min-height:1.5em;font-weight:700;border-radius:10px}
+.fb.good{color:var(--ok);background:var(--ok-soft);padding:8px 12px}
+.fb.bad{color:var(--rope);background:var(--rope-soft);padding:8px 12px}
+.gate{border:2px dashed var(--rope);border-radius:12px;padding:14px;display:grid;gap:8px;background:var(--rope-soft)}
+.tip{border-left:5px solid var(--rope);background:var(--rope-soft);border-radius:10px;padding:10px 12px;display:grid;gap:4px}
+.tip b{color:var(--rope)}
+.card{border-left:5px solid var(--wave);background:var(--wave-soft);border-radius:10px;padding:12px 14px;display:grid;gap:6px}
+.stmt{display:grid;gap:6px;padding:10px 12px;border:2px solid var(--line);border-radius:12px;background:var(--bg)}
+.kicker{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.chip{font-size:13px;font-weight:700;color:var(--ok);background:var(--ok-soft);border-radius:999px;padding:3px 10px;letter-spacing:0}
+.chip:empty{display:none}
+[id^=if_]:empty{display:none}
+.tiny{all:unset;cursor:pointer;font-size:13px;color:var(--muted);text-decoration:underline}
+table{border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:tabular-nums}
+th,td{border-bottom:1px solid var(--line);padding:6px 3px;text-align:center}
+th{color:var(--muted);font-weight:500;font-size:13px}
+td.nm{text-align:left;font-weight:700;font-size:14px;white-space:nowrap}
+.tw{overflow-x:auto}
+.formula{font-size:24px;font-weight:900;text-align:center;letter-spacing:.04em}
+.side input[data-in]{font:inherit;font-size:20px;font-weight:700;padding:4px 6px;border:2px solid var(--line);border-radius:8px;text-align:center;background:var(--bg)}
+.side input[data-in].ok{border-color:var(--ok);background:var(--ok-soft)}
+.side input[data-in].no{border-color:var(--rope);background:var(--rope-soft)}
+.hint{font-size:15px;color:var(--rope);background:var(--rope-soft);border-radius:8px;padding:6px 10px}
+.graph{width:100%;max-width:560px;height:auto;display:block;margin:0 auto;background:#fff;border:1px solid var(--line);border-radius:10px}
+.split.noleft{grid-template-columns:1fr!important;grid-template-rows:1fr!important}.split.noleft .left{display:none}
+#paneSim{background:#fff;overflow:hidden}
+#paneSim svg{width:100%;height:100%;display:block}
+.ctl{display:flex;flex-wrap:wrap;gap:8px}
+.ctl .btn{min-height:44px}
+#svg{touch-action:none;user-select:none;-webkit-user-select:none}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="top">
+    <span class="eyebrow">八年級自然・5-5 熱的傳播方式</span>
+    <h1>熱的傳播探究站：熱是怎麼跑過去的？</h1>
+    <div class="prog" aria-label="進度"><span id="progTxt"></span><span class="bar"><i id="progBar"></i></span></div>
+  </div>
+  <div class="split">
+    <div class="left">
+      <div class="pane" id="paneSim"><svg id="svg" viewBox="0 0 680 560" role="img" aria-label="實驗桌"></svg></div>
+      <div class="simbar" id="bar"></div>
+    </div>
+    <div class="side" id="side" aria-live="polite"></div>
+  </div>
+</div>
+
+<script>
+/* ===== 5-5 熱的傳播探究站 ===== */
+const UNIT="5-5";
+/* 成績與即時進度：和 5-3 共用同一個 Apps Script，用 u=5-5 分開存到「紀錄 5-5」「進度 5-5」工作表 */
+const SHEET_URL="https://script.google.com/macros/s/AKfycbzZGAgghUFeZt6ZDBaPF1qcKsfm2bypffpz4qIMybeLjJNozrLprggo5p16QTBnoUXM-Q/exec";
+
+/* 802 分組名單（座號 → 組別、角色），與 5-3 相同。重新分組時改這裡。 */
+const ROSTER={20:[1,"顧問"],17:[1,"組長"],10:[1,"組員"],19:[1,"組員"],21:[1,"組員"],
+  13:[2,"顧問"],1:[2,"組長"],2:[2,"組員"],12:[2,"組員"],27:[2,"組員"],
+  23:[3,"顧問"],11:[3,"組長"],18:[3,"組員"],4:[3,"組員"],26:[3,"組員"],
+  22:[4,"顧問"],25:[4,"組長"],3:[4,"組員"],6:[4,"組員"],24:[4,"組員"],
+  16:[5,"顧問"],9:[5,"組長"],8:[5,"組員"],7:[5,"組員"],14:[5,"組員"],
+  5:["顧問團","自由顧問"],15:["顧問團","自由顧問"],
+  99:["測試","老師"]};  /* 99＝教師測試號碼 */
+const SEATS=Object.keys(ROSTER).map(Number).sort((a,b)=>a-b);
+const who=seat=>ROSTER[parseInt(seat,10)]||null;
+const grpLabel=g=>typeof g==="number"?`第 ${g} 組`:g;
+/* 顧問（各組顧問、自由顧問）不算進小組，另外進行「顧問 PK」 */
+const isAdvSeat=seat=>{const w=who(seat);return !!w&&/顧問/.test(w[1]);};
+const grpOf=seat=>isAdvSeat(seat)?"顧問":String(who(seat)[0]);
+const isAdv=()=>!!st.seat&&isAdvSeat(st.seat);
+/* 上一個單元用過的座號，直接帶入 */
+let seat0="";  /* 不再自動帶入上一個單元的座號：共用平板時會帶到別人的座號 */
+/* 狀態 */
+const KEY="heat55-v1";
+let st={i:0,seat:seat0,group:"",cond:0,conv:0,rad:0,q:{},in:{},gA:false,first:{},sec:{},seed:"",done:""};
+try{const s=JSON.parse(localStorage.getItem(KEY)||"null");if(s)st=Object.assign(st,s);}catch(e){}
+if(!st.seed)st.seed=Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+st.first=st.first||{};st.sec=st.sec||{};
+if(st.seat&&!who(st.seat))st.seat="";
+if(st.seat)st.seat=String(parseInt(st.seat,10));
+st.group=st.seat?grpOf(st.seat):"";
+if(st.seatOK===undefined)st.seatOK=!!(st.seat&&st.i>0);  /* 已在作答中的舊紀錄視為已確認 */
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st));}catch(e){}};
+save();
+let pingT=null;
+function ping(){if(!SHEET_URL||!st.seat||!st.seatOK)return;clearTimeout(pingT);pingT=setTimeout(()=>{
+  const ks=Object.keys(st.first),S=STEPS[st.i]||{};
+  const q=new URLSearchParams({u:UNIT,ev:"p",id:st.seed,s:st.seat,g:st.group,i:st.i+1,n:STEPS.length,k:S.k||"",ok:ks.filter(k=>st.first[k]).length,ans:ks.length,done:S.last?"1":"0"});
+  try{fetch(SHEET_URL+"?"+q.toString(),{mode:"no-cors"}).catch(()=>{});}catch(e){}},400);}
+const $=id=>document.getElementById(id);
+const num=v=>{const x=parseFloat(String(v??"").replace(/[^\d.\-]/g,""));return isFinite(x)?x:null;};
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+/* ===== 左邊的實驗桌 ===== */
+let scene={kind:"none"};
+let anim=null;
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+/* 溫度 → 顏色（室溫灰藍 → 熱紅） */
+function heatCol(T){const f=clamp((T-25)/150,0,1);
+  const a=[154,165,179],b=[214,74,47],m=a.map((v,i)=>Math.round(v+(b[i]-v)*f));return `rgb(${m.join(",")})`;}
+function erfc(x){const t=1/(1+0.5*Math.abs(x)),y=t*Math.exp(-x*x-1.26551223+t*(1.00002368+t*(0.37409196+t*(0.09678418+t*(-0.18628806+t*(0.27886807+t*(-1.13520398+t*(1.48851587+t*(-0.82215223+t*0.17087277)))))))));return x>=0?y:2-y;}
+function flame(x,y,s,on){s=s||1;
+  if(!on)return `<path d="M${x-10*s} ${y} Q${x} ${y-24*s} ${x+10*s} ${y} Z" fill="#E9ECF0" stroke="#9AA5B3"/>`;
+  return `<path d="M${x-12*s} ${y} Q${x-14*s} ${y-22*s} ${x} ${y-38*s} Q${x+14*s} ${y-22*s} ${x+12*s} ${y} Z" fill="#E8833A" stroke="#B3261E"/><path d="M${x-5*s} ${y} Q${x} ${y-18*s} ${x+5*s} ${y} Z" fill="#FFE08A"/>`;}
+
+/* --- 傳導：三根棒子一端加熱，棒上用蠟黏著圖釘 --- */
+const CT=120;                       /* 模擬到 120 秒 */
+const RODS=[["metal","金屬棒（銅）",1.1],["glass","玻璃棒",0.0034],["wood","木棒",0.0012]];
+const PINS=[4,8,12,16,20];          /* 圖釘位置（公分，從加熱端算起） */
+function rodT(D,x,t){if(t<=0)return 25;return 25+175*erfc(x/(2*Math.sqrt(D*t)));}
+function pinDrop(D,x){/* 溫度到 55 °C 蠟熔化，圖釘掉落的時間 */
+  let lo=0,hi=1e6;if(rodT(D,x,hi)<55)return Infinity;for(let i=0;i<60;i++){const m=(lo+hi)/2;if(rodT(D,x,m)>=55)hi=m;else lo=m;}return hi;}
+function drawCond(){
+  const t=st.cond,x0=150,len=440,cm=len/24;
+  let s=`<rect width="680" height="560" fill="#fff"/>`;
+  s+=`<text x="340" y="30" text-anchor="middle" font-size="16" font-weight="700" fill="#1B2430">三根一樣長的棒子，左端一起加熱；棒子上用蠟黏著圖釘</text>`;
+  s+=`<text x="340" y="52" text-anchor="middle" font-size="14" fill="#566273">蠟到 55 °C 就熔化，圖釘會掉下來</text>`;
+  RODS.forEach(([id,nm,D],r)=>{const y=110+r*112;
+    s+=`<text x="${x0-12}" y="${y-22}" font-size="15" font-weight="700" fill="#1B2430">${nm}</text>`;
+    for(let k=0;k<24;k++){const T=rodT(D,k+0.5,t);s+=`<rect x="${x0+k*cm}" y="${y-7}" width="${cm+0.6}" height="14" fill="${heatCol(T)}"/>`;}
+    s+=`<rect x="${x0}" y="${y-7}" width="${len}" height="14" fill="none" stroke="#566273" stroke-width="1.5" rx="3"/>`;
+    s+=flame(x0+18,y+50,0.9,t>0);
+    let n=0;PINS.forEach(p=>{const px=x0+p*cm,down=t>=pinDrop(D,p);if(down)n++;
+      if(down)s+=`<g transform="translate(${px} ${y+44}) rotate(80)"><line x1="0" y1="0" x2="0" y2="16" stroke="#1B2430" stroke-width="2"/><circle cx="0" cy="0" r="5" fill="#7D8A9B"/></g>`;
+      else s+=`<ellipse cx="${px}" cy="${y+9}" rx="7" ry="5" fill="#F3E6B3" stroke="#B59B45"/><line x1="${px}" y1="${y+12}" x2="${px}" y2="${y+30}" stroke="#1B2430" stroke-width="2"/><circle cx="${px}" cy="${y+33}" r="5" fill="#7D8A9B"/>`;});
+    s+=`<text x="${x0+len+8}" y="${y+5}" font-size="14" font-weight="700" fill="${n?"#B3261E":"#566273"}">掉了 ${n}／5</text>`;});
+  /* 放大看金屬棒裡的粒子 */
+  const by=468;
+  s+=`<rect x="20" y="${by-34}" width="640" height="112" rx="10" fill="#F4F7FA" stroke="#CBD3DD"/>`;
+  s+=`<text x="34" y="${by-14}" font-size="14" font-weight="700" fill="#2C5D8A">🔍 放大看金屬棒裡的粒子（每顆粒子都停在原位，只是振動）</text>`;
+  const ph=performance.now()/90;
+  for(let k=0;k<20;k++){const xx=58+k*29,T=rodT(1.1,k*1.2+0.6,t),a=1+6*clamp((T-25)/175,0,1);
+    const dx=a*Math.sin(ph*1.7+k*2.1),dy=a*Math.cos(ph*1.3+k*1.7);
+    s+=`<circle cx="${xx}" cy="${by+30}" r="4" fill="none" stroke="#CBD3DD" stroke-dasharray="2 2"/>`;
+    s+=`<circle cx="${(xx+dx).toFixed(1)}" cy="${(by+30+dy).toFixed(1)}" r="10" fill="${heatCol(T)}" stroke="#566273"/>`;}
+  s+=`<text x="58" y="${by+66}" font-size="12" fill="#B3261E">加熱端</text><text x="610" y="${by+66}" text-anchor="end" font-size="12" fill="#566273">另一端</text>`;
+  s+=`<g transform="translate(560 64)"><rect width="104" height="34" rx="8" fill="#1B2430"/><text x="52" y="23" text-anchor="middle" font-size="17" font-weight="700" fill="#fff">${Math.round(t)} 秒</text></g>`;
+  return s;}
+
+/* --- 對流：兩支裝水的試管，一支加熱底部、一支加熱中央；水裡放碎色紙 --- */
+const VT=100;                       /* 動畫時間單位（0～100） */
+const TUBES=[{id:"bot",nm:"甲：加熱試管底部",x:200,heat:430,boil:62,top:120,bot:410},
+             {id:"mid",nm:"乙：加熱試管中央",x:480,heat:270,boil:38,top:120,bot:262}];
+function loopPos(tb,u,k){/* 色紙在對流圈上的位置：u 0～1 */
+  const cx=tb.x,w=15+(k%3)*3,top=tb.top+8+(k%4)*3,bot=tb.bot-6-(k%3)*4,H=bot-top,L=2*H+2*w*Math.PI/2*2,p=((u%1)+1)%1*L;
+  /* 中間上升，兩側下沉：右半圈與左半圈交錯 */
+  const side=k%2?1:-1;
+  if(p<H)return [cx+side*2,bot-p];
+  if(p<H+w*Math.PI/2)return [cx+side*(2+w*Math.sin((p-H)/w)),top+(w-w*Math.cos((p-H)/w))*0.4];
+  if(p<2*H+w*Math.PI/2)return [cx+side*(2+w),top+(p-H-w*Math.PI/2)];
+  return [cx+side*(2+w*Math.cos((p-2*H-w*Math.PI/2)/w)),bot];}
+function drawConv(){
+  const t=st.conv;let s=`<rect width="680" height="560" fill="#fff"/>`;
+  s+=`<text x="340" y="30" text-anchor="middle" font-size="16" font-weight="700" fill="#1B2430">兩支裝滿水的試管，水裡放了一些碎色紙</text>`;
+  TUBES.forEach((tb,j)=>{const x=tb.x,wid=58,boil=t>=tb.boil,moving=t>=tb.boil;
+    s+=`<text x="${x}" y="70" text-anchor="middle" font-size="15" font-weight="700" fill="#1B2430">${tb.nm}</text>`;
+    /* 水溫顏色：加熱處附近較紅 */
+    const warm=clamp(t/tb.boil,0,1);
+    s+=`<defs><linearGradient id="wg${j}" x1="0" y1="0" x2="0" y2="1">${tb.id==="bot"?`<stop offset="0" stop-color="#DCEBF8"/><stop offset="1" stop-color="${warm>0?heatCol(25+120*warm):"#DCEBF8"}"/>`:`<stop offset="0" stop-color="${warm>0?heatCol(25+120*warm):"#DCEBF8"}"/><stop offset=".52" stop-color="${warm>0?heatCol(25+110*warm):"#DCEBF8"}"/><stop offset=".6" stop-color="#DCEBF8"/><stop offset="1" stop-color="#DCEBF8"/>`}</linearGradient></defs>`;
+    s+=`<path d="M${x-wid/2} 96 L${x-wid/2} 410 Q${x-wid/2} 440 ${x} 440 Q${x+wid/2} 440 ${x+wid/2} 410 L${x+wid/2} 96" fill="url(#wg${j})" stroke="#7D8A9B" stroke-width="2.5"/>`;
+    s+=`<line x1="${x-wid/2}" y1="110" x2="${x+wid/2}" y2="110" stroke="#5B8DB8" stroke-width="2"/>`;
+    /* 色紙 */
+    for(let k=0;k<14;k++){let px,py;
+      if(!moving){px=x-22+(k*13)%44;py=114+(k%3)*4;}
+      else{const u=(t-tb.boil)/18+k/14;[px,py]=loopPos(tb,u,k);}
+      s+=`<rect x="${(px-3).toFixed(1)}" y="${(py-2).toFixed(1)}" width="6" height="4" fill="${["#C8362F","#2C5D8A","#2F6B3A","#B59B45"][k%4]}" transform="rotate(${(k*37+t*9)%180} ${px.toFixed(1)} ${py.toFixed(1)})"/>`;}
+    /* 沸騰氣泡 */
+    if(boil){for(let k=0;k<6;k++){const by=tb.heat-((t*7+k*23)%((tb.heat-115)));s+=`<circle cx="${x-14+(k*11)%28}" cy="${by.toFixed(1)}" r="${3+k%3}" fill="none" stroke="#2C6FA8" stroke-width="1.5"/>`;}}
+    /* 箭頭說明 */
+    if(moving){const yTop=tb.top+26,yBot=tb.bot-16;
+      s+=`<path d="M${x+wid/2+16} ${yBot} L${x+wid/2+16} ${yTop}" stroke="#B3261E" stroke-width="3" marker-end="url(#arU)"/>`;
+      s+=`<text x="${x+wid/2+24}" y="${(yTop+yBot)/2-6}" font-size="13" font-weight="700" fill="#B3261E">熱水上升</text>`;
+      s+=`<path d="M${x-wid/2-16} ${yTop} L${x-wid/2-16} ${yBot}" stroke="#2C5D8A" stroke-width="3" marker-end="url(#arD)"/>`;
+      s+=`<text x="${x-wid/2-24}" y="${(yTop+yBot)/2-6}" text-anchor="end" font-size="13" font-weight="700" fill="#2C5D8A">冷水下沉</text>`;
+      if(tb.id==="mid")s+=`<text x="${x+wid/2+10}" y="360" font-size="13" fill="#566273">下半部的</text><text x="${x+wid/2+10}" y="378" font-size="13" fill="#566273">色紙不動</text>`;}
+    /* 火焰 */
+    const on=t>0;
+    if(tb.id==="bot")s+=flame(x,tb.heat+44,1,on);
+    else s+=`<g transform="translate(${x-wid/2-4} ${tb.heat}) rotate(70)">${flame(0,0,0.9,on)}</g>`;
+    s+=`<text x="${x}" y="510" text-anchor="middle" font-size="15" font-weight="700" fill="${boil?"#B3261E":"#566273"}">${boil?"已經沸騰":t>0?"加熱中……":"還沒加熱"}</text>`;});
+  s+=`<defs><marker id="arU" markerWidth="10" markerHeight="10" refX="5" refY="5" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="#B3261E"/></marker><marker id="arD" markerWidth="10" markerHeight="10" refX="5" refY="5" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="#2C5D8A"/></marker></defs>`;
+  return s;}
+
+/* --- 輻射：黑布、白布包住的溫度計，先照燈 10 分鐘，再關燈移到冰塊旁 10 分鐘 --- */
+const RT=20;
+function radT(c,t){/* c: "k" 黑, "w" 白 */
+  const up=c==="k"?[16.5,0.32]:[7.6,0.32],dn=c==="k"?[0.26]:[0.12];
+  if(t<=10)return 25+up[0]*(1-Math.exp(-up[1]*t))/(1-Math.exp(-up[1]*10))*(1);
+  const T10=25+up[0];return 5+(T10-5)*Math.exp(-dn[0]*(t-10));}
+function radGraph(tNow,x0,y0,W,H){
+  const X=t=>x0+W*t/RT,Yv=T=>y0+H-H*(T-0)/50;
+  let s=`<rect x="${x0}" y="${y0}" width="${W}" height="${H}" fill="#fff"/>`;
+  s+=`<rect x="${X(10)}" y="${y0}" width="${W/2}" height="${H}" fill="#EEF5FB"/>`;
+  s+=`<text x="${X(5)}" y="${y0+16}" text-anchor="middle" font-size="12" fill="#B3261E">照燈</text><text x="${X(15)}" y="${y0+16}" text-anchor="middle" font-size="12" fill="#2C5D8A">關燈、放到冰塊旁</text>`;
+  for(let T=0;T<=50;T+=10){const y=Yv(T);s+=`<line x1="${x0}" y1="${y}" x2="${x0+W}" y2="${y}" stroke="#E6EAEF"/><text x="${x0-6}" y="${y+4}" text-anchor="end" font-size="12" fill="#566273">${T}</text>`;}
+  for(let t=0;t<=RT;t+=2){const x=X(t);s+=`<text x="${x}" y="${y0+H+16}" text-anchor="middle" font-size="12" fill="#566273">${t}</text>`;}
+  s+=`<line x1="${x0}" y1="${y0+H}" x2="${x0+W}" y2="${y0+H}" stroke="#1B2430" stroke-width="1.5"/><line x1="${x0}" y1="${y0}" x2="${x0}" y2="${y0+H}" stroke="#1B2430" stroke-width="1.5"/>`;
+  s+=`<text x="${x0+W/2}" y="${y0+H+34}" text-anchor="middle" font-size="13" font-weight="700" fill="#1B2430">時間（分鐘）</text>`;
+  s+=`<text x="${x0-34}" y="${y0+H/2}" text-anchor="middle" font-size="13" font-weight="700" fill="#1B2430" transform="rotate(-90 ${x0-34} ${y0+H/2})">溫度（°C）</text>`;
+  [["k","#1B2430","黑布",""],["w","#8A97A8","白布","6 4"]].forEach(([c,col,nm,da])=>{
+    const pts=[];for(let t=0;t<=tNow+1e-9;t+=0.1)pts.push([X(Math.min(t,tNow)),Yv(radT(c,Math.min(t,tNow)))]);
+    if(tNow>0){s+=`<polyline points="${pts.map(p=>p.map(v=>v.toFixed(1)).join(",")).join(" ")}" fill="none" stroke="${col}" stroke-width="3" stroke-dasharray="${da}"/>`;
+}});
+  s+=`<g transform="translate(${x0+W-112} ${y0+H-46})"><rect width="104" height="40" rx="6" fill="#fff" stroke="#CBD3DD"/><line x1="8" y1="13" x2="34" y2="13" stroke="#1B2430" stroke-width="3"/><text x="40" y="18" font-size="13" font-weight="700" fill="#1B2430">黑布</text><line x1="8" y1="30" x2="34" y2="30" stroke="#8A97A8" stroke-width="3" stroke-dasharray="6 4"/><text x="40" y="35" font-size="13" font-weight="700" fill="#566273">白布</text></g>`;
+  return s;}
+function drawRad(){
+  const t=st.rad,lamp=t<10&&(scene.run||t>0),ice=t>=10;
+  let s=`<rect width="680" height="560" fill="#fff"/>`;
+  s+=`<text x="340" y="28" text-anchor="middle" font-size="16" font-weight="700" fill="#1B2430">兩支溫度計分別用黑布、白布包住，室溫 25 °C</text>`;
+  /* 燈 */
+  if(!ice){s+=`<path d="M300 46 L380 46 L400 86 L280 86 Z" fill="#9AA5B3" stroke="#566273"/><ellipse cx="340" cy="92" rx="40" ry="10" fill="${lamp?"#FFE08A":"#E9ECF0"}" stroke="#B59B45"/>`;
+    if(lamp)for(let k=-3;k<=3;k++)s+=`<line x1="${340+k*10}" y1="104" x2="${340+k*42}" y2="160" stroke="#E8B53A" stroke-width="2" stroke-dasharray="6 5"/>`;}
+  else{s+=`<g transform="translate(300 110)"><rect width="80" height="56" rx="8" fill="#E6F3FC" stroke="#7FA7CC" stroke-width="2"/><rect x="10" y="8" width="28" height="22" rx="4" fill="#fff" stroke="#9CC2E2"/><rect x="42" y="22" width="28" height="22" rx="4" fill="#fff" stroke="#9CC2E2"/><text x="40" y="76" text-anchor="middle" font-size="13" fill="#2C5D8A">冰塊</text></g>`;}
+  [["k",210,"#2B2B2B","黑布"],["w",470,"#F7F7F7","白布"]].forEach(([c,x,fill,nm])=>{const T=radT(c,t);
+    s+=`<rect x="${x-4}" y="120" width="8" height="140" rx="4" fill="#EEF2F6" stroke="#8A97A8"/>`;
+    s+=`<rect x="${x-34}" y="196" width="68" height="70" rx="14" fill="${fill}" stroke="#566273" stroke-width="2"/>`;
+    s+=`<text x="${x}" y="292" text-anchor="middle" font-size="15" font-weight="700" fill="#1B2430">${nm}</text>`;
+    s+=`<g transform="translate(${x-52} 140)"><rect width="104" height="32" rx="8" fill="#1B2430"/><text x="52" y="22" text-anchor="middle" font-size="18" font-weight="700" fill="#fff">${T.toFixed(1)} °C</text></g>`;});
+  s+=`<text x="340" y="300" text-anchor="middle" font-size="14" font-weight="700" fill="#B3261E">${t.toFixed(1)} 分鐘</text>`;
+  s+=radGraph(t,110,320,520,180);
+  return s;}
+
+function draw(){let s="";
+  if(scene.kind==="cond")s=drawCond();else if(scene.kind==="conv")s=drawConv();else if(scene.kind==="rad")s=drawRad();
+  else s=`<rect width="680" height="560" fill="#fff"/>`;$("svg").innerHTML=s;}
+/* 動畫：k 是 st 裡的時間欄位，max 終點，rate 每秒前進多少，until 停在哪 */
+function runSim(k,until,rate,onEnd){cancelAnimationFrame(anim);scene.run=true;let last=performance.now();
+  const f=now=>{const dt=Math.min(0.1,(now-last)/1000);last=now;st[k]=Math.min(until,st[k]+dt*rate);draw();
+    if(st[k]>=until||!scene.run){scene.run=false;save();draw();if(onEnd)onEnd();idle();return;}anim=requestAnimationFrame(f);};
+  anim=requestAnimationFrame(f);}
+/* 傳導的粒子在不加熱時也一直振動（只重畫，不改時間） */
+function idle(){if(scene.kind!=="cond"&&scene.kind!=="conv")return;cancelAnimationFrame(anim);
+  const f=()=>{if(scene.run)return;if(scene.kind==="conv"&&!(st.conv>=TUBES[1].boil))return;draw();anim=requestAnimationFrame(f);};
+  if(scene.kind==="conv"){/* 對流在沸騰後色紙繼續繞圈 */
+    let last=performance.now();const g=now=>{if(scene.run||scene.kind!=="conv")return;const dt=Math.min(0.1,(now-last)/1000);last=now;
+      if(st.conv>=VT){st.convLoop=(st.convLoop||0)+dt*6;}draw2();anim=requestAnimationFrame(g);};
+    if(st.conv>=VT)anim=requestAnimationFrame(g);return;}
+  anim=requestAnimationFrame(f);}
+function draw2(){/* 對流結束後讓色紙繼續動：借用時間值 */
+  const keep=st.conv;st.conv=VT+((st.convLoop||0)%36);draw();st.conv=keep;}
+
+/* ===== 隨機（每位學生一組固定的亂數，重新整理不會變） ===== */
+function hashStr(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;}
+function rngOf(key){let a=hashStr(st.seed+"|"+key);return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function shuf(key,arr){const r=rngOf(key),a=arr.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function pickN(key,arr,n){return shuf(key,arr).slice(0,n);}
+/* 文字清單 → 選項；第一個是正確答案（id 為 o0），出題時再打亂 */
+const L=arr=>arr.map((t,j)=>["o"+j,t]);
+
+/* ===== 步驟 ===== */
+const STEPS=[];const add=o=>STEPS.push(o);
+let CUR=[]; /* 這一步要計分的題目 */
+function opts(key,list,cur,col){return `<div class="opts${col?" col":""}" data-key="${key}">${list.map(([v,l])=>`<button type="button" class="opt" data-v="${v}" aria-pressed="${cur===v}">${l}</button>`).join("")}</div>`;}
+function bindOpts(fn,root){(root||document.querySelector(".side")).querySelectorAll(".opts[data-key]").forEach(g=>{if(g.dataset.b)return;g.dataset.b=1;g.addEventListener("click",e=>{const b=e.target.closest(".opt");if(!b)return;
+  g.querySelectorAll(".opt").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));fn(g.dataset.key,b.dataset.v);save();navState();});});}
+/* 有標準答案的選擇題：選項隨機排列，選完立即回饋，答對才顯示說明；第一次作答就記分 */
+const QA={};
+function regQA(key,ans,why){QA[key]={ans,why};}
+function qa(key,q,list,ans,why,o){
+  o=o||{};regQA(key,ans,why);CUR.push(key);const cur=st.q[key];
+  let ls=o.fixed?list:shuf("opt:"+key,list);
+  if(o.lab)ls=ls.map(([v,t],j)=>[v,"("+"ABCD"[j]+") "+t]);
+  return `<div class="stmt" data-qa="${key}"><b>${q}</b>${opts(key,ls,cur,o.col)}<p class="fb ${cur?(cur===ans?"good":"bad"):""}" id="fb_${key}">${cur?fbText(key,cur===ans):""}</p></div>`;
+}
+/* 回饋：提醒第一次作答會影響小組的評分 */
+const G1=()=>isAdv()?"答對了！第一次就答對，在顧問 PK 拿到這題的分數。":"答對了！第一次就答對，幫小組拿到這題的分數。";
+const B1=()=>isAdv()?"第一次答錯了，這題在顧問 PK 不得分。":"第一次答錯了，這題不得分，會拉低小組的平均。";
+const LATE="答對了！（這題第一次答錯，不得分）";
+function fbText(k,ok){const f=st.first[k],why=(QA[k]&&QA[k].why)||"";
+  if(ok)return (f===false?LATE:G1())+why;
+  return (f===false?B1():"")+"再想一想，換一個答案試試。";}
+function mark(k,ok){if(st.first[k]===undefined){st.first[k]=ok;st.sec[k]=STEPS[st.i].sec||STEPS[st.i].k;save();ping();}}
+function bindQA(){bindOpts((k,v)=>{st.q[k]=v;const f=$("fb_"+k);if(f&&QA[k]){const ok=v===QA[k].ans;mark(k,ok);f.className="fb "+(ok?"good":"bad");f.textContent=fbText(k,ok);scoreChip();}});}
+const qOk=(...ks)=>ks.every(k=>QA[k]&&st.q[k]===QA[k].ans);
+
+/* 數字填答（可附提示）：按「對答案」或離開輸入框時判斷，第一次判斷就記分 */
+const HINT={};
+const INANS={};
+function inp(key,ans,w,hint){if(hint)HINT[key]=hint;INANS[key]=ans;CUR.push(key);const v=st.in[key];
+  return `<input class="${v!=null&&v!==""&&num(v)===ans?"ok":v?"no":""}" data-in="${key}" data-ans="${ans}" inputmode="decimal" value="${esc(v??"")}" style="width:${w||96}px" aria-label="填答">`;}
+function hintBox(key){return `<p class="hint" id="h_${key}" hidden>提示：${HINT[key]||""}</p>`;}
+function inFb(key,lab){const f=st.first[key],ok=num(st.in[key])===num(INANS[key]);lab=lab||"";
+  const t=f===undefined?"":ok?(f?G1():LATE):(f===false?B1():"")+"把數字改對才能繼續。";
+  return `<p class="fb ${f===undefined?"":ok?"good":"bad"}" id="if_${key}" data-lab="${lab}">${t?lab+t:""}</p>`;}
+function bindInp(){document.querySelectorAll(".side input[data-in]").forEach(el=>{
+  const k=el.dataset.in,check=()=>{if(!el.value)return;const ok=num(el.value)===num(el.dataset.ans);mark(k,ok);el.className=ok?"ok":"no";const h=$("h_"+k);if(h)h.hidden=ok;
+    const f=$("if_"+k);if(f){const f1=st.first[k];f.className="fb "+(ok?"good":"bad");f.textContent=(f.dataset.lab||"")+(ok?(f1?G1():LATE):(f1===false?B1():"")+"把數字改對才能繼續。");}scoreChip();};
+  el.addEventListener("input",()=>{st.in[k]=el.value;save();const ok=num(el.value)===num(el.dataset.ans);el.className=ok?"ok":el.value?"no":"";const h=$("h_"+k);if(h&&ok)h.hidden=true;navState();});
+  el.addEventListener("change",check);
+  const b=document.querySelector(`button[data-chk="${k}"]`);if(b)b.addEventListener("click",check);});}
+const inOk=(...ks)=>ks.every(k=>{const el=document.querySelector(`input[data-in="${k}"]`);return el&&num(st.in[k])===num(el.dataset.ans);});
+/* 離開這一步時，還沒記分的題目以當下對錯記分 */
+function markLeft(){CUR.forEach(k=>{if(st.first[k]!==undefined)return;
+  if(QA[k]&&st.q[k])mark(k,st.q[k]===QA[k].ans);
+  else{const el=document.querySelector(`input[data-in="${k}"]`);if(el&&st.in[k])mark(k,num(st.in[k])===num(el.dataset.ans));}});}
+
+
+
+/* ===== 題庫 ===== */
+const WAY=[["c","傳導"],["v","對流"],["r","輻射"]];
+/* 生活中的熱傳播（抽 5 題） */
+const LIFE=[
+  {id:"chair",q:"夏天坐在曬過太陽的鐵椅上，屁股覺得很燙。",a:"c",why:"鐵椅直接碰到身體，熱經由接觸的物質傳過來，是傳導。"},
+  {id:"yam",q:"窯烤地瓜時，用熱燙的灰燼把地瓜包起來烤熟。",a:"c",why:"灰燼直接接觸地瓜，熱經由接觸傳進地瓜，是傳導。"},
+  {id:"spoon",q:"用金屬湯匙攪拌熱湯，湯匙柄很快就變燙。",a:"c",why:"熱沿著金屬湯匙從湯傳到柄，湯匙本身沒有移動，是傳導。"},
+  {id:"cup",q:"冬天雙手握著熱飲杯，手慢慢變暖。",a:"c",why:"手直接接觸杯子，熱經由接觸傳到手上，是傳導。"},
+  {id:"fire",q:"火災現場附近，常常會颳起強風。",a:"v",why:"失火處的空氣受熱上升，四周的冷空氣流過來補充，空氣流動形成風，是對流。"},
+  {id:"ac",q:"冷氣機裝在牆壁高處，整個房間很快就涼了。",a:"v",why:"冷空氣密度大往下沉，熱空氣往上升，空氣流動讓房間變涼，是對流。"},
+  {id:"pot",q:"燒開水時，鍋底的水受熱往上升，整鍋水慢慢變熱。",a:"v",why:"受熱的水上升、冷水下沉，水流動把熱帶到各處，是對流。"},
+  {id:"blow",q:"熱湯太燙時，對著湯吹氣，湯涼得比較快。",a:"v",why:"吹氣讓湯面上的空氣流動，把熱帶走，是對流。"},
+  {id:"sun",q:"太陽的熱傳到地球。",a:"r",why:"太陽和地球之間大部分是真空，熱不靠物質傳遞，是輻射。"},
+  {id:"stove",q:"站在火爐旁邊（沒有碰到），臉被烤得熱熱的。",a:"r",why:"沒有接觸火爐，熱直接從火爐傳到臉上，是輻射。"},
+  {id:"umb",q:"大太陽下撐傘，覺得涼快多了。",a:"r",why:"傘擋住了太陽直接照過來的熱，擋的是輻射。"}
+];
+/* 保溫瓶（固定 3 題） */
+const FLASK=[
+  {id:"vac",q:"甲：瓶子做成雙層，中間抽成真空。這樣做主要是為了……",o:["真空裡沒有物質，熱無法以傳導的方式傳出瓶外","反射瓶內的輻射熱","讓瓶內的水產生對流","讓瓶子比較輕"],why:"真空中沒有物質，熱就不能靠傳導傳出去。"},
+  {id:"silver",q:"乙：瓶壁鍍上一層亮亮的銀。這樣做主要是為了……",o:["反射輻射熱，熱不容易以輻射的方式傳出","讓熱傳導得更快","讓空氣流進瓶子裡","讓瓶子比較好看"],why:"光亮的銀面會反射輻射熱，防止熱以輻射的方式散失。"},
+  {id:"lid",q:"丙：瓶口做得比較窄，再用瓶蓋蓋緊。這樣做主要是為了……",o:["減少瓶內和外面空氣的流動，防止熱以對流的方式散失","讓瓶內的空氣比較容易流出去","讓陽光照進瓶子裡","讓熱更快傳到瓶蓋"],why:"蓋緊瓶蓋，熱空氣就不能流出去，防止對流散熱。"}
+];
+/* 生活中的保溫與散熱（抽 2 題） */
+const KEEP=[
+  {id:"quilt",q:"冬天把棉被曬得蓬鬆，蓋起來比較暖。主要原因是……",o:["蓬鬆的棉被裡有很多空氣，空氣是熱的不良導體，又被困住不能流動","棉被曬過太陽會自己發熱","蓬鬆的棉被比較重","棉被裡的空氣會產生對流，把熱帶進來"],why:"棉被本身不會發熱；被困住的空氣不容易傳熱，身體的熱就不容易散失。"},
+  {id:"handle",q:"炒菜鍋的把手，常用木頭或塑膠做。原因是……",o:["木頭和塑膠是熱的不良導體，熱不容易傳到手上","木頭和塑膠是熱的良導體","木頭和塑膠會反射輻射熱","這樣鍋子比較容易加熱"],why:"把手用熱的不良導體做成，熱不容易從鍋子傳到手上。"},
+  {id:"light",q:"夏天在大太陽下，穿淺色衣服比穿深色衣服涼快。原因是……",o:["淺色衣服比較不容易吸收太陽的輻射熱","淺色衣服是熱的良導體","淺色衣服會讓空氣產生對流","淺色衣服的比熱比較小"],why:"深色容易吸收輻射熱，淺色比較不容易吸熱，所以比較涼快。"},
+  {id:"heater",q:"冬天用的暖氣機，通常放在比較低的地方。原因是……",o:["熱空氣會上升、冷空氣下沉，形成對流，整個房間比較快變暖","熱空氣會往下沉","放在低處比較容易傳導","放在低處輻射比較強"],why:"暖氣放低處，熱空氣上升、冷空氣下沉，對流讓整個房間變暖。"},
+  {id:"foil",q:"夏天機車停在太陽下，坐墊上鋪一層亮亮的鋁箔隔熱墊。這是為了……",o:["反射太陽的輻射熱，坐墊比較不燙","讓坐墊更快把熱傳導出去","讓坐墊下的空氣產生對流","鋁箔會吸收很多熱"],why:"亮面的鋁箔會反射太陽的輻射熱。"}
+];
+/* 迷思題（第 1 題固定，其餘隨機抽 2 題） */
+const MYTH0={id:"core",q:"教室裡的鐵椅和木椅放了一整晚。早上摸鐵椅比較冰，所以鐵椅的溫度比木椅低。這個說法對嗎？",o:["不對：兩張椅子的溫度一樣；鐵是熱的良導體，把手上的熱很快傳走，摸起來才比較冰","對：鐵椅的溫度比較低","對：鐵會一直放出冷","不對：木椅的溫度比較低"],why:"放了一整晚，兩張椅子都和室溫一樣（熱平衡）。鐵傳熱快，手上的熱一下子被帶走，所以覺得冰。"};
+const MYTHS=[
+  {id:"coat",q:"穿羽絨外套會覺得暖，是因為……",o:["外套裡有很多空氣，不容易傳熱，減少身體的熱散失","外套會自己產生熱","外套把外面的冷擋在外面，冷不會傳進來","外套是熱的良導體"],why:"外套本身不會產生熱，它讓身體的熱不容易散失。熱是從高溫傳到低溫，沒有「冷」在傳。"},
+  {id:"vac",q:"小華說：「熱一定要靠物質才能傳過去。」這個說法對嗎？",o:["不對：輻射不需要介質，太陽的熱可以穿過真空傳到地球","對：沒有物質就不能傳熱","對：太陽的熱是靠空氣傳到地球的","不對：只有傳導不需要物質"],why:"傳導和對流都要靠物質，輻射不需要，所以太陽的熱能穿過真空傳到地球。"},
+  {id:"rise",q:"熱空氣會上升，原因是……",o:["空氣受熱膨脹、密度變小，所以上升；冷空氣密度大而下沉","熱本身就是會往上跑","熱空氣比較重","熱空氣的粒子變大了"],why:"空氣受熱膨脹，密度變小就往上升，周圍密度大的冷空氣下沉補充。"},
+  {id:"ice",q:"想讓冰塊融得慢一點，用厚毛巾把冰塊包起來，冰會……",o:["融得比較慢，毛巾減少外面的熱傳進冰塊","融得比較快，因為毛巾很溫暖","融得一樣快","馬上就融化"],why:"毛巾是熱的不良導體，外面的熱不容易傳進去，冰就融得慢。毛巾本身不會產生熱。"},
+  {id:"solid",q:"固體也可以靠對流的方式傳熱嗎？",o:["不行：固體的粒子不能自由流動，對流只發生在液體和氣體","可以：固體和液體一樣會流動","可以：只要加熱得夠久","只有金屬可以"],why:"對流要靠物質流動，固體不能流動，主要靠傳導傳熱。"}
+];
+
+function whoText(seat){const w=who(seat);if(+seat===99)return "老師測試模式：成績會送到試算表，組別記為「測試」。";return `${seat} 號・${grpLabel(w[0])}・${w[1]}${/顧問/.test(w[1])?"（參加顧問 PK，不算進小組）":""}。不是你的話，請改點正確的座號。`;}
+
+/* 1 開始 */
+add({k:"開始",scene:{kind:"none"},render:()=>`
+  <h2>熱的傳播探究站</h2>
+  <div class="stmt"><b>點你的座號</b>${opts("seatpick",SEATS.map(n=>[String(n),n===99?"老師測試":String(n)]),String(st.seat||""))}
+    <p class="fb ${st.seat?"good":""}" id="who">${st.seat?whoText(st.seat):"組別會依老師的分組名單自動帶入。"}</p>
+    <button type="button" class="btn primary" id="seatOK" ${st.seat?"":"hidden"}>${st.seatOK?"✓ 已確認":"我確定是這個座號"}</button></div>
+  <p>今天要做三個實驗：<b>加熱三種棒子</b>、<b>加熱兩支試管裡的水</b>、<b>用燈照黑布和白布</b>，看看熱是用哪些方式從高溫處跑到低溫處的。</p>
+  <div class="tip"><b>每一題第一次的答案，都會算分</b><span>答錯可以再改，但那一題就拿不到分數。小組成績用「出席組員的平均」計算；顧問不算進小組，另外進行「顧問 PK」。想清楚再作答！</span></div>`,
+  bind:()=>{bindOpts((k,v)=>{st.seat=v;st.group=grpOf(v);st.seatOK=false;save();const w=$("who");w.className="fb good";w.textContent=whoText(v);const c=$("seatOK");c.hidden=false;c.textContent="我確定是這個座號";navState();});
+    $("seatOK").addEventListener("click",e=>{if(!st.seat)return;st.seatOK=true;save();e.target.textContent="✓ 已確認";navState();ping();});},
+  ok:()=>!!st.group&&!!st.seat&&!!st.seatOK});
+
+/* 2 開場：鐵椅與木椅（不算分） */
+const OPEN=[["A","兩張椅子的溫度一樣，只是鐵把手上的熱傳走得比較快"],["B","鐵椅的溫度比較低"],["C","木椅會自己產生一點熱"],["D","我不知道"]];
+add({k:"開場",scene:{kind:"none"},render:()=>`
+  <h2>鐵椅比木椅冰，鐵椅的溫度比較低嗎？</h2>
+  <div class="big">冬天早上走進教室，摸摸放了一整晚的<b>鐵椅</b>和<b>木椅</b>：鐵椅摸起來冰冰的，木椅沒那麼冰。鐵椅的溫度真的比較低嗎？</div>
+  <p>先選一個你的想法。這題<b>不算分</b>，下課前我們會回來看。</p>
+  ${opts("open",shuf("opt:open",OPEN.slice(0,3)).concat([OPEN[3]]),st.q.open,true)}`,
+  bind:()=>bindOpts((k,v)=>{st.q[k]=v;}),
+  ok:()=>!!st.q.open});
+
+/* 3 名詞定義 */
+add({k:"名詞定義",sec:"傳導",scene:{kind:"none"},render:()=>`
+  <h2>先把名詞的定義抄下來</h2>
+  <div class="tip"><b>翻開課本 5-5</b><span>找到「傳導」「對流」「輻射」的意思，抄在活動指引的「名詞定義」欄。抄完再回答下面這一題。</span></div>
+  ${qa("def","熱從物體的高溫處經由物質傳到低溫處，物質本身沒有移動。這種傳熱方式叫做什麼？",[["a","傳導"],["b","對流"],["c","輻射"],["d","熱平衡"]],"a","熱經由物質傳遞、物質本身不移動，就是傳導。")}`,
+  bind:()=>bindQA(),
+  ok:()=>qOk("def")});
+
+/* 4 實驗・傳導 */
+add({k:"實驗・傳導",sec:"傳導",scene:{kind:"cond"},render:()=>{
+  const fin=st.cond>=CT;
+  return `<h2>三根棒子，哪一根的圖釘先掉？</h2>
+  <p>金屬棒、玻璃棒、木棒一樣長，左端<b>一起加熱</b>。棒上每隔 4 公分用蠟黏一根圖釘。</p>
+  <div class="stmt"><b>先猜猜看：哪一根的圖釘最先掉下來？（不算分）</b>${opts("predC",[["metal","金屬棒"],["glass","玻璃棒"],["wood","木棒"],["same","三根差不多"]],st.q.predC)}</div>
+  <div class="row"><button class="btn primary" id="go" type="button" ${fin||!st.q.predC?"disabled":""}>${fin?"✓ 加熱完成":st.cond>0?"繼續加熱":"開始加熱"}</button><button class="btn" id="pause" type="button" ${fin?"disabled":""}>暫停</button></div>
+  ${fin?`<div class="card"><b>${st.q.predC==="metal"?"你猜對了！":"結果和你猜的不一樣："}金屬棒的圖釘一根接一根掉下來，玻璃棒和木棒的圖釘都還在。</b><span>看看左下角：金屬棒裡的粒子都停在原位振動，靠近加熱端的振動得比較厲害。</span></div>
+  ${qa("c1","金屬棒上的圖釘，是依照什麼順序掉下來的？",L(["從靠近火焰的一端開始，一根接一根往另一端","從離火焰最遠的一端開始","全部同時掉下來","沒有一定的順序"]),"o0","熱從高溫的加熱端，沿著金屬棒傳到低溫的另一端。",{col:true,lab:true})}
+  ${qa("c2","熱沿著金屬棒傳過去時，金屬棒裡的粒子有沒有跟著跑到另一端？",L(["沒有：粒子在原位振動，把能量一個傳一個傳過去","有：熱的粒子跑到另一端","有：整根金屬棒往右移動","沒有：粒子完全不動"]),"o0","傳導時物質本身不移動，粒子在原位振動，把能量傳給旁邊的粒子。",{col:true,lab:true})}
+  ${qa("c3","這個實驗中，哪一種材料是「熱的良導體」？",L(["金屬","玻璃","木頭","三種都是"]),"o0","金屬傳熱快，是熱的良導體；玻璃、木頭傳熱很慢，是熱的不良導體。",{col:true,lab:true})}`:`<p class="note">加熱完成後，會出現問題。</p>`}`;},
+  bind:()=>{bindOpts((k,v)=>{st.q[k]=v;if(k==="predC"){const g=$("go");if(g&&st.cond<CT)g.disabled=false;}});
+    $("go").addEventListener("click",()=>{if(st.cond>=CT)return;$("go").disabled=true;runSim("cond",CT,10,()=>render());});
+    $("pause").addEventListener("click",()=>{scene.run=false;const g=$("go");if(g&&st.cond<CT){g.disabled=false;g.textContent="繼續加熱";}});
+    bindQA();idle();},
+  ok:()=>st.cond>=CT&&qOk("c1","c2","c3")});
+
+/* 5 實驗・對流 */
+add({k:"實驗・對流",sec:"對流",scene:{kind:"conv"},render:()=>{
+  const fin=st.conv>=VT;
+  return `<h2>加熱試管的底部和中央，色紙怎麼動？</h2>
+  <p>兩支試管裝滿水，水裡放碎色紙。<b>甲</b>加熱試管底部，<b>乙</b>加熱試管中央。看色紙怎麼移動。</p>
+  <div class="row"><button class="btn primary" id="go" type="button" ${fin?"disabled":""}>${fin?"✓ 兩支都沸騰了":st.conv>0?"繼續加熱":"開始加熱"}</button><button class="btn" id="pause" type="button" ${fin?"disabled":""}>暫停</button></div>
+  ${fin?`${qa("v1","哪一支試管的水比較快沸騰？",L(["乙（加熱中央）：只有加熱處以上的水要變熱","甲（加熱底部）","兩支一樣快","都不會沸騰"]),"o0","加熱中央時，熱水上升只帶動上半部的水，要加熱的水比較少，所以比較快沸騰。",{col:true,lab:true})}
+  ${qa("v2","沸騰後，甲試管（加熱底部）的色紙怎麼動？",L(["整支試管的色紙都在上下繞圈","只有上半部的色紙在動","色紙一直停在水面","色紙都沉在底部不動"]),"o0","從底部加熱，熱水從底部上升、冷水下沉，整支試管都有對流。",{col:true,lab:true})}
+  ${qa("v3","乙試管（加熱中央）下半部的色紙呢？",L(["幾乎不動：對流只發生在加熱處以上","也一直繞圈","全部浮到水面","往下沉到底"]),"o0","熱水往上升，不會往下跑，所以加熱處以下的水幾乎沒有對流。",{col:true,lab:true})}
+  ${qa("v4","水受熱後為什麼會往上升？",L(["水受熱膨脹、密度變小，所以上升；冷水密度大而下沉","熱本身會往上跑","熱水比較重","色紙把水往上推"]),"o0","受熱的水密度變小而上升，冷水密度大而下沉，水流動把熱帶到各處，這就是對流。",{col:true,lab:true})}`:`<p class="note">兩支試管都沸騰後，會出現問題。</p>`}`;},
+  bind:()=>{$("go").addEventListener("click",()=>{if(st.conv>=VT)return;$("go").disabled=true;runSim("conv",VT,9,()=>render());});
+    $("pause").addEventListener("click",()=>{scene.run=false;const g=$("go");if(g&&st.conv<VT){g.disabled=false;g.textContent="繼續加熱";}});
+    bindQA();idle();},
+  ok:()=>st.conv>=VT&&qOk("v1","v2","v3","v4")});
+
+/* 6 實驗・輻射 */
+add({k:"實驗・輻射",sec:"輻射",scene:{kind:"rad"},render:()=>{
+  const half=st.rad>=10,fin=st.rad>=RT;
+  return `<h2>黑布和白布，哪一個比較容易變熱？</h2>
+  <p>兩支溫度計分別用<b>黑布</b>、<b>白布</b>包住，放在燈下照 10 分鐘；接著<b>關燈</b>，移到冰塊旁邊 10 分鐘。</p>
+  <div class="stmt"><b>先猜猜看：照燈的時候，哪一支溫度計升溫比較快？（不算分）</b>${opts("predR",[["k","黑布"],["w","白布"],["same","一樣快"]],st.q.predR)}</div>
+  <div class="row"><button class="btn primary" id="go" type="button" ${half||!st.q.predR?"disabled":""}>${half?"✓ 照燈完成":st.rad>0?"繼續照燈":"💡 開燈照 10 分鐘"}</button>
+  <button class="btn primary" id="go2" type="button" ${!half||fin?"disabled":""}>${fin?"✓ 完成":st.rad>10?"繼續":"🧊 關燈、移到冰塊旁"}</button></div>
+  ${half?qa("r1","照燈的 10 分鐘裡，哪一支溫度計升溫比較快？",L(["黑布包住的：深色容易吸收輻射熱","白布包住的","兩支一樣快","兩支都沒有升溫"]),"o0","黑色、深色的物體容易吸收輻射熱，升溫比較快。",{col:true,lab:true}):""}
+  ${fin?`${qa("r2","移到冰塊旁之後，哪一支溫度計降溫比較快？",L(["黑布包住的：深色容易吸熱，也容易放熱","白布包住的","兩支一樣快","兩支都沒有降溫"]),"o0","深色的物體容易吸收輻射熱，也容易放出輻射熱，所以降溫也比較快。",{col:true,lab:true})}
+  ${qa("r3","燈和布並沒有接觸，熱是怎麼從燈傳到布上的？",L(["輻射：不需要介質，熱直接從燈傳到布上","傳導：熱經由燈和布之間的物質傳過去","對流：熱空氣往下流到布上","熱沒有傳過去"]),"o0","輻射不需要介質，熱直接從熱源傳出去，就像太陽的熱穿過真空傳到地球。",{col:true,lab:true})}`:""}`;},
+  bind:()=>{bindOpts((k,v)=>{st.q[k]=v;if(k==="predR"){const g=$("go");if(g&&st.rad<10)g.disabled=false;}});
+    $("go").addEventListener("click",()=>{if(st.rad>=10)return;$("go").disabled=true;runSim("rad",10,1.25,()=>render());});
+    $("go2").addEventListener("click",()=>{if(st.rad<10||st.rad>=RT)return;$("go2").disabled=true;runSim("rad",RT,1.25,()=>render());});
+    bindQA();},
+  ok:()=>st.rad>=RT&&qOk("r1","r2","r3")});
+
+/* 7 教師導學 A */
+add({k:"教師導學 A",scene:{kind:"none"},render:()=>`
+  <h2>🛑 停！抬頭看老師</h2>
+  <div class="gate"><span>老師會比較傳導、對流、輻射三種方式：要不要靠物質、物質有沒有移動、主要發生在哪些狀態，再說明保溫瓶怎麼同時阻擋三種方式。請寫在活動指引的「教師導學 A」框裡。</span>
+  <b>老師講完後會在電腦上開放，這一頁會自動解鎖，不用輸入密碼。</b>
+  <div class="field" id="bk" style="max-width:220px" hidden><span class="lab">連不上網路時：輸入老師給的備用碼</span><input id="code" inputmode="numeric" aria-label="備用碼"></div></div>
+  <p class="fb${st.gA?" good":""}" id="fb" role="status">${st.gA?"老師已開放，可以繼續了！":"⏳ 等老師開放中……"}</p>`,
+  bind:()=>{if(!st.gA)pollGate();$("code").addEventListener("input",e=>{if(e.target.value.trim()===dayCode())openGate();});},
+  ok:()=>st.gA});
+
+/* 8 練習・生活中的熱傳播 */
+add({k:"練習・生活中的熱傳播",sec:"生活中的熱傳播",scene:{kind:"none"},render:()=>{
+  const ls=pickN("life",LIFE,5);
+  return `<h2>這是哪一種傳熱方式？</h2>
+  <div class="card"><span><b>傳導</b>：經由接觸的物質傳熱，物質不移動</span><span><b>對流</b>：液體或氣體流動，把熱帶走</span><span><b>輻射</b>：不需要介質，熱直接傳出去</span></div>
+  ${ls.map((x,i)=>qa("W_"+x.id,(i+1)+". "+x.q,WAY,x.a,x.why,{fixed:true})).join("")}`;},
+  bind:()=>bindQA(),
+  ok:()=>CUR.every(k=>qOk(k))});
+
+/* 9 練習・保溫與散熱 */
+function flaskSvg(){return `<svg class="graph" viewBox="0 0 520 300" role="img" aria-label="保溫瓶剖面圖" style="max-width:420px">
+  <rect width="520" height="300" fill="#fff"/>
+  <rect x="190" y="18" width="80" height="34" rx="6" fill="#9AA5B3" stroke="#566273" stroke-width="2"/>
+  <path d="M160 70 L160 270 Q160 286 176 286 L284 286 Q300 286 300 270 L300 70 Q300 58 284 58 L270 58 L270 52 L190 52 L190 58 L176 58 Q160 58 160 70 Z" fill="#E9ECF0" stroke="#566273" stroke-width="2"/>
+  <path d="M176 78 L176 262 Q176 270 184 270 L276 270 Q284 270 284 262 L284 78" fill="#fff" stroke="#7D8A9B" stroke-width="3" stroke-dasharray="1 0"/>
+  <path d="M184 78 L184 256 Q184 262 190 262 L270 262 Q276 262 276 256 L276 78" fill="#DCEBF8" stroke="#B9C3CF" stroke-width="3"/>
+  <line x1="200" y1="58" x2="200" y2="78" stroke="#566273" stroke-width="2"/><line x1="260" y1="58" x2="260" y2="78" stroke="#566273" stroke-width="2"/>
+  <line x1="168" y1="160" x2="90" y2="160" stroke="#1B2430"/><text x="20" y="150" font-size="16" font-weight="900" fill="#2C5D8A">甲</text><text x="20" y="170" font-size="15" fill="#1B2430">真空夾層</text>
+  <line x1="281" y1="200" x2="370" y2="200" stroke="#1B2430"/><text x="376" y="196" font-size="16" font-weight="900" fill="#2C5D8A">乙</text><text x="376" y="216" font-size="15" fill="#1B2430">鍍銀的瓶壁</text>
+  <line x1="272" y1="34" x2="370" y2="34" stroke="#1B2430"/><text x="376" y="30" font-size="16" font-weight="900" fill="#2C5D8A">丙</text><text x="376" y="50" font-size="15" fill="#1B2430">窄瓶口＋瓶蓋</text>
+  <text x="230" y="180" text-anchor="middle" font-size="14" fill="#2C5D8A">熱水</text></svg>`;}
+add({k:"練習・保溫與散熱",sec:"保溫與散熱",scene:{kind:"none"},render:()=>{
+  const ks=pickN("keep",KEEP,2);
+  return `<h2>保溫瓶怎麼讓熱水不容易變冷？</h2>
+  <p>保溫就是想辦法同時擋住<b>傳導、對流、輻射</b>。看看保溫瓶的三個設計：</p>
+  ${flaskSvg()}
+  ${FLASK.map((x,i)=>qa("F_"+x.id,(i+1)+". "+x.q,L(x.o),"o0",x.why,{col:true,lab:true})).join("")}
+  <h2 style="font-size:19px">生活中的保溫與散熱</h2>
+  ${ks.map((x,i)=>qa("K_"+x.id,(i+4)+". "+x.q,L(x.o),"o0",x.why,{col:true,lab:true})).join("")}`;},
+  bind:()=>bindQA(),
+  ok:()=>CUR.every(k=>qOk(k))});
+
+/* 10 迷思題 */
+const OPEN_TXT=Object.fromEntries(OPEN);
+add({k:"迷思題",sec:"迷思題",scene:{kind:"none"},render:()=>{
+  const ms=[MYTH0].concat(pickN("myth",MYTHS,2));
+  return `<h2>想一想，選一個答案</h2>
+  ${st.q.open?`<div class="tip"><b>開場時你的想法</b><span>${OPEN_TXT[st.q.open]||""}</span></div>`:""}
+  ${ms.map((x,i)=>qa("M_"+x.id,(i+1)+". "+x.q,L(x.o),"o0",x.why,{col:true,lab:true})).join("")}`;},
+  bind:()=>bindQA(),
+  ok:()=>CUR.every(k=>st.q[k])});
+
+/* 11 完成 */
+const SECS=["傳導","對流","輻射","生活中的熱傳播","保溫與散熱","迷思題"];
+
+/* 把成績送到老師自己的 Google 試算表（只送組別、座號、分數和各區答對題數） */
+let sending=false;
+function sendUI(){const el=$("sendSt");if(!el)return;
+  if(sending){el.className="fb";el.textContent="正在把成績送到老師的試算表……";return;}
+  if(st.sent==="ok"){el.className="fb good";el.textContent="✓ 成績已經送到老師的試算表。";return;}
+  if(st.sent==="fail"){el.className="fb bad";el.innerHTML='成績還沒有送出，可能是網路不穩。 <button type="button" class="btn sm" id="resend">再送一次</button>';$("resend").addEventListener("click",sendScore);}}
+function sendScore(){
+  if(!SHEET_URL||sending||st.sent==="ok")return;
+  const R=result(),t=new Date(st.done||Date.now()),z=n=>String(n).padStart(2,"0");
+  const cb="sq55cb"+Date.now(),p=new URLSearchParams({u:UNIT,id:st.seed,g:st.group,s:st.seat,sc:R.score,ok:R.ok,n:R.n,
+    t:`${t.getFullYear()}/${z(t.getMonth()+1)}/${z(t.getDate())} ${z(t.getHours())}:${z(t.getMinutes())}`,callback:cb});
+  SECS.forEach((x,i)=>{const b=R.by[x]||{ok:0,n:0};p.set("r"+i,b.ok+"/"+b.n);});
+  const el=document.createElement("script");let fin=false;
+  const end=ok=>{if(fin)return;fin=true;sending=false;window[cb]=()=>{};el.remove();st.sent=ok?"ok":"fail";save();sendUI();};
+  window[cb]=r=>end(!!(r&&r.ok));el.onerror=()=>end(false);setTimeout(()=>end(false),15000);
+  sending=true;sendUI();el.src=SHEET_URL+(SHEET_URL.includes("?")?"&":"?")+[...p].map(([k,v])=>k+"="+encodeURIComponent(v)).join("&");document.body.appendChild(el);}
+function result(){
+  const by={};SECS.forEach(s=>by[s]={ok:0,n:0});
+  Object.keys(st.first).forEach(k=>{const s=st.sec[k];if(!by[s])by[s]={ok:0,n:0};by[s].n++;if(st.first[k])by[s].ok++;});
+  let ok=0,n=0;Object.values(by).forEach(x=>{ok+=x.ok;n+=x.n;});
+  const score=n?Math.round(100*ok/n):0;
+  return {by,ok,n,score,stars:score>=85?"★★★":score>=60?"★★☆":"★☆☆"};
+}
+add({k:"完成",scene:{kind:"none"},render:()=>{
+  if(!st.done){st.done=new Date().toISOString();save();}
+  const R=result(),t=new Date(st.done);
+  const when=`${t.getMonth()+1}/${t.getDate()} ${String(t.getHours()).padStart(2,"0")}:${String(t.getMinutes()).padStart(2,"0")}`;
+  return `<h2>完成！</h2>
+  <div class="card" style="gap:10px">
+    <div class="row" style="justify-content:space-between"><b style="font-size:20px">${+st.seat===99?"老師測試":`${esc(st.seat&&who(st.seat)?grpLabel(who(st.seat)[0]):"？")}${st.seat?`・${esc(st.seat)} 號`:""}`}</b><span class="note">完成時間 ${when}</span></div>
+    <div class="row" style="align-items:baseline;gap:14px"><span style="font-size:44px;font-weight:900;line-height:1">${R.score}</span><span>分</span><span style="font-size:26px;letter-spacing:.1em">${R.stars}</span></div>
+    <span class="note">第一次就答對 ${R.ok} 題，共 ${R.n} 題</span>
+    <div class="tw"><table><thead><tr><th style="text-align:left">區塊</th><th>第一次就答對</th><th>答對率</th></tr></thead><tbody>
+    ${Object.entries(R.by).filter(([,x])=>x.n).map(([s,x])=>`<tr><td class="nm">${s}</td><td>${x.ok}／${x.n}</td><td>${Math.round(100*x.ok/x.n)}%</td></tr>`).join("")}
+    </tbody></table></div>
+  </div>
+  ${SHEET_URL?`<p class="fb" id="sendSt" role="status"></p>`:""}
+  <div class="tip"><b>請舉手給老師看這個畫面</b><span>老師也可能請你截圖上傳。</span></div>
+  <div class="card" style="font-size:17px;line-height:1.8"><b>今天的重點</b>
+  <span>熱會從高溫處傳到低溫處，傳播方式有傳導、對流、輻射三種。</span>
+  <span>傳導：熱經由物質傳遞，物質本身不移動；金屬是熱的良導體，木頭、塑膠、玻璃、空氣是熱的不良導體。固體主要靠傳導。</span>
+  <span>對流：液體或氣體受熱，密度變小而上升，冷的部分下沉，物質流動把熱帶走。</span>
+  <span>輻射：不需要介質，熱直接從熱源傳出去，可以穿過真空；深色物體容易吸熱，也容易放熱。</span>
+  <span>開場的答案：鐵椅和木椅的溫度一樣，鐵傳熱快，手上的熱很快被帶走，所以摸起來比較冰。</span>
+  <span>保溫：同時擋住傳導、對流、輻射，例如保溫瓶的真空夾層、鍍銀瓶壁和瓶蓋。</span></div>
+  <p>回家把活動指引整理成康乃爾筆記。</p>
+  <p><button type="button" class="tiny" id="reset">重新開始（下一組使用時）</button></p>`;},
+  bind:()=>{sendUI();if(st.sent!=="ok")sendScore();let armed=false;$("reset").addEventListener("click",e=>{if(!armed){armed=true;e.target.textContent="再按一次確認清除";return;}
+    try{localStorage.removeItem(KEY);}catch(_){}location.reload();});},last:true});
+
+/* ===== 導學閘門：老師在教師頁按「開放」，學生頁自動解鎖 ===== */
+function dayCode(){const d=new Date(),t=UNIT+"|"+d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();let h=7;for(const c of t)h=(h*131+c.charCodeAt(0))>>>0;return String(1000+h%9000);}
+function openGate(){st.gA=true;save();navState();ping();const f=$("fb");if(f){f.className="fb good";f.textContent="老師已開放，可以繼續了！";}}
+let gateT=null,gateFail=0;
+function pollGate(){clearTimeout(gateT);
+  const here=()=>STEPS[st.i]&&STEPS[st.i].k==="教師導學 A"&&!st.gA;
+  if(!here())return;
+  if(!SHEET_URL){const b=$("bk");if(b)b.hidden=false;return;}
+  const cb="gt"+Date.now(),el=document.createElement("script");let fin=false;
+  const end=ok=>{if(fin)return;fin=true;window[cb]=()=>{};el.remove();
+    if(!ok){gateFail++;if(gateFail>=10){const b=$("bk");if(b)b.hidden=false;}}
+    gateT=setTimeout(pollGate,3000);};
+  window[cb]=r=>{if(r&&r.open){fin=true;window[cb]=()=>{};el.remove();openGate();return;}end(!!(r&&r.ok));};
+  el.onerror=()=>end(false);setTimeout(()=>end(false),8000);
+  el.src=SHEET_URL+"?u="+encodeURIComponent(UNIT)+"&action=gate&callback="+cb+"&_="+Date.now();document.body.appendChild(el);}
+
+/* ===== 版面 ===== */
+function go(d){if(d>0)markLeft();st.i=Math.max(0,Math.min(STEPS.length-1,st.i+d));save();render();}
+function scoreChip(){const c=$("chip");if(!c)return;const ks=Object.keys(st.first);if(!ks.length||STEPS[st.i].last){c.textContent="";return;}
+  c.textContent=`${isAdv()?"顧問 PK":"我的得分"}：第一次就答對 ${ks.filter(k=>st.first[k]).length}／${ks.length} 題`;}
+function navState(){const s=STEPS[st.i],nx=$("next");if(nx)nx.disabled=!(s.ok?s.ok():true);}
+const BAR={cond:"三根棒子的左端一起加熱；棒子愈紅表示溫度愈高",conv:"甲加熱試管底部、乙加熱試管中央；看色紙怎麼移動",rad:"前 10 分鐘照燈，後 10 分鐘關燈、放到冰塊旁；下方的圖會跟著畫出來"};
+function render(){
+  const s=STEPS[st.i];cancelAnimationFrame(anim);if(scene.run){scene.run=false;save();}
+  const showLeft=s.scene.kind!=="none";
+  document.querySelector(".split").classList.toggle("noleft",!showLeft);
+  $("paneSim").classList.toggle("on",showLeft);
+  scene=Object.assign({},s.scene);draw();
+  $("bar").innerHTML=`<span>${BAR[scene.kind]||""}</span>`;
+  CUR=[];
+  let h=`<div class="step"><div class="kicker">${s.k}<span class="chip" id="chip"></span></div>${s.render()}`;
+  h+=`<div class="nav"><button type="button" class="btn" id="prev"${st.i?"":" disabled"}>上一步</button>${s.last?"":`<button type="button" class="btn primary" id="next">下一步</button>`}</div></div>`;
+  $("side").innerHTML=h;$("side").scrollTop=0;
+  if(s.bind)s.bind();
+  $("prev").addEventListener("click",()=>go(-1));
+  if($("next"))$("next").addEventListener("click",()=>go(1));
+  navState();scoreChip();ping();
+  $("progTxt").textContent=`${st.i+1}／${STEPS.length}`;
+  $("progBar").style.width=(100*(st.i+1)/STEPS.length)+"%";
+}
+if(st.i>=STEPS.length)st.i=0;
+render();
+</script>
+</body>
+</html>
