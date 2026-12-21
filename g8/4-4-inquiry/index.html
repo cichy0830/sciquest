@@ -531,6 +531,7 @@ let gateT=null,gateFail=0;
 function pollGate(g){clearTimeout(gateT);
   const here=()=>STEPS[st.i]&&STEPS[st.i].gate===g&&!st[g];
   if(!here())return;
+  if(isT()){openGate(g);return;}  /* 老師測試不用等開放 */
   if(!SHEET_URL){const b=$("bk");if(b)b.hidden=false;return;}
   jsonp({action:"gate",n:GN[g]},r=>{if(!here())return;
     if(r&&r.open){openGate(g);return;}

@@ -544,6 +544,7 @@ let gateT=null,gateFail=0;
 function pollGate(){clearTimeout(gateT);
   const here=()=>STEPS[st.i]&&STEPS[st.i].k==="教師導學 A"&&!st.gA;
   if(!here())return;
+  if(+st.seat===99){openGate();const f=$("fb");if(f)f.textContent="老師測試模式：自動解鎖，可以繼續了！";return;}  /* 老師測試不用等開放 */
   if(!SHEET_URL){const b=$("bk");if(b)b.hidden=false;return;}
   const cb="gt"+Date.now(),el=document.createElement("script");let fin=false;
   const end=ok=>{if(fin)return;fin=true;window[cb]=()=>{};el.remove();
