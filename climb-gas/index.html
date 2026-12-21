@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>爬山淹水｜自然科</title>
+<meta name="claude:search" content="國中自然科的分組答題遊戲：學生依序答題爬山，水位隨時間上漲，答對可以自己往上爬或救組員。有學生作答頁、老師控制台與投影用的戰況頁，題目引導學生先找已知、求什麼與關係再作答。類似課堂即時競賽、闖關遊戲。">
+<style>
+:root{--ink:#1d2433;--sub:#5b6478;--line:#dfe3ea;--bg:#f4f6f9;--card:#fff;--brand:#1f6fb2;--ok:#1e9e5a;--warn:#e6a100;--bad:#d64535;--sky1:#cfe8ff;--sky2:#f3f9ff;--water:#2a7fd4}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;-webkit-text-size-adjust:100%}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);background:#fff;border-radius:10px;padding:10px 14px;color:var(--ink)}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.pri{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:600}
+.wrap{max-width:860px;margin:0 auto;padding:12px}
+.hdr{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
+.hdr .who{font-weight:700}
+.hdr .sp{flex:1}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:#eef2f7;font-size:14px;white-space:nowrap}
+.pill.bad{background:#fde8e6;color:#a32a1d}.pill.ok{background:#e3f5ea;color:#13693b}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:12px 0}
+.muted{color:var(--sub);font-size:14px}
+.mtn{width:100%;display:block;background:linear-gradient(var(--sky1),var(--sky2));border-radius:12px}
+.mtn-small{height:clamp(210px,34vw,320px)}
+/* 題目 */
+.meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px;color:var(--sub)}
+.meta b{color:var(--ink);font-size:16px}
+.chips{display:flex;gap:6px;margin:10px 0 4px}
+.chip{flex:1;text-align:center;font-size:13px;padding:6px 4px;border-radius:8px;background:#eef2f7;color:var(--sub)}
+.chip.on{background:var(--brand);color:#fff;font-weight:600}.chip.done{background:#e3f5ea;color:#13693b}
+.stem{font-size:19px;line-height:2.05;margin:10px 0}
+.seg{border-radius:6px;padding:2px 2px}
+.seg.click{border-bottom:2px dashed #9aa6bb;cursor:pointer}
+.seg.click:hover{background:#fff5cc}
+.seg.sel{background:#ffe58a;border-bottom-color:#d4a000}
+.seg.kk{background:#dcebff;border-bottom:2px solid var(--brand)}
+.seg.qq{outline:2px solid var(--bad);background:#fff1ef}
+.seg.dim{color:#9aa1ad}
+.qfig{max-width:320px;width:100%;color:var(--ink);display:block;margin:6px auto}
+.qtab{border-collapse:collapse;margin:6px auto;font-size:15px}.qtab td,.qtab th{border:1px solid #c8ced8;padding:4px 7px;text-align:center}.qtab th{background:#eef2f7;font-weight:600}
+.panel{border-top:1px dashed var(--line);margin-top:10px;padding-top:12px}
+.ins{font-weight:600;margin-bottom:8px}
+.fb{margin-top:10px;padding:10px 12px;border-radius:10px;font-size:15px;line-height:1.6}
+.fb.bad{background:#fde8e6;color:#8f2418}.fb.ok{background:#e3f5ea;color:#13693b}.fb.tip{background:#fff6d6;color:#6b5200}
+.opts{display:grid;gap:8px}
+.opts button{text-align:left;font-size:17px;padding:12px 14px;line-height:1.5}
+.opts.graphs{grid-template-columns:1fr 1fr}
+.opts.graphs button{text-align:center}
+.opts button .lab{font-weight:700;margin-right:6px}
+.opts button.wrong{background:#fde8e6;border-color:#f3b4ab;color:#8f2418}
+.opts button.right{background:#e3f5ea;border-color:#8fd3ab}
+.rel button{display:block;width:100%;text-align:left;margin-bottom:8px;font-size:16px;line-height:1.5}
+.sum{background:#f7f9fc;border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:15px;line-height:1.7;margin-top:10px}
+.sum .k{color:var(--brand);font-weight:700}.sum .q{color:var(--bad);font-weight:700}.sum .r{color:#6a3fb0;font-weight:700}
+.step{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0;font-size:17px;line-height:1.6}
+.step input{width:120px;font-size:20px;padding:8px 10px;border:2px solid #b9c3d3;border-radius:10px;text-align:right}
+.step.done input{border-color:#8fd3ab;background:#e3f5ea}
+.cool{font-size:13px;color:var(--bad);margin-top:6px}
+/* 彈窗 */
+.modal{position:fixed;inset:0;background:rgba(20,30,50,.55);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
+.modal .box{background:#fff;border-radius:16px;max-width:520px;width:100%;padding:18px;max-height:90vh;overflow:auto}
+.modal h2{margin:0 0 6px;font-size:22px}
+.tg{display:grid;gap:8px;margin-top:10px}
+.tg button{display:flex;align-items:center;gap:10px;text-align:left;font-size:17px}
+.tg .bar{flex:1;font-size:13px;color:var(--sub)}
+.dot{width:14px;height:14px;border-radius:50%;display:inline-block;flex:none}
+/* 老師端 */
+.tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.gcol h3{margin:0 0 6px;font-size:16px;display:flex;align-items:center;gap:6px}
+.tcard{background:#fff;border:1px solid var(--line);border-left:8px solid #ccc;border-radius:10px;padding:8px 10px;margin-bottom:6px;font-size:14px;line-height:1.5;cursor:pointer}
+.tcard.green{border-left-color:var(--ok)}.tcard.yellow{border-left-color:var(--warn);background:#fffaea}.tcard.red{border-left-color:var(--bad);background:#fff0ee;animation:blink 1.2s infinite}
+.tcard.off{opacity:.5}
+.tcard .nm{font-weight:700;font-size:15px}
+@keyframes blink{50%{box-shadow:0 0 0 3px rgba(214,69,53,.35)}}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.ctrl input{width:90px;padding:9px;border:1px solid var(--line);border-radius:10px;font:inherit}
+/* 戰況頁 */
+body.screen{overflow:hidden;background:#0f1b2d;color:#fff}
+.scr{display:grid;grid-template-columns:1fr 300px;grid-template-rows:auto 1fr;height:100vh;gap:10px;padding:10px}
+.scr .top{grid-column:1/3;display:flex;align-items:center;gap:18px}
+.scr .top h1{margin:0;font-size:26px}
+.scr .timer{font-size:44px;font-weight:800;font-variant-numeric:tabular-nums}
+.scr .mtn{height:100%;min-height:0}
+.side{display:flex;flex-direction:column;gap:8px;min-height:0}
+.gbox{background:#182a44;border-radius:12px;padding:8px 12px;display:flex;align-items:center;gap:10px}
+.gbox .big{font-size:26px;font-weight:800;margin-left:auto}
+.feed{flex:1;overflow:hidden;background:#182a44;border-radius:12px;padding:8px 12px;font-size:15px;line-height:1.8}
+.feed div{animation:fin .5s}
+@keyframes fin{from{transform:translateY(-6px)}}
+.res{position:fixed;inset:0;background:rgba(10,18,32,.92);display:flex;align-items:center;justify-content:center;z-index:60;padding:20px}
+.res .box{background:#fff;color:var(--ink);border-radius:18px;padding:22px 26px;max-width:980px;width:100%;max-height:94vh;overflow:auto}
+.res table{width:100%;border-collapse:collapse;font-size:20px}.res td,.res th{padding:8px;border-bottom:1px solid var(--line);text-align:center}
+/* 山上的小人 */
+.pl{transition:transform 1s cubic-bezier(.3,1.4,.5,1)}
+.pl.flash circle.head{animation:flash 1s 2}
+@keyframes flash{50%{fill:#fff36b}}
+.angel{animation:float 3s ease-in-out infinite}
+@keyframes float{50%{transform:translateY(-6px)}}
+.land{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.land button{padding:22px;font-size:20px;border-radius:16px;text-align:left;line-height:1.5}
+.land button small{display:block;color:var(--sub);font-size:14px;font-weight:400}
+.err{background:#fde8e6;color:#8f2418;padding:10px 14px;border-radius:10px;margin:10px 0}
+.namegrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.namegrid button{padding:14px 8px;font-size:17px}
+#demobar{position:fixed;right:10px;bottom:10px;z-index:70;display:flex;flex-wrap:wrap;gap:4px;align-items:center;background:rgba(29,36,51,.92);color:#fff;padding:6px 8px;border-radius:12px;font-size:13px;max-width:calc(100vw - 20px)}
+#demobar button{padding:6px 9px;font-size:13px;border-radius:8px;background:#2c3650;color:#fff;border-color:#3b4766}
+#demobar button.on{background:#f1c40f;color:#1d2433;border-color:#f1c40f}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<link rel="stylesheet" href="https://cichy0830.github.io/sciquest/climb-assets/climb.css?v=202612210954">
+</head>
+<body>
+<div id="app"><div class="wrap"><p class="muted">載入中……</p></div></div>
+<script>/* 爬山淹水（表參道版）遊戲規則引擎：前端試玩與 Google Apps Script 後端共用
+   鳥居 = 格子；鬼怪追擊線 = 原本的水位；顧問開始時對半分成「陰陽師」與「鬼怪」 */
+var ENGINE = (function () {
+  var LIGHT = { yellowWrong: 2, redWrong: 3, yellowSec: 120, redSec: 180 };
+  var OXY_DEPTH = 1.5;   // 被追上後，鬼怪超過幾座鳥居時靈力歸零（被附身）
+  var BITE_PROTECT = 20000; // 被咬後的保護時間（毫秒）
+  var PUSH_FLOOR = -2;   // 陰陽師最多把鬼怪擊退到「依時間該到的位置」往下 2 座
+
+  function newState(cfg) {
+    cfg = cfg || {};
+    var duration = cfg.duration || 900, delay = cfg.delay == null ? 90 : cfg.delay;
+    var summit = cfg.summit || 20, waterEnd = cfg.waterEnd == null ? 12 : cfg.waterEnd;
+    var devil = cfg.devil == null ? 0.1 : cfg.devil, win = cfg.win == null ? 0.6 : cfg.win;
+    return {
+      v: 3,
+      game: { status: 'idle', startAt: 0, pausedAt: 0, pausedTotal: 0, endedAt: 0, unit: cfg.unit || '',
+        duration: duration, delay: delay, summit: summit, waterEnd: waterEnd, devil: devil, win: win, push: 0,
+        wBase: 0, tBase: delay, rate: waterEnd / Math.max(1, duration - delay) },
+      players: {}, qs: {}, ev: [], seq: 0
+    };
+  }
+
+  function elapsed(g, now) {
+    if (g.status === 'idle') return 0;
+    var end = g.status === 'paused' ? g.pausedAt : (g.status === 'ended' ? g.endedAt : now);
+    return Math.max(0, Math.min(g.duration * 1000, end - g.startAt - g.pausedTotal)) / 1000;
+  }
+  function phase(g, now) {
+    if (g.status === 'running' && elapsed(g, now) >= g.duration) return 'ended';
+    return g.status;
+  }
+  /* 鬼怪追擊線：依時間前進，再加上鬼怪進攻（+）與陰陽師擊退（−） */
+  function water(g, e) { return Math.max(0, g.wBase + g.rate * (e - g.tBase) + (g.push || 0)); }
+  function oxygen(pos, w) {
+    var depth = w - pos;
+    if (depth <= 0) return 1;
+    return Math.max(0, 1 - depth / OXY_DEPTH);
+  }
+  /* 引導分區：0 山腳（完整引導、答錯不退）、1 山腰（提示減少、答錯退一座）、2 山頂區（只選關係就作答） */
+  function zone(g, pos) { var s = g.summit || 20; return pos < Math.round(s * 0.35) ? 0 : pos < Math.round(s * 0.7) ? 1 : 2; }
+  function side(st, seat) { var p = st.players[String(seat)]; return p && p.side || ''; }
+  function isAngel(r) { return r && String(r.role).indexOf('顧問') >= 0; }
+  function rosterMap(roster) { var m = {}; (roster || []).forEach(function (r) { m[String(r.seat)] = r; }); return m; }
+  var SIDE_NAME = { onmyoji: '陰陽師', yokai: '鬼怪' };
+
+  function player(st, seat, now) {
+    var p = st.players[seat];
+    if (!p) { p = st.players[seat] = { pos: 0, q: 0, step: 0, wq: 0, qt: now, help: 0, last: '', res: 0, ok: 0 }; }
+    return p;
+  }
+
+  function canTarget(st, rm, actorSeat, targetSeat) {
+    var a = rm[actorSeat], t = rm[targetSeat];
+    if (!a || !t || isAngel(t)) return false;
+    var tp = st.players[targetSeat];
+    if (!tp || !tp.in) return false; /* 沒登入（缺席）的人不能被救 */
+    if (tp.pos >= st.game.summit) return false;
+    if (isAngel(a)) { if (side(st, actorSeat) !== 'onmyoji') return false; return a.role === '自由顧問' || !a.group ? true : String(t.group) === String(a.group); }
+    return String(t.group) === String(a.group);
+  }
+  function targetsFor(st, roster, actorSeat) {
+    var rm = rosterMap(roster);
+    return (roster || []).filter(function (r) { return canTarget(st, rm, actorSeat, String(r.seat)); })
+      .map(function (r) { return String(r.seat); });
+  }
+  /* 鬼怪可以咬的人：不是鬼怪自己小組、已登入、還沒到神社、不在保護期、不在起點 */
+  function biteCandidates(st, roster, biterSeat, now) {
+    var rm = rosterMap(roster), b = rm[biterSeat] || {};
+    return (roster || []).filter(function (r) {
+      if (isAngel(r)) return false;
+      if (b.group && String(r.group) === String(b.group)) return false;
+      var p = st.players[String(r.seat)];
+      return p && p.in && p.pos > 0 && p.pos < st.game.summit && !(p.prot > now);
+    }).map(function (r) { return String(r.seat); })
+      .sort(function (x, y) { return st.players[x].pos - st.players[y].pos || (Math.random() - 0.5); });
+  }
+
+  /* 開始時：已登入的顧問洗牌，對半分成鬼怪與陰陽師（單數時陰陽師多一人） */
+  function assignRoles(st, roster) {
+    var adv = (roster || []).filter(function (r) { var p = st.players[String(r.seat)]; return isAngel(r) && p && p.in; })
+      .map(function (r) { return String(r.seat); });
+    for (var i = adv.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = adv[i]; adv[i] = adv[j]; adv[j] = t; }
+    var ny = Math.floor(adv.length / 2);
+    adv.forEach(function (s, k) { st.players[s].side = k < ny ? 'yokai' : 'onmyoji'; });
+  }
+  /* 晚到的顧問：分到人數比較少的一邊（一樣多時當陰陽師） */
+  function lateRole(st, roster) {
+    var c = { yokai: 0, onmyoji: 0 };
+    Object.keys(st.players).forEach(function (s) { var sd = st.players[s].side; if (sd) c[sd]++; });
+    return c.yokai < c.onmyoji ? 'yokai' : 'onmyoji';
+  }
+
+  function pushEv(st, now, msg, kind, seat) {
+    st.seq = (st.seq || 0) + 1;
+    st.ev.push({ id: st.seq, t: now, msg: msg, k: kind || '', s: seat || '' });
+    if (st.ev.length > 14) st.ev.splice(0, st.ev.length - 14);
+  }
+  function qstat(st, qid) { return st.qs[qid] || (st.qs[qid] = { w: 0, c: 0, g: 0, o: {} }); }
+  /* 畫面上只顯示座號或學生自填的暱稱，不顯示真實姓名 */
+  function label(st, seat) { var p = st.players[String(seat)]; return p && p.nick ? p.nick : String(seat) + '號'; }
+  function cleanNick(s) { return String(s || '').replace(/[<>&"'`\s]/g, '').slice(0, 6); }
+
+  function attack(st, now, seat) {
+    var g = st.game, p = st.players[seat];
+    g.push = (g.push || 0) + (g.devil || 0); p.dv = (p.dv || 0) + 1;
+    pushEv(st, now, '👹 ' + label(st, seat) + ' 進攻神社，鬼怪逼近了！', 'devil', seat);
+  }
+
+  /* 套用一個動作；回傳 {ok, err}。state 會被直接修改。 */
+  function apply(st, roster, act, now) {
+    var g = st.game, rm = rosterMap(roster), seat = act.seat != null ? String(act.seat) : '';
+    var ph = phase(g, now);
+    switch (act.type) {
+      case 'join': {
+        if (!rm[seat]) return { ok: false, err: '名單中找不到這個座號' };
+        var pj = player(st, seat, now); pj.in = 1; if (act.nick != null) pj.nick = cleanNick(act.nick);
+        if (isAngel(rm[seat]) && !pj.side && g.status !== 'idle') {
+          pj.side = lateRole(st, roster);
+          pushEv(st, now, (pj.side === 'yokai' ? '👹 ' : '🧙 ') + label(st, seat) + ' 加入' + SIDE_NAME[pj.side] + '陣營', 'role', seat);
+        }
+        return { ok: true };
+      }
+      case 'slip': {
+        var pz = player(st, seat, now); pz.in = 1;
+        if (ph !== 'running' || act.q !== pz.q || pz.sq === act.q || isAngel(rm[seat])) return { ok: true };
+        if (zone(g, pz.pos) === 0 || pz.pos <= 0) return { ok: true };
+        pz.sq = act.q; pz.pos -= 1; pz.slip = (pz.slip || 0) + 1;
+        pushEv(st, now, '⬇️ ' + label(st, seat) + ' 答錯，退回一座鳥居', 'slip', seat); return { ok: true };
+      }
+      case 'step': {
+        var p = player(st, seat, now); p.in = 1;
+        if (act.q !== p.q) return { ok: true };
+        p.step = act.step;
+        if (act.wrong) {
+          p.wq++; p.last = act.note || '';
+          if (act.stage === 'ans' && act.qid) { var s = qstat(st, act.qid); s.w++; if (act.opt != null) s.o[act.opt] = (s.o[act.opt] || 0) + 1; }
+        }
+        return { ok: true };
+      }
+      case 'correct': case 'giveup': {
+        var p2 = player(st, seat, now); p2.in = 1;
+        if (act.q !== p2.q) return { ok: false, err: '題號不一致' };
+        p2.q++; p2.step = 0; p2.wq = 0; p2.qt = now; p2.help = 0; p2.last = '';
+        if (act.qid) { var s2 = qstat(st, act.qid); if (act.type === 'correct') s2.c++; else s2.g++; }
+        if (act.type === 'giveup') return { ok: true };
+        p2.ok++;
+        if (ph !== 'running') return { ok: true };
+        /* ---- 鬼怪：咬人（系統隨機）或進攻神社 ---- */
+        if (isAngel(rm[seat]) && p2.side === 'yokai') {
+          if (act.mode === 'bite') {
+            var cand = biteCandidates(st, roster, seat, now).slice(0, 3);
+            if (!cand.length) { attack(st, now, seat); return { ok: true, err: '附近沒有人可以咬，改成進攻神社' }; }
+            var vic = cand[Math.floor(Math.random() * cand.length)], vp = st.players[vic];
+            vp.pos = Math.max(0, vp.pos - 1); vp.prot = now + BITE_PROTECT; vp.bitten = (vp.bitten || 0) + 1; p2.bt = (p2.bt || 0) + 1;
+            pushEv(st, now, '🦷 ' + label(st, seat) + ' 咬了 ' + label(st, vic) + '，退回一座鳥居！', 'bite', vic);
+            return { ok: true, victim: vic };
+          }
+          attack(st, now, seat); return { ok: true };
+        }
+        /* ---- 陰陽師：擊退鬼怪 ---- */
+        if (isAngel(rm[seat]) && p2.side === 'onmyoji' && act.mode === 'repel') {
+          var np = (g.push || 0) - (g.devil || 0);
+          if (np < PUSH_FLOOR - 1e-9) { pushEv(st, now, '🧙 ' + label(st, seat) + ' 的結界已經撐到極限', 'repel', seat); return { ok: true, err: '鬼怪已經被擊退到極限了' }; }
+          g.push = np; p2.rp = (p2.rp || 0) + 1;
+          pushEv(st, now, '🧙 ' + label(st, seat) + ' 擊退鬼怪，追擊線後退了！', 'repel', seat); return { ok: true };
+        }
+        if (!act.target) return { ok: true };
+        var tgt = String(act.target);
+        if (!canTarget(st, rm, seat, tgt)) return { ok: true, err: '這個人目前不能被拉上來' };
+        var tp = player(st, tgt, now); tp.pos = Math.min(g.summit, tp.pos + 1);
+        var a = rm[seat];
+        if (tgt === seat) pushEv(st, now, label(st, seat) + ' 通過一座鳥居', 'climb', tgt);
+        else { p2.res++; pushEv(st, now, (isAngel(a) ? '🧙 ' : '🪢 ') + label(st, seat) + ' 把 ' + label(st, tgt) + ' 拉上一座鳥居', isAngel(a) ? 'angel' : 'rescue', tgt); }
+        if (tp.pos >= g.summit) pushEv(st, now, '⛩️ ' + label(st, tgt) + ' 抵達神社！', 'summit', tgt);
+        return { ok: true };
+      }
+      case 'help': { var p3 = player(st, seat, now); p3.in = 1; p3.help = act.on ? 1 : 0; return { ok: true }; }
+      /* ---- 老師端 ---- */
+      case 'start':
+        if (g.status !== 'idle') return { ok: false, err: '已經開始過了，要重來請先按重設' };
+        g.status = 'running'; g.startAt = now; g.pausedTotal = 0;
+        for (var k in st.players) st.players[k].qt = now;
+        assignRoles(st, roster);
+        pushEv(st, now, '⛩️ 開始！顧問的陣營已經公布，鬼怪在山腳蠢蠢欲動……', 'sys'); return { ok: true };
+      case 'pause':
+        if (ph !== 'running') return { ok: false, err: '目前不是進行中' };
+        g.status = 'paused'; g.pausedAt = now; pushEv(st, now, '⏸ 暫停', 'sys'); return { ok: true };
+      case 'resume':
+        if (g.status !== 'paused') return { ok: false, err: '目前不是暫停中' };
+        g.pausedTotal += now - g.pausedAt; g.status = 'running';
+        for (var k2 in st.players) { st.players[k2].qt += now - g.pausedAt; if (st.players[k2].prot) st.players[k2].prot += now - g.pausedAt; }
+        pushEv(st, now, '▶ 繼續', 'sys'); return { ok: true };
+      case 'end':
+        if (g.status === 'idle') return { ok: false, err: '還沒開始' };
+        if (g.status === 'paused') { g.pausedTotal += now - g.pausedAt; }
+        if (g.status !== 'ended') { g.status = 'ended'; g.endedAt = Math.min(now, g.startAt + g.pausedTotal + g.duration * 1000); }
+        pushEv(st, now, '🏁 結束！', 'sys'); return { ok: true };
+      case 'speed': {
+        var e = elapsed(g, now), wNow = g.wBase + g.rate * (e - g.tBase);
+        g.wBase = wNow; g.tBase = e; g.rate *= (act.f || 1);
+        pushEv(st, now, act.f > 1 ? '⚠️ 鬼怪加快腳步了！' : '鬼怪的腳步變慢了', 'sys'); return { ok: true };
+      }
+      case 'ebb':
+        g.wBase -= (act.d || 0.5); pushEv(st, now, '🌤 晨光照下，鬼怪退後了一點', 'sys'); return { ok: true };
+      case 'config': {
+        if (g.status !== 'idle') return { ok: false, err: '只能在開始前調整' };
+        var unit = act.unit == null ? (g.unit || '') : String(act.unit);
+        var ns = newState({ duration: act.duration || g.duration, delay: act.delay == null ? g.delay : act.delay, unit: unit,
+          summit: act.summit || g.summit, waterEnd: act.waterEnd == null ? g.waterEnd : act.waterEnd,
+          devil: act.devil == null ? g.devil : act.devil, win: act.win == null ? g.win : act.win });
+        /* 換題庫時，大家的進度和錯題統計一起清空（題號對不上） */
+        if (unit !== (g.unit || '')) { st.players = {}; st.qs = {}; st.ev = []; pushEv(st, now, '📚 換成新的題庫', 'sys'); }
+        st.game = ns.game; return { ok: true };
+      }
+      case 'reset': {
+        var keep = { duration: g.duration, delay: g.delay, summit: g.summit, waterEnd: g.waterEnd, devil: g.devil, win: g.win, unit: g.unit };
+        var fresh = newState(keep);
+        st.game = fresh.game; st.players = {}; st.qs = {}; st.ev = []; return { ok: true };
+      }
+    }
+    return { ok: false, err: '未知的動作：' + act.type };
+  }
+
+  function light(p, now) {
+    if (!p) return 'off';
+    var sec = (now - p.qt) / 1000;
+    if (p.help || p.wq >= LIGHT.redWrong || sec >= LIGHT.redSec) return 'red';
+    if (p.wq >= LIGHT.yellowWrong || sec >= LIGHT.yellowSec) return 'yellow';
+    return 'green';
+  }
+
+  function results(st, roster, now) {
+    var g = st.game, w = water(g, elapsed(g, now)), groups = {}, all = 0, alive = 0;
+    (roster || []).forEach(function (r) {
+      if (isAngel(r)) return;
+      var gid = String(r.group), p = st.players[String(r.seat)];
+      if (!p || !p.in) return; /* 缺席不列入存活率 */
+      var G = groups[gid] || (groups[gid] = { group: gid, total: 0, alive: 0, top: 0, res: 0 });
+      G.total++; all++; if (p.pos >= w) { G.alive++; alive++; } if (p.pos >= g.summit) G.top++;
+    });
+    (roster || []).forEach(function (r) { var p = st.players[String(r.seat)]; if (p && groups[String(r.group)]) groups[String(r.group)].res += p.res || 0; });
+    var list = Object.keys(groups).map(function (k) { var G = groups[k]; G.rate = G.total ? G.alive / G.total : 0; return G; });
+    list.sort(function (a, b) { return b.rate - a.rate || b.top - a.top || b.res - a.res; });
+    var rate = all ? alive / all : 0, need = g.win == null ? 0.6 : g.win;
+    return { water: w, groups: list, camp: { rate: rate, alive: alive, total: all, need: need, winner: rate >= need - 1e-9 ? 'onmyoji' : 'yokai' } };
+  }
+
+  /* 每一題的錯誤統計（同一個題目 id 換數字重出，算同一題） */
+  function missed(st, n) {
+    return Object.keys(st.qs).map(function (id) { var s = st.qs[id]; return { id: id, w: s.w, g: s.g, c: s.c, o: s.o, score: s.w + s.g * 2 }; })
+      .filter(function (x) { return x.score > 0; })
+      .sort(function (a, b) { return b.score - a.score; }).slice(0, n || 3);
+  }
+
+  return { newState: newState, apply: apply, elapsed: elapsed, phase: phase, water: water, oxygen: oxygen,
+    isAngel: isAngel, zone: zone, side: side, label: label, cleanNick: cleanNick, targetsFor: targetsFor, biteCandidates: biteCandidates,
+    light: light, results: results, missed: missed, rosterMap: rosterMap, LIGHT: LIGHT, SIDE_NAME: SIDE_NAME, PUSH_FLOOR: PUSH_FLOOR };
+})();
+if (typeof module !== 'undefined') module.exports = ENGINE;
+</script>
+<script>/* 題目執行工具：依學生座號與題序產生固定的隨機數字、代入文字 */
+var QLIB = (function () {
+  function rng(seed) { var a = seed >>> 0; return function () { a = (a + 0x6D2B79F5) >>> 0; var t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+  function evalExpr(expr, v) {
+    var names = Object.keys(v), vals = names.map(function (n) { return v[n]; });
+    /* 題庫運算式只含變數與 + - * / % ( ) 比較運算 */
+    if (!/^[\w\s+\-*/%().<>=!&|]*$/.test(expr)) throw new Error('運算式含不允許的字元：' + expr);
+    return Function.apply(null, names.concat(['return (' + expr + ');'])).apply(null, vals);
+  }
+  function pick(range, r) { var lo = range[0], hi = range[1], st = range[2] || 1, n = Math.floor((hi - lo) / st) + 1; return lo + st * Math.floor(r() * n); }
+  function genVars(q, seed) {
+    if (!q.vars) return {};
+    var r = rng(seed), v, tries = 0;
+    do {
+      v = {}; tries++;
+      Object.keys(q.vars).forEach(function (k) { v[k] = pick(q.vars[k], r); });
+      Object.keys(q.let || {}).forEach(function (k) { v[k] = evalExpr(q.let[k], v); });
+    } while (q.cond && !evalExpr(q.cond, v) && tries < 2000);
+    if (q.cond && !evalExpr(q.cond, v)) throw new Error(q.id + ' 找不到符合條件的數字');
+    return v;
+  }
+  function fill(s, v) {
+    return String(s).replace(/\{=([^}]+)\}/g, function (_, e) { return fmt(evalExpr(e, v)); })
+      .replace(/\{(\w+)\}/g, function (m, k) { return v[k] != null ? fmt(v[k]) : m; });
+  }
+  function fmt(n) { return typeof n === 'number' ? String(Math.round(n * 1000) / 1000) : String(n); }
+  /* 第 i 題（從 0 起算）；超過題庫長度就循環 loop 中的計算題 */
+  function at(unit, i, seat) {
+    var list = unit.questions, q, loopRound = 0;
+    if (i < list.length) q = list[i];
+    else { var L = unit.loop && unit.loop.length ? unit.loop : list.map(function (x) { return x.id; }); var j = i - list.length; loopRound = 1 + Math.floor(j / L.length); q = byId(unit, L[j % L.length]); }
+    var seed = (parseInt(seat, 10) || 1) * 7919 + i * 104729 + 17;
+    var v = genVars(q, seed);
+    var segs = q.stem.map(function (s, n) {
+      if (typeof s === 'string') return { t: fill(s, v), type: 'p', n: n };
+      var type = s.k != null ? 'k' : (s.q != null ? 'q' : 'x');
+      return { t: fill(s[type], v), type: type, n: n };
+    });
+    var steps = (q.steps || []).map(function (st) { return { label: fill(st.label, v), ans: evalExpr(st.expr, v), unit: st.unit || '', hint: st.hint ? fill(st.hint, v) : '' }; });
+    return { q: q, i: i, v: v, segs: segs, steps: steps, loop: loopRound, explain: q.explain ? fill(q.explain, v) : '' };
+  }
+  function byId(unit, id) { for (var k = 0; k < unit.questions.length; k++) if (unit.questions[k].id === id) return unit.questions[k]; throw new Error('找不到題目 ' + id); }
+
+  /* 檢查題庫格式，回傳錯誤清單（老師或其他 AI 出題後用） */
+  function validate(unit) {
+    var errs = [];
+    if (!unit || !unit.questions) return ['找不到 UNIT.questions'];
+    var ids = {};
+    unit.questions.forEach(function (q, n) {
+      var tag = '第 ' + (n + 1) + ' 題（' + (q.id || '無 id') + '）';
+      if (!q.id) errs.push(tag + '：缺少 id'); else if (ids[q.id]) errs.push(tag + '：id 重複'); ids[q.id] = 1;
+      if (!q.stem || !q.stem.length) errs.push(tag + '：缺少 stem');
+      else {
+        var k = q.stem.filter(function (s) { return s && s.k != null; }).length, qq = q.stem.filter(function (s) { return s && s.q != null; }).length;
+        if (!k) errs.push(tag + '：stem 裡沒有任何「已知」{k:…}');
+        if (qq !== 1) errs.push(tag + '：stem 裡的「求」{q:…} 必須剛好 1 個（目前 ' + qq + ' 個）');
+      }
+      if (!q.rel || !q.rel.cards || q.rel.cards.indexOf(q.rel.ans) < 0) errs.push(tag + '：rel.ans 必須是 rel.cards 其中一張');
+      else q.rel.cards.forEach(function (c) { if (!unit.cards[c]) errs.push(tag + '：找不到關係卡 ' + c); });
+      if (q.kind === 'concept') {
+        if (!q.opts || q.opts.length < 2) errs.push(tag + '：觀念題需要 opts');
+        if (typeof q.ans !== 'number' || !q.opts || q.ans < 0 || q.ans >= q.opts.length) errs.push(tag + '：ans 必須是選項的索引（從 0 起算）');
+      } else if (q.kind === 'calc') {
+        if (!q.steps || !q.steps.length) errs.push(tag + '：計算題需要 steps');
+        else for (var s = 1; s <= 40; s++) {
+          try { var inst = at({ questions: [q], cards: unit.cards }, 0, s); inst.steps.forEach(function (st, m) { if (!isFinite(st.ans)) errs.push(tag + '：第 ' + (m + 1) + ' 小步答案不是數字'); else if (Math.abs(st.ans * 100 - Math.round(st.ans * 100)) > 1e-6) errs.push(tag + '：第 ' + (m + 1) + ' 小步答案小數超過兩位（' + st.ans + '）'); }); }
+          catch (e) { errs.push(tag + '：' + e.message); break; }
+          if (!q.vars) break;
+        }
+      } else errs.push(tag + '：kind 必須是 concept 或 calc');
+    });
+    (unit.loop || []).forEach(function (id) { if (!ids[id]) errs.push('loop 裡的 ' + id + ' 不存在'); });
+    var seen = {}; errs = errs.filter(function (e) { if (seen[e]) return false; seen[e] = 1; return true; });
+    return errs;
+  }
+  return { at: at, fill: fill, validate: validate, byId: byId };
+})();
+if (typeof module !== 'undefined') module.exports = QLIB;
+</script>
+<? for (var ui = 0; ui < UNIT_FILES.length; ui++) { ?><?!= include_(UNIT_FILES[ui]) ?>
+<script>(window.UNITS = window.UNITS || []).push(window.UNIT);</script>
+<? } ?>
+<script>var CONFIG = {"gas":true,"cls":"802","execUrl":"<?= execUrl_() ?>"};</script>
+<script src="https://cichy0830.github.io/sciquest/climb-assets/climb.js?v=202612210954"></script>
+</body>
+</html>

@@ -1,0 +1,1731 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>表參道：鬼怪追擊｜試玩版（5-1～5-2、5-3）</title>
+<meta name="claude:search" content="國中自然科的分組答題遊戲：學生依序答題爬山，水位隨時間上漲，答對可以自己往上爬或救組員。有學生作答頁、老師控制台與投影用的戰況頁，題目引導學生先找已知、求什麼與關係再作答。類似課堂即時競賽、闖關遊戲。">
+<style>
+:root{--ink:#1d2433;--sub:#5b6478;--line:#dfe3ea;--bg:#f4f6f9;--card:#fff;--brand:#1f6fb2;--ok:#1e9e5a;--warn:#e6a100;--bad:#d64535;--sky1:#cfe8ff;--sky2:#f3f9ff;--water:#2a7fd4}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;-webkit-text-size-adjust:100%}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);background:#fff;border-radius:10px;padding:10px 14px;color:var(--ink)}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.pri{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:600}
+.wrap{max-width:860px;margin:0 auto;padding:12px}
+.hdr{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
+.hdr .who{font-weight:700}
+.hdr .sp{flex:1}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:#eef2f7;font-size:14px;white-space:nowrap}
+.pill.bad{background:#fde8e6;color:#a32a1d}.pill.ok{background:#e3f5ea;color:#13693b}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:12px 0}
+.muted{color:var(--sub);font-size:14px}
+.mtn{width:100%;display:block;background:linear-gradient(var(--sky1),var(--sky2));border-radius:12px}
+.mtn-small{height:clamp(210px,34vw,320px)}
+/* 題目 */
+.meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px;color:var(--sub)}
+.meta b{color:var(--ink);font-size:16px}
+.chips{display:flex;gap:6px;margin:10px 0 4px}
+.chip{flex:1;text-align:center;font-size:13px;padding:6px 4px;border-radius:8px;background:#eef2f7;color:var(--sub)}
+.chip.on{background:var(--brand);color:#fff;font-weight:600}.chip.done{background:#e3f5ea;color:#13693b}
+.stem{font-size:19px;line-height:2.05;margin:10px 0}
+.seg{border-radius:6px;padding:2px 2px}
+.seg.click{border-bottom:2px dashed #9aa6bb;cursor:pointer}
+.seg.click:hover{background:#fff5cc}
+.seg.sel{background:#ffe58a;border-bottom-color:#d4a000}
+.seg.kk{background:#dcebff;border-bottom:2px solid var(--brand)}
+.seg.qq{outline:2px solid var(--bad);background:#fff1ef}
+.seg.dim{color:#9aa1ad}
+.qfig{max-width:320px;width:100%;color:var(--ink);display:block;margin:6px auto}
+.qtab{border-collapse:collapse;margin:6px auto;font-size:15px}.qtab td,.qtab th{border:1px solid #c8ced8;padding:4px 7px;text-align:center}.qtab th{background:#eef2f7;font-weight:600}
+.panel{border-top:1px dashed var(--line);margin-top:10px;padding-top:12px}
+.ins{font-weight:600;margin-bottom:8px}
+.fb{margin-top:10px;padding:10px 12px;border-radius:10px;font-size:15px;line-height:1.6}
+.fb.bad{background:#fde8e6;color:#8f2418}.fb.ok{background:#e3f5ea;color:#13693b}.fb.tip{background:#fff6d6;color:#6b5200}
+.opts{display:grid;gap:8px}
+.opts button{text-align:left;font-size:17px;padding:12px 14px;line-height:1.5}
+.opts.graphs{grid-template-columns:1fr 1fr}
+.opts.graphs button{text-align:center}
+.opts button .lab{font-weight:700;margin-right:6px}
+.opts button.wrong{background:#fde8e6;border-color:#f3b4ab;color:#8f2418}
+.opts button.right{background:#e3f5ea;border-color:#8fd3ab}
+.rel button{display:block;width:100%;text-align:left;margin-bottom:8px;font-size:16px;line-height:1.5}
+.sum{background:#f7f9fc;border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:15px;line-height:1.7;margin-top:10px}
+.sum .k{color:var(--brand);font-weight:700}.sum .q{color:var(--bad);font-weight:700}.sum .r{color:#6a3fb0;font-weight:700}
+.step{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0;font-size:17px;line-height:1.6}
+.step input{width:120px;font-size:20px;padding:8px 10px;border:2px solid #b9c3d3;border-radius:10px;text-align:right}
+.step.done input{border-color:#8fd3ab;background:#e3f5ea}
+.cool{font-size:13px;color:var(--bad);margin-top:6px}
+/* 彈窗 */
+.modal{position:fixed;inset:0;background:rgba(20,30,50,.55);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
+.modal .box{background:#fff;border-radius:16px;max-width:520px;width:100%;padding:18px;max-height:90vh;overflow:auto}
+.modal h2{margin:0 0 6px;font-size:22px}
+.tg{display:grid;gap:8px;margin-top:10px}
+.tg button{display:flex;align-items:center;gap:10px;text-align:left;font-size:17px}
+.tg .bar{flex:1;font-size:13px;color:var(--sub)}
+.dot{width:14px;height:14px;border-radius:50%;display:inline-block;flex:none}
+/* 老師端 */
+.tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.gcol h3{margin:0 0 6px;font-size:16px;display:flex;align-items:center;gap:6px}
+.tcard{background:#fff;border:1px solid var(--line);border-left:8px solid #ccc;border-radius:10px;padding:8px 10px;margin-bottom:6px;font-size:14px;line-height:1.5;cursor:pointer}
+.tcard.green{border-left-color:var(--ok)}.tcard.yellow{border-left-color:var(--warn);background:#fffaea}.tcard.red{border-left-color:var(--bad);background:#fff0ee;animation:blink 1.2s infinite}
+.tcard.off{opacity:.5}
+.tcard .nm{font-weight:700;font-size:15px}
+@keyframes blink{50%{box-shadow:0 0 0 3px rgba(214,69,53,.35)}}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.ctrl input{width:90px;padding:9px;border:1px solid var(--line);border-radius:10px;font:inherit}
+/* 戰況頁 */
+body.screen{overflow:hidden;background:#0f1b2d;color:#fff}
+.scr{display:grid;grid-template-columns:1fr 300px;grid-template-rows:auto 1fr;height:100vh;gap:10px;padding:10px}
+.scr .top{grid-column:1/3;display:flex;align-items:center;gap:18px}
+.scr .top h1{margin:0;font-size:26px}
+.scr .timer{font-size:44px;font-weight:800;font-variant-numeric:tabular-nums}
+.scr .mtn{height:100%;min-height:0}
+.side{display:flex;flex-direction:column;gap:8px;min-height:0}
+.gbox{background:#182a44;border-radius:12px;padding:8px 12px;display:flex;align-items:center;gap:10px}
+.gbox .big{font-size:26px;font-weight:800;margin-left:auto}
+.feed{flex:1;overflow:hidden;background:#182a44;border-radius:12px;padding:8px 12px;font-size:15px;line-height:1.8}
+.feed div{animation:fin .5s}
+@keyframes fin{from{transform:translateY(-6px)}}
+.res{position:fixed;inset:0;background:rgba(10,18,32,.92);display:flex;align-items:center;justify-content:center;z-index:60;padding:20px}
+.res .box{background:#fff;color:var(--ink);border-radius:18px;padding:22px 26px;max-width:980px;width:100%;max-height:94vh;overflow:auto}
+.res table{width:100%;border-collapse:collapse;font-size:20px}.res td,.res th{padding:8px;border-bottom:1px solid var(--line);text-align:center}
+/* 山上的小人 */
+.pl{transition:transform 1s cubic-bezier(.3,1.4,.5,1)}
+.pl.flash circle.head{animation:flash 1s 2}
+@keyframes flash{50%{fill:#fff36b}}
+.angel{animation:float 3s ease-in-out infinite}
+@keyframes float{50%{transform:translateY(-6px)}}
+.land{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.land button{padding:22px;font-size:20px;border-radius:16px;text-align:left;line-height:1.5}
+.land button small{display:block;color:var(--sub);font-size:14px;font-weight:400}
+.err{background:#fde8e6;color:#8f2418;padding:10px 14px;border-radius:10px;margin:10px 0}
+.namegrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.namegrid button{padding:14px 8px;font-size:17px}
+#demobar{position:fixed;right:10px;bottom:10px;z-index:70;display:flex;flex-wrap:wrap;gap:4px;align-items:center;background:rgba(29,36,51,.92);color:#fff;padding:6px 8px;border-radius:12px;font-size:13px;max-width:calc(100vw - 20px)}
+#demobar button{padding:6px 9px;font-size:13px;border-radius:8px;background:#2c3650;color:#fff;border-color:#3b4766}
+#demobar button.on{background:#f1c40f;color:#1d2433;border-color:#f1c40f}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<style>
+/* ===== 表參道版 ===== */
+.wrap.wide{max-width:1100px}
+.mapbox{position:relative;width:100%;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#1b1530;box-shadow:0 6px 20px rgba(20,10,40,.25)}
+.mapbox svg.map{position:absolute;inset:0;width:100%;height:100%;display:block}
+.minibox{position:absolute;right:8px;top:8px;width:28%;aspect-ratio:16/9;border:2px solid rgba(255,255,255,.85);border-radius:8px;overflow:hidden;box-shadow:0 2px 10px rgba(0,0,0,.4);background:#241a3e}
+.minibox svg{width:100%;height:100%;display:block}
+.dist{position:absolute;left:10px;top:10px;background:rgba(20,12,40,.72);color:#fff;padding:6px 10px;border-radius:10px;font-size:14px;line-height:1.5}
+.spirit{position:absolute;left:10px;bottom:10px;background:rgba(74,19,110,.85);color:#fff;padding:6px 10px;border-radius:10px;font-size:14px}
+.spirit .bar{display:inline-block;width:110px;height:10px;border-radius:6px;background:rgba(255,255,255,.25);vertical-align:middle;overflow:hidden}
+.spirit .bar i{display:block;height:100%;background:linear-gradient(90deg,#ff7ad9,#ffd36b)}
+.sos{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 8px;min-height:0}
+.sosc{display:inline-flex;align-items:center;gap:6px;background:#fff4e0;border:1px solid #f2c27a;color:#7a4300;border-radius:999px;padding:4px 10px;font-size:14px}
+.sosc.in{background:#fbe3f6;border-color:#d58ac8;color:#7a1460;animation:blink 1.2s infinite}
+.small{font-size:12px}
+.box.role{text-align:center}.box.role .big{font-size:64px;line-height:1}.box.role ul{text-align:left;line-height:1.7;padding-left:20px}
+.box.role.yokai{background:#2a1238;color:#fbe9ff}.box.role.yokai .muted{color:#d9c2e6}
+.box.role.onmyoji{background:#f4f8ff}
+.scr .map{width:100%;height:100%;min-height:0;border-radius:12px;background:#0b1220}
+.camp{background:#182a44;border-radius:12px;padding:10px 12px}
+.camp .vs{display:grid;grid-template-columns:1fr 1fr;gap:8px}.camp .vs small{display:block;color:#9fb3cf;font-size:12px;line-height:1.5}
+.camp .meter{position:relative;height:14px;border-radius:8px;background:#3b2350;margin:8px 0 4px;overflow:visible}
+.camp .meter i{display:block;height:100%;border-radius:8px;background:linear-gradient(90deg,#57c7ff,#b6f0ff)}
+.camp .meter em{position:absolute;top:-4px;width:3px;height:22px;background:#ffd36b;border-radius:2px}
+.winner{font-size:30px;font-weight:800;padding:12px 16px;border-radius:14px;margin:6px 0 14px;text-align:center}
+.winner small{display:block;font-size:16px;font-weight:500;margin-top:4px}
+.winner.onmyoji{background:#e6f3ff;color:#114a7a}.winner.yokai{background:#2a1238;color:#ffd6f5}
+.pl{transition:transform 1s cubic-bezier(.3,1.4,.5,1)}
+@media (max-width:640px){.minibox{width:36%}.dist{font-size:12px}}
+</style>
+</head>
+<body>
+<div id="app"><div class="wrap"><p class="muted">載入中……</p></div></div>
+<script>/* 爬山淹水（表參道版）遊戲規則引擎：前端試玩與 Google Apps Script 後端共用
+   鳥居 = 格子；鬼怪追擊線 = 原本的水位；顧問開始時對半分成「陰陽師」與「鬼怪」 */
+var ENGINE = (function () {
+  var LIGHT = { yellowWrong: 2, redWrong: 3, yellowSec: 120, redSec: 180 };
+  var OXY_DEPTH = 1.5;   // 被追上後，鬼怪超過幾座鳥居時靈力歸零（被附身）
+  var BITE_PROTECT = 20000; // 被咬後的保護時間（毫秒）
+  var PUSH_FLOOR = -2;   // 陰陽師最多把鬼怪擊退到「依時間該到的位置」往下 2 座
+
+  function newState(cfg) {
+    cfg = cfg || {};
+    var duration = cfg.duration || 900, delay = cfg.delay == null ? 90 : cfg.delay;
+    var summit = cfg.summit || 20, waterEnd = cfg.waterEnd == null ? 12 : cfg.waterEnd;
+    var devil = cfg.devil == null ? 0.1 : cfg.devil, win = cfg.win == null ? 0.6 : cfg.win;
+    return {
+      v: 3,
+      game: { status: 'idle', startAt: 0, pausedAt: 0, pausedTotal: 0, endedAt: 0, unit: cfg.unit || '',
+        duration: duration, delay: delay, summit: summit, waterEnd: waterEnd, devil: devil, win: win, push: 0,
+        wBase: 0, tBase: delay, rate: waterEnd / Math.max(1, duration - delay) },
+      players: {}, qs: {}, ev: [], seq: 0
+    };
+  }
+
+  function elapsed(g, now) {
+    if (g.status === 'idle') return 0;
+    var end = g.status === 'paused' ? g.pausedAt : (g.status === 'ended' ? g.endedAt : now);
+    return Math.max(0, Math.min(g.duration * 1000, end - g.startAt - g.pausedTotal)) / 1000;
+  }
+  function phase(g, now) {
+    if (g.status === 'running' && elapsed(g, now) >= g.duration) return 'ended';
+    return g.status;
+  }
+  /* 鬼怪追擊線：依時間前進，再加上鬼怪進攻（+）與陰陽師擊退（−） */
+  function water(g, e) { return Math.max(0, g.wBase + g.rate * (e - g.tBase) + (g.push || 0)); }
+  function oxygen(pos, w) {
+    var depth = w - pos;
+    if (depth <= 0) return 1;
+    return Math.max(0, 1 - depth / OXY_DEPTH);
+  }
+  /* 引導分區：0 山腳（完整引導、答錯不退）、1 山腰（提示減少、答錯退一座）、2 山頂區（只選關係就作答） */
+  function zone(g, pos) { var s = g.summit || 20; return pos < Math.round(s * 0.35) ? 0 : pos < Math.round(s * 0.7) ? 1 : 2; }
+  function side(st, seat) { var p = st.players[String(seat)]; return p && p.side || ''; }
+  function isAngel(r) { return r && String(r.role).indexOf('顧問') >= 0; }
+  function rosterMap(roster) { var m = {}; (roster || []).forEach(function (r) { m[String(r.seat)] = r; }); return m; }
+  var SIDE_NAME = { onmyoji: '陰陽師', yokai: '鬼怪' };
+
+  function player(st, seat, now) {
+    var p = st.players[seat];
+    if (!p) { p = st.players[seat] = { pos: 0, q: 0, step: 0, wq: 0, qt: now, help: 0, last: '', res: 0, ok: 0 }; }
+    return p;
+  }
+
+  function canTarget(st, rm, actorSeat, targetSeat) {
+    var a = rm[actorSeat], t = rm[targetSeat];
+    if (!a || !t || isAngel(t)) return false;
+    var tp = st.players[targetSeat];
+    if (!tp || !tp.in) return false; /* 沒登入（缺席）的人不能被救 */
+    if (tp.pos >= st.game.summit) return false;
+    if (isAngel(a)) { if (side(st, actorSeat) !== 'onmyoji') return false; return a.role === '自由顧問' || !a.group ? true : String(t.group) === String(a.group); }
+    return String(t.group) === String(a.group);
+  }
+  function targetsFor(st, roster, actorSeat) {
+    var rm = rosterMap(roster);
+    return (roster || []).filter(function (r) { return canTarget(st, rm, actorSeat, String(r.seat)); })
+      .map(function (r) { return String(r.seat); });
+  }
+  /* 鬼怪可以咬的人：不是鬼怪自己小組、已登入、還沒到神社、不在保護期、不在起點 */
+  function biteCandidates(st, roster, biterSeat, now) {
+    var rm = rosterMap(roster), b = rm[biterSeat] || {};
+    return (roster || []).filter(function (r) {
+      if (isAngel(r)) return false;
+      if (b.group && String(r.group) === String(b.group)) return false;
+      var p = st.players[String(r.seat)];
+      return p && p.in && p.pos > 0 && p.pos < st.game.summit && !(p.prot > now);
+    }).map(function (r) { return String(r.seat); })
+      .sort(function (x, y) { return st.players[x].pos - st.players[y].pos || (Math.random() - 0.5); });
+  }
+
+  /* 開始時：已登入的顧問洗牌，對半分成鬼怪與陰陽師（單數時陰陽師多一人） */
+  function assignRoles(st, roster) {
+    var adv = (roster || []).filter(function (r) { var p = st.players[String(r.seat)]; return isAngel(r) && p && p.in; })
+      .map(function (r) { return String(r.seat); });
+    for (var i = adv.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = adv[i]; adv[i] = adv[j]; adv[j] = t; }
+    var ny = Math.floor(adv.length / 2);
+    adv.forEach(function (s, k) { st.players[s].side = k < ny ? 'yokai' : 'onmyoji'; });
+  }
+  /* 晚到的顧問：分到人數比較少的一邊（一樣多時當陰陽師） */
+  function lateRole(st, roster) {
+    var c = { yokai: 0, onmyoji: 0 };
+    Object.keys(st.players).forEach(function (s) { var sd = st.players[s].side; if (sd) c[sd]++; });
+    return c.yokai < c.onmyoji ? 'yokai' : 'onmyoji';
+  }
+
+  function pushEv(st, now, msg, kind, seat) {
+    st.seq = (st.seq || 0) + 1;
+    st.ev.push({ id: st.seq, t: now, msg: msg, k: kind || '', s: seat || '' });
+    if (st.ev.length > 14) st.ev.splice(0, st.ev.length - 14);
+  }
+  function qstat(st, qid) { return st.qs[qid] || (st.qs[qid] = { w: 0, c: 0, g: 0, o: {} }); }
+  /* 畫面上只顯示座號或學生自填的暱稱，不顯示真實姓名 */
+  function label(st, seat) { var p = st.players[String(seat)]; return p && p.nick ? p.nick : String(seat) + '號'; }
+  function cleanNick(s) { return String(s || '').replace(/[<>&"'`\s]/g, '').slice(0, 6); }
+
+  function attack(st, now, seat) {
+    var g = st.game, p = st.players[seat];
+    g.push = (g.push || 0) + (g.devil || 0); p.dv = (p.dv || 0) + 1;
+    pushEv(st, now, '👹 ' + label(st, seat) + ' 進攻神社，鬼怪逼近了！', 'devil', seat);
+  }
+
+  /* 套用一個動作；回傳 {ok, err}。state 會被直接修改。 */
+  function apply(st, roster, act, now) {
+    var g = st.game, rm = rosterMap(roster), seat = act.seat != null ? String(act.seat) : '';
+    var ph = phase(g, now);
+    switch (act.type) {
+      case 'join': {
+        if (!rm[seat]) return { ok: false, err: '名單中找不到這個座號' };
+        var pj = player(st, seat, now); pj.in = 1; if (act.nick != null) pj.nick = cleanNick(act.nick);
+        if (isAngel(rm[seat]) && !pj.side && g.status !== 'idle') {
+          pj.side = lateRole(st, roster);
+          pushEv(st, now, (pj.side === 'yokai' ? '👹 ' : '🧙 ') + label(st, seat) + ' 加入' + SIDE_NAME[pj.side] + '陣營', 'role', seat);
+        }
+        return { ok: true };
+      }
+      case 'slip': {
+        var pz = player(st, seat, now); pz.in = 1;
+        if (ph !== 'running' || act.q !== pz.q || pz.sq === act.q || isAngel(rm[seat])) return { ok: true };
+        if (zone(g, pz.pos) === 0 || pz.pos <= 0) return { ok: true };
+        pz.sq = act.q; pz.pos -= 1; pz.slip = (pz.slip || 0) + 1;
+        pushEv(st, now, '⬇️ ' + label(st, seat) + ' 答錯，退回一座鳥居', 'slip', seat); return { ok: true };
+      }
+      case 'step': {
+        var p = player(st, seat, now); p.in = 1;
+        if (act.q !== p.q) return { ok: true };
+        p.step = act.step;
+        if (act.wrong) {
+          p.wq++; p.last = act.note || '';
+          if (act.stage === 'ans' && act.qid) { var s = qstat(st, act.qid); s.w++; if (act.opt != null) s.o[act.opt] = (s.o[act.opt] || 0) + 1; }
+        }
+        return { ok: true };
+      }
+      case 'correct': case 'giveup': {
+        var p2 = player(st, seat, now); p2.in = 1;
+        if (act.q !== p2.q) return { ok: false, err: '題號不一致' };
+        p2.q++; p2.step = 0; p2.wq = 0; p2.qt = now; p2.help = 0; p2.last = '';
+        if (act.qid) { var s2 = qstat(st, act.qid); if (act.type === 'correct') s2.c++; else s2.g++; }
+        if (act.type === 'giveup') return { ok: true };
+        p2.ok++;
+        if (ph !== 'running') return { ok: true };
+        /* ---- 鬼怪：咬人（系統隨機）或進攻神社 ---- */
+        if (isAngel(rm[seat]) && p2.side === 'yokai') {
+          if (act.mode === 'bite') {
+            var cand = biteCandidates(st, roster, seat, now).slice(0, 3);
+            if (!cand.length) { attack(st, now, seat); return { ok: true, err: '附近沒有人可以咬，改成進攻神社' }; }
+            var vic = cand[Math.floor(Math.random() * cand.length)], vp = st.players[vic];
+            vp.pos = Math.max(0, vp.pos - 1); vp.prot = now + BITE_PROTECT; vp.bitten = (vp.bitten || 0) + 1; p2.bt = (p2.bt || 0) + 1;
+            pushEv(st, now, '🦷 ' + label(st, seat) + ' 咬了 ' + label(st, vic) + '，退回一座鳥居！', 'bite', vic);
+            return { ok: true, victim: vic };
+          }
+          attack(st, now, seat); return { ok: true };
+        }
+        /* ---- 陰陽師：擊退鬼怪 ---- */
+        if (isAngel(rm[seat]) && p2.side === 'onmyoji' && act.mode === 'repel') {
+          var np = (g.push || 0) - (g.devil || 0);
+          if (np < PUSH_FLOOR - 1e-9) { pushEv(st, now, '🧙 ' + label(st, seat) + ' 的結界已經撐到極限', 'repel', seat); return { ok: true, err: '鬼怪已經被擊退到極限了' }; }
+          g.push = np; p2.rp = (p2.rp || 0) + 1;
+          pushEv(st, now, '🧙 ' + label(st, seat) + ' 擊退鬼怪，追擊線後退了！', 'repel', seat); return { ok: true };
+        }
+        if (!act.target) return { ok: true };
+        var tgt = String(act.target);
+        if (!canTarget(st, rm, seat, tgt)) return { ok: true, err: '這個人目前不能被拉上來' };
+        var tp = player(st, tgt, now); tp.pos = Math.min(g.summit, tp.pos + 1);
+        var a = rm[seat];
+        if (tgt === seat) pushEv(st, now, label(st, seat) + ' 通過一座鳥居', 'climb', tgt);
+        else { p2.res++; pushEv(st, now, (isAngel(a) ? '🧙 ' : '🪢 ') + label(st, seat) + ' 把 ' + label(st, tgt) + ' 拉上一座鳥居', isAngel(a) ? 'angel' : 'rescue', tgt); }
+        if (tp.pos >= g.summit) pushEv(st, now, '⛩️ ' + label(st, tgt) + ' 抵達神社！', 'summit', tgt);
+        return { ok: true };
+      }
+      case 'help': { var p3 = player(st, seat, now); p3.in = 1; p3.help = act.on ? 1 : 0; return { ok: true }; }
+      /* ---- 老師端 ---- */
+      case 'start':
+        if (g.status !== 'idle') return { ok: false, err: '已經開始過了，要重來請先按重設' };
+        g.status = 'running'; g.startAt = now; g.pausedTotal = 0;
+        for (var k in st.players) st.players[k].qt = now;
+        assignRoles(st, roster);
+        pushEv(st, now, '⛩️ 開始！顧問的陣營已經公布，鬼怪在山腳蠢蠢欲動……', 'sys'); return { ok: true };
+      case 'pause':
+        if (ph !== 'running') return { ok: false, err: '目前不是進行中' };
+        g.status = 'paused'; g.pausedAt = now; pushEv(st, now, '⏸ 暫停', 'sys'); return { ok: true };
+      case 'resume':
+        if (g.status !== 'paused') return { ok: false, err: '目前不是暫停中' };
+        g.pausedTotal += now - g.pausedAt; g.status = 'running';
+        for (var k2 in st.players) { st.players[k2].qt += now - g.pausedAt; if (st.players[k2].prot) st.players[k2].prot += now - g.pausedAt; }
+        pushEv(st, now, '▶ 繼續', 'sys'); return { ok: true };
+      case 'end':
+        if (g.status === 'idle') return { ok: false, err: '還沒開始' };
+        if (g.status === 'paused') { g.pausedTotal += now - g.pausedAt; }
+        if (g.status !== 'ended') { g.status = 'ended'; g.endedAt = Math.min(now, g.startAt + g.pausedTotal + g.duration * 1000); }
+        pushEv(st, now, '🏁 結束！', 'sys'); return { ok: true };
+      case 'speed': {
+        var e = elapsed(g, now), wNow = g.wBase + g.rate * (e - g.tBase);
+        g.wBase = wNow; g.tBase = e; g.rate *= (act.f || 1);
+        pushEv(st, now, act.f > 1 ? '⚠️ 鬼怪加快腳步了！' : '鬼怪的腳步變慢了', 'sys'); return { ok: true };
+      }
+      case 'ebb':
+        g.wBase -= (act.d || 0.5); pushEv(st, now, '🌤 晨光照下，鬼怪退後了一點', 'sys'); return { ok: true };
+      case 'config': {
+        if (g.status !== 'idle') return { ok: false, err: '只能在開始前調整' };
+        var unit = act.unit == null ? (g.unit || '') : String(act.unit);
+        var ns = newState({ duration: act.duration || g.duration, delay: act.delay == null ? g.delay : act.delay, unit: unit,
+          summit: act.summit || g.summit, waterEnd: act.waterEnd == null ? g.waterEnd : act.waterEnd,
+          devil: act.devil == null ? g.devil : act.devil, win: act.win == null ? g.win : act.win });
+        /* 換題庫時，大家的進度和錯題統計一起清空（題號對不上） */
+        if (unit !== (g.unit || '')) { st.players = {}; st.qs = {}; st.ev = []; pushEv(st, now, '📚 換成新的題庫', 'sys'); }
+        st.game = ns.game; return { ok: true };
+      }
+      case 'reset': {
+        var keep = { duration: g.duration, delay: g.delay, summit: g.summit, waterEnd: g.waterEnd, devil: g.devil, win: g.win, unit: g.unit };
+        var fresh = newState(keep);
+        st.game = fresh.game; st.players = {}; st.qs = {}; st.ev = []; return { ok: true };
+      }
+    }
+    return { ok: false, err: '未知的動作：' + act.type };
+  }
+
+  function light(p, now) {
+    if (!p) return 'off';
+    var sec = (now - p.qt) / 1000;
+    if (p.help || p.wq >= LIGHT.redWrong || sec >= LIGHT.redSec) return 'red';
+    if (p.wq >= LIGHT.yellowWrong || sec >= LIGHT.yellowSec) return 'yellow';
+    return 'green';
+  }
+
+  function results(st, roster, now) {
+    var g = st.game, w = water(g, elapsed(g, now)), groups = {}, all = 0, alive = 0;
+    (roster || []).forEach(function (r) {
+      if (isAngel(r)) return;
+      var gid = String(r.group), p = st.players[String(r.seat)];
+      if (!p || !p.in) return; /* 缺席不列入存活率 */
+      var G = groups[gid] || (groups[gid] = { group: gid, total: 0, alive: 0, top: 0, res: 0 });
+      G.total++; all++; if (p.pos >= w) { G.alive++; alive++; } if (p.pos >= g.summit) G.top++;
+    });
+    (roster || []).forEach(function (r) { var p = st.players[String(r.seat)]; if (p && groups[String(r.group)]) groups[String(r.group)].res += p.res || 0; });
+    var list = Object.keys(groups).map(function (k) { var G = groups[k]; G.rate = G.total ? G.alive / G.total : 0; return G; });
+    list.sort(function (a, b) { return b.rate - a.rate || b.top - a.top || b.res - a.res; });
+    var rate = all ? alive / all : 0, need = g.win == null ? 0.6 : g.win;
+    return { water: w, groups: list, camp: { rate: rate, alive: alive, total: all, need: need, winner: rate >= need - 1e-9 ? 'onmyoji' : 'yokai' } };
+  }
+
+  /* 每一題的錯誤統計（同一個題目 id 換數字重出，算同一題） */
+  function missed(st, n) {
+    return Object.keys(st.qs).map(function (id) { var s = st.qs[id]; return { id: id, w: s.w, g: s.g, c: s.c, o: s.o, score: s.w + s.g * 2 }; })
+      .filter(function (x) { return x.score > 0; })
+      .sort(function (a, b) { return b.score - a.score; }).slice(0, n || 3);
+  }
+
+  return { newState: newState, apply: apply, elapsed: elapsed, phase: phase, water: water, oxygen: oxygen,
+    isAngel: isAngel, zone: zone, side: side, label: label, cleanNick: cleanNick, targetsFor: targetsFor, biteCandidates: biteCandidates,
+    light: light, results: results, missed: missed, rosterMap: rosterMap, LIGHT: LIGHT, SIDE_NAME: SIDE_NAME, PUSH_FLOOR: PUSH_FLOOR };
+})();
+if (typeof module !== 'undefined') module.exports = ENGINE;
+</script>
+<script>/* 題目執行工具：依學生座號與題序產生固定的隨機數字、代入文字 */
+var QLIB = (function () {
+  function rng(seed) { var a = seed >>> 0; return function () { a = (a + 0x6D2B79F5) >>> 0; var t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+  function evalExpr(expr, v) {
+    var names = Object.keys(v), vals = names.map(function (n) { return v[n]; });
+    /* 題庫運算式只含變數與 + - * / % ( ) 比較運算 */
+    if (!/^[\w\s+\-*/%().<>=!&|]*$/.test(expr)) throw new Error('運算式含不允許的字元：' + expr);
+    return Function.apply(null, names.concat(['return (' + expr + ');'])).apply(null, vals);
+  }
+  function pick(range, r) { var lo = range[0], hi = range[1], st = range[2] || 1, n = Math.floor((hi - lo) / st) + 1; return lo + st * Math.floor(r() * n); }
+  function genVars(q, seed) {
+    if (!q.vars) return {};
+    var r = rng(seed), v, tries = 0;
+    do {
+      v = {}; tries++;
+      Object.keys(q.vars).forEach(function (k) { v[k] = pick(q.vars[k], r); });
+      Object.keys(q.let || {}).forEach(function (k) { v[k] = evalExpr(q.let[k], v); });
+    } while (q.cond && !evalExpr(q.cond, v) && tries < 2000);
+    if (q.cond && !evalExpr(q.cond, v)) throw new Error(q.id + ' 找不到符合條件的數字');
+    return v;
+  }
+  function fill(s, v) {
+    return String(s).replace(/\{=([^}]+)\}/g, function (_, e) { return fmt(evalExpr(e, v)); })
+      .replace(/\{(\w+)\}/g, function (m, k) { return v[k] != null ? fmt(v[k]) : m; });
+  }
+  function fmt(n) { return typeof n === 'number' ? String(Math.round(n * 1000) / 1000) : String(n); }
+  /* 第 i 題（從 0 起算）；超過題庫長度就循環 loop 中的計算題 */
+  function at(unit, i, seat) {
+    var list = unit.questions, q, loopRound = 0;
+    if (i < list.length) q = list[i];
+    else { var L = unit.loop && unit.loop.length ? unit.loop : list.map(function (x) { return x.id; }); var j = i - list.length; loopRound = 1 + Math.floor(j / L.length); q = byId(unit, L[j % L.length]); }
+    var seed = (parseInt(seat, 10) || 1) * 7919 + i * 104729 + 17;
+    var v = genVars(q, seed);
+    var segs = q.stem.map(function (s, n) {
+      if (typeof s === 'string') return { t: fill(s, v), type: 'p', n: n };
+      var type = s.k != null ? 'k' : (s.q != null ? 'q' : 'x');
+      return { t: fill(s[type], v), type: type, n: n };
+    });
+    var steps = (q.steps || []).map(function (st) { return { label: fill(st.label, v), ans: evalExpr(st.expr, v), unit: st.unit || '', hint: st.hint ? fill(st.hint, v) : '' }; });
+    return { q: q, i: i, v: v, segs: segs, steps: steps, loop: loopRound, explain: q.explain ? fill(q.explain, v) : '' };
+  }
+  function byId(unit, id) { for (var k = 0; k < unit.questions.length; k++) if (unit.questions[k].id === id) return unit.questions[k]; throw new Error('找不到題目 ' + id); }
+
+  /* 檢查題庫格式，回傳錯誤清單（老師或其他 AI 出題後用） */
+  function validate(unit) {
+    var errs = [];
+    if (!unit || !unit.questions) return ['找不到 UNIT.questions'];
+    var ids = {};
+    unit.questions.forEach(function (q, n) {
+      var tag = '第 ' + (n + 1) + ' 題（' + (q.id || '無 id') + '）';
+      if (!q.id) errs.push(tag + '：缺少 id'); else if (ids[q.id]) errs.push(tag + '：id 重複'); ids[q.id] = 1;
+      if (!q.stem || !q.stem.length) errs.push(tag + '：缺少 stem');
+      else {
+        var k = q.stem.filter(function (s) { return s && s.k != null; }).length, qq = q.stem.filter(function (s) { return s && s.q != null; }).length;
+        if (!k) errs.push(tag + '：stem 裡沒有任何「已知」{k:…}');
+        if (qq !== 1) errs.push(tag + '：stem 裡的「求」{q:…} 必須剛好 1 個（目前 ' + qq + ' 個）');
+      }
+      if (!q.rel || !q.rel.cards || q.rel.cards.indexOf(q.rel.ans) < 0) errs.push(tag + '：rel.ans 必須是 rel.cards 其中一張');
+      else q.rel.cards.forEach(function (c) { if (!unit.cards[c]) errs.push(tag + '：找不到關係卡 ' + c); });
+      if (q.kind === 'concept') {
+        if (!q.opts || q.opts.length < 2) errs.push(tag + '：觀念題需要 opts');
+        if (typeof q.ans !== 'number' || !q.opts || q.ans < 0 || q.ans >= q.opts.length) errs.push(tag + '：ans 必須是選項的索引（從 0 起算）');
+      } else if (q.kind === 'calc') {
+        if (!q.steps || !q.steps.length) errs.push(tag + '：計算題需要 steps');
+        else for (var s = 1; s <= 40; s++) {
+          try { var inst = at({ questions: [q], cards: unit.cards }, 0, s); inst.steps.forEach(function (st, m) { if (!isFinite(st.ans)) errs.push(tag + '：第 ' + (m + 1) + ' 小步答案不是數字'); else if (Math.abs(st.ans * 100 - Math.round(st.ans * 100)) > 1e-6) errs.push(tag + '：第 ' + (m + 1) + ' 小步答案小數超過兩位（' + st.ans + '）'); }); }
+          catch (e) { errs.push(tag + '：' + e.message); break; }
+          if (!q.vars) break;
+        }
+      } else errs.push(tag + '：kind 必須是 concept 或 calc');
+    });
+    (unit.loop || []).forEach(function (id) { if (!ids[id]) errs.push('loop 裡的 ' + id + ' 不存在'); });
+    var seen = {}; errs = errs.filter(function (e) { if (seen[e]) return false; seen[e] = 1; return true; });
+    return errs;
+  }
+  return { at: at, fill: fill, validate: validate, byId: byId };
+})();
+if (typeof module !== 'undefined') module.exports = QLIB;
+</script>
+<script>
+/* 八上 5-1 溫度與溫度計、5-2 熱量 —— 爬山淹水題庫
+   題目格式說明見「題目格式規格」文件。 */
+(function () {
+  function graph(a, b, small) {
+    // 上升溫度—加熱時間圖：甲在 4 分鐘時上升 a℃，乙上升 b℃
+    var W = small ? 150 : 260, H = small ? 110 : 180, ox = 30, oy = H - 22, gw = W - ox - 12, gh = oy - 12;
+    function pt(t, v) { return (ox + gw * t / 5).toFixed(1) + ',' + (oy - gh * v / 50).toFixed(1); }
+    var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" class="qfig" role="img" aria-label="上升溫度與加熱時間關係圖">';
+    s += '<line x1="' + ox + '" y1="' + oy + '" x2="' + (ox + gw) + '" y2="' + oy + '" stroke="currentColor"/>';
+    s += '<line x1="' + ox + '" y1="' + oy + '" x2="' + ox + '" y2="12" stroke="currentColor"/>';
+    [10, 20, 30, 40, 50].forEach(function (v) { var y = (oy - gh * v / 50).toFixed(1); s += '<line x1="' + ox + '" y1="' + y + '" x2="' + (ox + gw) + '" y2="' + y + '" stroke="currentColor" opacity=".12"/><text x="' + (ox - 4) + '" y="' + (+y + 4) + '" font-size="9" text-anchor="end" fill="currentColor">' + v + '</text>'; });
+    [1, 2, 3, 4, 5].forEach(function (t) { var x = (ox + gw * t / 5).toFixed(1); s += '<text x="' + x + '" y="' + (oy + 12) + '" font-size="9" text-anchor="middle" fill="currentColor">' + t + '</text>'; });
+    s += '<polyline points="' + pt(0, 0) + ' ' + pt(5, a * 5 / 4) + '" stroke="#c0392b" stroke-width="2.2" fill="none"/>';
+    s += '<polyline points="' + pt(0, 0) + ' ' + pt(5, b * 5 / 4) + '" stroke="#1f6fb2" stroke-width="2.2" fill="none" stroke-dasharray="5 3"/>';
+    var la = pt(5, a * 5 / 4).split(','), lb = pt(5, b * 5 / 4).split(',');
+    s += '<text x="' + (+la[0] - 4) + '" y="' + (+la[1] - 4) + '" font-size="11" text-anchor="end" fill="#c0392b">甲</text>';
+    s += '<text x="' + (+lb[0] - 4) + '" y="' + (+lb[1] - 4) + '" font-size="11" text-anchor="end" fill="#1f6fb2">乙</text>';
+    if (!small) s += '<text x="' + (ox + gw) + '" y="' + (oy + 20) + '" font-size="9" text-anchor="end" fill="currentColor">加熱時間（分）</text><text x="4" y="10" font-size="9" fill="currentColor">上升溫度（℃）</text>';
+    return s + '</svg>';
+  }
+  function massGraph() {
+    var W = 260, H = 180, ox = 30, oy = 158, gw = 218, gh = 146;
+    function pt(t, v) { return (ox + gw * t / 5).toFixed(1) + ',' + (oy - gh * (v - 20) / 60).toFixed(1); }
+    var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" class="qfig" role="img" aria-label="m1 與 m2 的溫度與加熱時間關係圖">';
+    s += '<line x1="' + ox + '" y1="' + oy + '" x2="' + (ox + gw) + '" y2="' + oy + '" stroke="currentColor"/><line x1="' + ox + '" y1="' + oy + '" x2="' + ox + '" y2="10" stroke="currentColor"/>';
+    [20, 40, 60, 80].forEach(function (v) { var y = (oy - gh * (v - 20) / 60).toFixed(1); s += '<text x="' + (ox - 4) + '" y="' + (+y + 4) + '" font-size="9" text-anchor="end" fill="currentColor">' + v + '</text>'; });
+    [1, 2, 3, 4, 5].forEach(function (t) { s += '<text x="' + (ox + gw * t / 5).toFixed(1) + '" y="' + (oy + 12) + '" font-size="9" text-anchor="middle" fill="currentColor">' + t + '</text>'; });
+    s += '<polyline points="' + pt(0, 20) + ' ' + pt(5, 80) + '" stroke="#c0392b" stroke-width="2.2" fill="none"/><text x="' + (+pt(5, 80).split(',')[0] - 6) + '" y="' + (+pt(5, 80).split(',')[1] + 14) + '" font-size="11" text-anchor="end" fill="#c0392b">m₁</text>';
+    s += '<polyline points="' + pt(0, 20) + ' ' + pt(5, 50) + '" stroke="#1f6fb2" stroke-width="2.2" fill="none" stroke-dasharray="5 3"/><text x="' + (+pt(5, 50).split(',')[0] - 6) + '" y="' + (+pt(5, 50).split(',')[1] + 14) + '" font-size="11" text-anchor="end" fill="#1f6fb2">m₂</text>';
+    s += '<text x="' + (ox + gw) + '" y="' + (oy + 20) + '" font-size="9" text-anchor="end" fill="currentColor">加熱時間（分）</text><text x="4" y="8" font-size="9" fill="currentColor">溫度（℃）</text>';
+    return s + '</svg>';
+  }
+  var table17 = '<table class="qtab"><tr><th>加熱時間（分）</th><td>0</td><td>2</td><td>4</td><td>6</td><td>8</td><td>10</td><td>12</td><td>14</td></tr>' +
+    '<tr><th>水溫（℃）</th><td>25</td><td>41</td><td>57</td><td>73</td><td>85</td><td>93</td><td>97</td><td>97</td></tr></table>';
+
+  window.UNIT = {
+    id: '8a-5-1-5-2',
+    title: '5-1 溫度與溫度計・5-2 熱量',
+    cards: {
+      R1: '熱量會從高溫物體流向低溫物體，直到兩者溫度相同（熱平衡）',
+      R2: '同一個穩定熱源：加熱時間愈長，提供的熱量愈多（熱量和時間成正比）',
+      R3: '水吸收或放出的熱量 H ＝ m × ΔT（1 公克的水上升 1℃ 需要 1 卡）',
+      R4: '熱平衡時：高溫物體放出的熱量 ＝ 低溫物體吸收的熱量（不計散失）',
+      R5: '液體溫度計靠熱脹冷縮；在要測的溫度範圍內，液體必須一直保持液態',
+      R6: '吸收或放出相同的熱量時，質量愈大，溫度變化愈小',
+      R7: '溫度表示冷熱程度；熱量是能使溫度改變的能量，單位是卡',
+      R8: '液柱上升的高度和溫度變化成正比（每上升 1℃，液柱上升的高度固定）',
+      R9: '溫度計要測的是液體本身的溫度，不能碰到容器的底部或側壁',
+      R10: '玻璃管愈細，同樣的膨脹量會讓液柱上升得愈多',
+      R11: '熱源每分鐘提供的熱量 ＝ 水吸收的熱量 ÷ 加熱時間',
+      R12: '同材質、同熱源：加熱時間 ∝ 吸收的熱量 ∝ 質量 × 上升溫度',
+      X1: '熱量會從質量大的物體流向質量小的物體',
+      X2: '溫度愈高的物體，熱量一定愈多',
+      X3: '熱量會從體積大的物體流向體積小的物體'
+    },
+    questions: [
+      { id: 'q01', sec: '5-2', src: '習作配合題 2（改寫）', kind: 'concept',
+        stem: ['小華用', { x: '酒精燈' }, '加熱燒杯裡的水。這種', { k: '由熱源提供' }, '、', { k: '能使物體溫度上升的能量' }, '，', { q: '在科學上稱為什麼？' }],
+        rel: { cards: ['R7', 'X2', 'R1'], ans: 'R7' },
+        opts: ['溫度', '熱量', '熱平衡', '比熱'], ans: 1,
+        mis: { 0: '溫度是「冷熱程度」，不是能量。', 2: '熱平衡是兩物體溫度相同、不再改變的「狀態」。', 3: '比熱是 5-3 的內容，不是這裡說的能量。' },
+        hints: ['關鍵字是「能量」，哪一個選項是一種能量？', '溫度是冷熱程度；能讓溫度改變的能量叫做……'],
+        explain: '熱源提供、能使溫度改變的能量叫做「熱量」，單位是卡。' },
+      { id: 'q02', sec: '5-2', src: '習作配合題 3（改寫）', kind: 'concept',
+        stem: [{ k: '兩個不同溫度的物體' }, '接觸後，', { k: '熱量從高溫處流向低溫處' }, '，', { k: '最後兩物體溫度相同、不再改變' }, '。', { q: '這個最後的狀態稱為什麼？' }],
+        rel: { cards: ['R1', 'R2', 'X1'], ans: 'R1' },
+        opts: ['熱量', '溫度', '熱平衡', '熱脹冷縮'], ans: 2,
+        mis: { 0: '熱量是流動的能量，不是「狀態」。', 1: '溫度是冷熱程度，題目問的是最後的狀態。', 3: '熱脹冷縮是物體受熱體積變大、遇冷體積變小。' },
+        hints: ['題目問的是「最後的狀態」：溫度相同、不再改變。', '「平衡」就是不再改變的意思。'],
+        explain: '兩物體溫度相同、熱量不再淨流動的狀態，稱為熱平衡。' },
+      { id: 'q03', sec: '5-2', src: '習作選擇題 7', kind: 'concept',
+        stem: ['當', { k: '熱量在兩物體間傳遞' }, '時，', { q: '它的流動方向如何？' }],
+        rel: { cards: ['R1', 'X1', 'X3'], ans: 'R1' },
+        opts: ['由體積大者流向體積小者', '由密度大者流向密度小者', '由溫度高者流向溫度低者', '由質量大者流向質量小者'], ans: 2,
+        mis: { 0: '熱量流動的方向只看溫度，不看體積。', 1: '熱量流動的方向只看溫度，不看密度。', 3: '熱量流動的方向只看溫度，不看質量。' },
+        hints: ['決定熱量流動方向的，只有一個條件。', '熱量總是從「比較熱」的地方流向「比較冷」的地方。'],
+        explain: '熱量由溫度高的物體流向溫度低的物體，和體積、密度、質量無關。' },
+      { id: 'q04', sec: '5-2', src: '仿題（迷思：水多熱量就往外流）', kind: 'concept',
+        stem: ['把', { k: '一小杯 80℃ 的熱水' }, '連杯子放進', { k: '一大桶 40℃ 的溫水' }, '裡。', { x: '大桶的水比小杯多很多' }, '。', { q: '熱量會怎麼流動？' }],
+        rel: { cards: ['R1', 'X1', 'X2'], ans: 'R1' },
+        opts: ['由大桶溫水流向小杯熱水，因為大桶的水比較多', '由小杯熱水流向大桶溫水', '兩邊都是水，所以熱量不會流動', '兩邊互相流動，流過去的熱量一樣多'], ans: 1,
+        mis: { 0: '方向只看溫度高低，水量多少不會決定方向。', 2: '只要溫度不同，熱量就會流動。', 3: '熱量會淨流向低溫的那一邊，直到溫度相同。' },
+        hints: ['「水比較多」是陷阱。決定方向的是什麼？', '80℃ 和 40℃，哪一邊溫度高？熱量從那裡流出去。'],
+        explain: '熱量由高溫流向低溫：80℃ 小杯熱水 → 40℃ 大桶溫水。水量只影響溫度改變多少，不影響方向。' },
+      { id: 'q05', sec: '5-2', src: '習作選擇題 4', kind: 'concept',
+        stem: ['下列關於', { k: '溫度與熱量' }, '的敘述，', { q: '何者正確？' }],
+        rel: { cards: ['R2', 'X2', 'R1'], ans: 'R2' },
+        opts: ['要讓水上升 1℃ 所需的熱量為 1 卡', '1 大卡等於 100 卡', '以相同熱源加熱，時間愈長提供的熱量也愈多', '卡和千卡都是溫度的單位'], ans: 2,
+        mis: { 0: '少了「1 公克」：1 公克的水上升 1℃ 所需的熱量才是 1 卡。', 1: '1 大卡（千卡）＝ 1000 卡。', 3: '卡、千卡是熱量的單位；溫度的單位是 ℃。' },
+        hints: ['逐一檢查：「1 卡」的定義裡，水有多少公克？', '1 千卡是幾卡？卡是溫度還是熱量的單位？'],
+        explain: '同一熱源每分鐘提供的熱量固定，所以加熱時間愈長，提供的熱量愈多。' },
+      { id: 'q06', sec: '5-1', src: '改寫自 112 會考第 6 題（原題附圖，改用文字描述）', rate: '待查', kind: 'concept',
+        stem: ['阿東進行「水溫與加熱時間的關係」實驗，用', { x: '酒精燈' }, '加熱燒杯中的水，', { k: '溫度計插在水中，底端碰到燒杯底部' }, '。老師建議他', { q: '改善測量水溫的方式' }, '，下列哪一個方式最合適？'],
+        rel: { cards: ['R9', 'R2', 'R5'], ans: 'R9' },
+        opts: ['將溫度計懸吊在水中，不接觸杯底', '調整支架使酒精燈的火焰靠近溫度計', '拿溫度計攪拌杯中的水，使水溫均勻', '將酒精燈的酒精裝滿，使火焰大小固定'], ans: 0,
+        mis: { 1: '火焰靠近溫度計只會讓讀數更不準。', 2: '溫度計很容易破，不可以拿來攪拌。', 3: '火焰大小和溫度計擺放的位置無關。' },
+        hints: ['杯底直接被火加熱，溫度和水一樣嗎？', '要量的是「水」的溫度，溫度計該放在哪裡？'],
+        explain: '杯底被火直接加熱，溫度比水高。溫度計應懸吊在水中，不碰杯底，量到的才是水溫。' },
+      { id: 'q07', sec: '5-2', src: '計算仿題（水吸熱）', kind: 'calc',
+        vars: { m: [100, 500, 50], t1: [15, 35, 5], d: [10, 50, 5] }, let: { t2: 't1+d' }, cond: 't2<=90',
+        stem: ['把', { k: '{m} 公克' }, '、', { k: '{t1}℃' }, '的水加熱到', { k: '{t2}℃' }, '（不計熱量散失），', { q: '水吸收了多少卡的熱量？' }],
+        rel: { cards: ['R3', 'R2', 'R1'], ans: 'R3' },
+        steps: [{ label: '溫度變化 ΔT ＝ {t2} − {t1} ＝', expr: 'd', unit: '℃', hint: '末溫減初溫。' },
+          { label: 'H ＝ m × ΔT ＝ {m} × ΔT ＝', expr: 'm*d', unit: '卡', hint: '1 公克的水上升 1℃ 要 1 卡，所以直接相乘。' }],
+        explain: 'H ＝ m × ΔT ＝ {m} × {d} ＝ {=m*d} 卡。' },
+      { id: 'q08', sec: '5-1', src: '習作選擇題 2', kind: 'concept',
+        stem: ['小景想用自製溫度計測量', { k: '溫度範圍約在 −10℃ 至 85℃' }, '的液體。', { k: '水：熔點 0℃、沸點 100℃' }, '；', { k: '水銀：熔點 −37℃、沸點 357℃' }, '；', { k: '酒精：熔點 −114℃、沸點 78℃' }, '。', { q: '選用哪一種物質自製溫度計較合適？' }],
+        rel: { cards: ['R5', 'R8', 'R10'], ans: 'R5' },
+        opts: ['水', '水銀', '酒精', '水銀和酒精'], ans: 1,
+        mis: { 0: '−10℃ 時水已經結冰（熔點 0℃）。', 2: '85℃ 時酒精已經沸騰（沸點 78℃）。', 3: '酒精在 85℃ 會沸騰，所以不行。' },
+        hints: ['在 −10℃ 時，哪些物質還是液態？', '在 85℃ 時，哪些物質還沒沸騰？兩個條件都要符合。'],
+        explain: '要在 −10℃～85℃ 都是液態：熔點要低於 −10℃、沸點要高於 85℃，只有水銀符合。' },
+      { id: 'q09', sec: '5-1', src: '習作選擇題 1（改寫：補上液柱上升太少的原因）', kind: 'concept',
+        stem: ['阿葛自製溫度計，', { k: '分別泡入 0℃ 冷水與 50℃ 熱水' }, '並在玻璃管旁畫線，發現', { k: '液柱只上升了約 1 公分' }, '，', { k: '兩條線距離太短，只能畫出 10 格（每格 5℃）' }, '。', { q: '若要把兩條線拉開，讓每一格能代表 1℃，該用什麼方法？' }],
+        rel: { cards: ['R10', 'R1', 'R5'], ans: 'R10' },
+        opts: ['使用較細的玻璃管', '瓶內的液體換成較不容易膨脹的液體', '將瓶外的液體裝少一點', '改變溫度計泡入冷熱水的溫度'], ans: 0,
+        mis: { 1: '較不易膨脹，液柱上升更少，兩條線反而更近。', 2: '瓶外的液體多少，不影響瓶內液體的膨脹。', 3: '換別的校正溫度，每上升 1℃ 液柱移動的距離還是一樣短，刻度不會變寬。' },
+        hints: ['問題出在「液柱上升太少」，所以要想辦法讓液柱上升得多一點。', '同樣多的液體膨脹，管子粗或細，哪一種液柱上升比較多？'],
+        explain: '問題在液柱上升太少。玻璃管愈細，同樣的膨脹量會讓液柱上升愈多，0℃ 到 50℃ 的兩條線就會拉開，可以分成 50 格、每格 1℃。' },
+      { id: 'q10', sec: '5-1', src: '計算仿題（自製溫度計刻度）', kind: 'calc',
+        vars: { t1: [10, 20, 5], k: [2, 8, 1], h1: [1, 3, 1], n: [8, 12, 1], j: [2, 7, 1] }, let: { t2: 't1+k*n', h2: 'h1+n', h: 'h1+j' }, cond: 't2<=95 && j<n',
+        stem: ['把插有玻璃管的錐形瓶浸入', { k: '{t1}℃ 的水' }, '中，', { k: '水面高出瓶塞 {h1} 公分' }, '；浸入', { k: '{t2}℃ 的水' }, '中，', { k: '水面高出瓶塞 {h2} 公分' }, '。放入某液體中時，', { k: '水面高出瓶塞 {h} 公分' }, '。', { q: '此液體溫度為多少℃？' }],
+        rel: { cards: ['R8', 'R1', 'R3'], ans: 'R8' },
+        steps: [{ label: '溫度差 {t2} − {t1} ＝', expr: 't2-t1', unit: '℃' },
+          { label: '液柱高度差 {h2} − {h1} ＝', expr: 'h2-h1', unit: '公分' },
+          { label: '每 1 公分代表', expr: 'k', unit: '℃', hint: '溫度差 ÷ 高度差。' },
+          { label: '液體溫度 ＝ {t1} ＋ 每公分溫度 ×（{h} − {h1}）＝', expr: 't1+k*j', unit: '℃', hint: '從 {t1}℃ 開始，再往上加 {j} 公分代表的溫度。' }],
+        explain: '每公分代表 {k}℃，液面比 {t1}℃ 時高了 {j} 公分，所以溫度 ＝ {t1} ＋ {k} × {j} ＝ {=t1+k*j}℃。' },
+      { id: 'q11', sec: '5-2', src: '習作選擇題 5（原題附圖，改用文字）', kind: 'concept',
+        stem: ['將', { k: '10℃ 的冷水' }, '和', { k: '50℃ 的熱水' }, '混合，', { k: '過程無熱量損失' }, '，', { x: '10 秒後' }, '達到熱平衡。', { q: '此時溫度會在哪個範圍？' }],
+        rel: { cards: ['R1', 'R2', 'X2'], ans: 'R1' },
+        opts: ['0～10℃', '10～50℃', '50～80℃', '80～100℃'], ans: 1,
+        mis: { 0: '冷水只會吸熱變熱，不會比 10℃ 更冷。', 2: '熱水只會放熱變冷，不會比 50℃ 更熱。', 3: '混合不會讓溫度超過原本最熱的水。' },
+        hints: ['熱水會變冷、冷水會變熱，最後停在哪裡？', '平衡溫度一定介於兩杯水的溫度之間。'],
+        explain: '熱水放熱降溫、冷水吸熱升溫，最後的平衡溫度介於 10℃ 和 50℃ 之間。' },
+      { id: 'q12', sec: '5-2', src: '習作選擇題 6', kind: 'concept',
+        stem: ['將', { k: '10℃ 冷水和 50℃ 熱水' }, '混合，如果', { k: '熱水質量大於冷水' }, '，', { q: '關於平衡溫度的敘述何者正確？' }],
+        rel: { cards: ['R6', 'R1', 'X1'], ans: 'R6' },
+        opts: ['接近冷水，溫度在 10℃ 以下', '接近冷水，溫度在 10℃ 以上，較接近 10℃', '接近熱水，溫度在 50℃ 以上', '接近熱水，溫度在 50℃ 以下，較接近 50℃'], ans: 3,
+        mis: { 0: '平衡溫度一定介於兩杯水之間。', 1: '質量大的熱水溫度變化小，平衡溫度應靠近熱水。', 2: '平衡溫度不會超過 50℃。' },
+        hints: ['熱水放出的熱量 ＝ 冷水吸收的熱量。質量大的那一杯，溫度變化比較大還是比較小？', '熱水溫度變化小，表示平衡溫度離 50℃ 比較近。'],
+        explain: '放出與吸收的熱量相等，質量大的熱水溫度變化小，所以平衡溫度接近 50℃，但不超過 50℃。' },
+      { id: 'q13', sec: '5-2', src: '計算仿題（水放熱）', kind: 'calc',
+        vars: { m: [100, 400, 50], t2: [70, 95, 5], d: [10, 40, 5] }, let: { T: 't2-d' },
+        stem: ['一杯', { k: '{m} 公克' }, '、', { k: '{t2}℃' }, '的熱水放在桌上，', { k: '溫度降到 {T}℃' }, '。', { x: '杯子是玻璃做的' }, '。若不考慮水蒸發，', { q: '水放出了多少卡的熱量？' }],
+        rel: { cards: ['R3', 'R1', 'R2'], ans: 'R3' },
+        steps: [{ label: '溫度變化 ΔT ＝ {t2} − {T} ＝', expr: 'd', unit: '℃' },
+          { label: 'H ＝ m × ΔT ＝', expr: 'm*d', unit: '卡', hint: '放熱和吸熱用同一個公式。' }],
+        explain: 'H ＝ {m} × {d} ＝ {=m*d} 卡。' },
+      { id: 'q14', sec: '5-2', src: '仿題（迷思：混合一定取平均）', kind: 'concept',
+        stem: ['小文說：「', { k: '20℃ 和 80℃ 的兩杯水' }, '混合，平衡溫度一定是 50℃。」（不計熱量散失）', { q: '要讓他的說法成立，還需要什麼條件？' }],
+        rel: { cards: ['R6', 'R1', 'X1'], ans: 'R6' },
+        opts: ['兩杯水的質量相同', '兩杯水的體積不同', '熱水的質量比較大', '不需要其他條件'], ans: 0,
+        mis: { 1: '體積不同，質量就不同，平衡溫度不會剛好在中間。', 2: '熱水較多，平衡溫度會高於 50℃。', 3: '質量不同，平衡溫度就不會剛好是平均值。' },
+        hints: ['50℃ 剛好在中間，表示兩杯水的溫度變化一樣大（都是 30℃）。', '放熱 ＝ 吸熱，溫度變化又一樣大，那質量呢？'],
+        explain: '熱水降 30℃、冷水升 30℃，放熱 ＝ 吸熱，所以兩杯水的質量必須相同。' },
+      { id: 'q15', sec: '5-2', src: '改編自習作選擇題 3（圖重新繪製）', kind: 'concept',
+        stem: ['以', { k: '同一熱源' }, '分別加熱', { k: '不同質量 m₁ 與 m₂ 的水' }, '，', { k: '溫度與加熱時間的關係如圖' }, '。', { q: 'm₁ 與 m₂ 的大小關係為何？' }],
+        fig: massGraph(),
+        rel: { cards: ['R6', 'R2', 'R1'], ans: 'R6' },
+        opts: ['m₁ ＝ m₂', 'm₁ ＞ m₂', 'm₁ ＜ m₂', '無法判斷'], ans: 2,
+        mis: { 0: '兩條線斜率不同，質量不可能相同。', 1: '升溫比較快的那杯，質量比較小。', 3: '同一熱源、相同時間吸收相同熱量，可以比較。' },
+        hints: ['同一熱源、相同時間 → 兩杯水吸收的熱量相同。', '從圖看，相同時間內哪一杯溫度上升得比較多？上升多的質量比較小。'],
+        explain: '相同時間吸收相同熱量，m₁ 溫度上升較多，表示 m₁ 質量較小：m₁ ＜ m₂。' },
+      { id: 'q16', sec: '5-2', src: '計算仿題（同熱源，時間與熱量成正比）', kind: 'calc',
+        vars: { m: [100, 300, 100], a: [2, 5, 1], r: [3, 8, 1], b: [6, 12, 1], t0: [20, 30, 5] }, let: { d: 'r*a' }, cond: 't0+r*b<=95 && b>a',
+        stem: ['以', { k: '穩定熱源' }, '加熱', { x: '{m} 公克' }, '的水，', { k: '{a} 分鐘後水溫上升了 {d}℃' }, '。若', { k: '用同一熱源共加熱 {b} 分鐘' }, '（水未沸騰），', { q: '水溫總共上升多少℃？' }],
+        rel: { cards: ['R2', 'R3', 'R6'], ans: 'R2' },
+        steps: [{ label: '每分鐘上升 {d} ÷ {a} ＝', expr: 'r', unit: '℃' },
+          { label: '{b} 分鐘共上升', expr: 'r*b', unit: '℃', hint: '每分鐘上升的溫度 × 總分鐘數。' }],
+        explain: '同一杯水、同一熱源，每分鐘上升 {r}℃，{b} 分鐘共上升 {=r*b}℃。水的質量在這題用不到。' },
+      { id: 'q17', sec: '5-2', src: '習作閱讀素養題 1～2', kind: 'calc',
+        stem: ['阿翰取', { k: '100 g 純水' }, '，以', { k: '穩定熱源' }, '加熱，每 2 分鐘記錄水溫（如表）：', { k: '0 分鐘 25℃' }, '、', { k: '2 分鐘 41℃' }, '、4 分鐘 57℃、6 分鐘 73℃、8 分鐘 85℃、10 分鐘 93℃、', { x: '12 分鐘 97℃' }, '、', { x: '14 分鐘 97℃' }, '。', { q: '熱源每分鐘約可提供多少卡的熱量？' }],
+        fig: table17,
+        rel: { cards: ['R11', 'R6', 'R1'], ans: 'R11' },
+        steps: [{ label: '0～2 分鐘溫度上升 ΔT ＝', expr: '16', unit: '℃' },
+          { label: '2 分鐘內水吸收的熱量 H ＝ 100 × ΔT ＝', expr: '1600', unit: '卡' },
+          { label: '每分鐘提供的熱量 ＝ H ÷ 2 ＝', expr: '800', unit: '卡' }],
+        explain: '用溫度穩定上升的前段數據：100 × 16 ÷ 2 ＝ 800 卡。12～14 分鐘水大量汽化、熱量隨水蒸氣散失，不能拿來算。' },
+      { id: 'q18', sec: '5-2', src: '改編自 111 會考第 28 題（選項圖重新繪製）', rate: '0.55', kind: 'concept',
+        stem: ['小莉把', { x: '20℃' }, '的純水分成甲、乙兩杯，', { k: '質量比 M甲：M乙 ＝ 3：2' }, '，以', { k: '相同的熱源' }, '加熱，', { k: '熱量完全被水吸收' }, '。', { q: '上升溫度與加熱時間的關係圖最接近哪一個？' }],
+        rel: { cards: ['R6', 'R1', 'R5'], ans: 'R6' },
+        opts: [graph(30, 20, true), graph(20, 20, true), graph(20, 30, true), graph(20, 45, true)], ans: 2,
+        optText: ['甲升得比乙多', '甲、乙一樣', '乙升溫是甲的 1.5 倍', '乙升溫超過甲的 2 倍'],
+        mis: { 0: '甲的質量比較大，同樣熱量下溫度上升應該比較少。', 1: '質量不同，上升溫度就不會一樣。', 3: '方向對了，但比例不對：熱量相同時，上升溫度和質量成反比，乙：甲 ＝ 3：2。' },
+        hints: ['相同熱源、相同時間 → 兩杯吸收的熱量相同。', '熱量相同時，上升溫度和質量成反比：甲：乙 ＝ 2：3。'],
+        explain: '同時間吸收相同熱量，ΔT 與質量成反比。M甲：M乙 ＝ 3：2，所以 ΔT甲：ΔT乙 ＝ 2：3，乙升溫是甲的 1.5 倍。' },
+      { id: 'q19', sec: '5-2', src: '計算仿題（熱源每分鐘提供的熱量）', kind: 'calc',
+        vars: { m: [100, 500, 100], a: [2, 5, 1], r: [4, 10, 1], t1: [20, 30, 5] }, let: { d: 'r*a', t2: 't1+r*a' }, cond: 't2<=90',
+        stem: [{ k: '{m} 公克' }, '的水以', { k: '穩定熱源加熱 {a} 分鐘' }, '，', { k: '水溫由 {t1}℃ 升到 {t2}℃' }, '（不計熱量散失）。', { q: '熱源每分鐘提供多少卡？' }],
+        rel: { cards: ['R11', 'R6', 'R1'], ans: 'R11' },
+        steps: [{ label: '溫度變化 ΔT ＝', expr: 'd', unit: '℃' },
+          { label: '水吸收的熱量 H ＝ {m} × ΔT ＝', expr: 'm*d', unit: '卡' },
+          { label: '每分鐘提供 ＝ H ÷ {a} ＝', expr: 'm*r', unit: '卡' }],
+        explain: 'H ＝ {m} × {d} ＝ {=m*d} 卡，÷ {a} 分鐘 ＝ 每分鐘 {=m*r} 卡。' },
+      { id: 'q20', sec: '5-2', src: '110 會考第 18 題', rate: '0.59', kind: 'calc',
+        stem: ['甲、乙兩物體', { k: '材質相同' }, '，都是固態，以', { k: '相同的穩定熱源' }, '加熱（未達熔點、熱量完全被吸收）。', { k: '甲：100 g，上升 20℃，需 120 秒' }, '；', { k: '乙：300 g，上升 10℃' }, '。', { q: '乙需要加熱多少秒？' }],
+        rel: { cards: ['R12', 'R6', 'R1'], ans: 'R12' },
+        steps: [{ label: '甲的「質量 × 上升溫度」＝ 100 × 20 ＝', expr: '2000' },
+          { label: '乙的「質量 × 上升溫度」＝ 300 × 10 ＝', expr: '3000' },
+          { label: '乙的加熱時間 ＝ 120 × 3000 ÷ 2000 ＝', expr: '180', unit: '秒', hint: '吸收的熱量是甲的幾倍，時間就是甲的幾倍。' }],
+        explain: '乙吸收的熱量是甲的 1.5 倍，時間也是 1.5 倍：120 × 1.5 ＝ 180 秒。常見錯誤：只看質量變 3 倍就算成 360 秒。' },
+      { id: 'q21', sec: '5-2', src: '計算仿題（冷熱水混合）', kind: 'calc',
+        vars: { m1: [100, 400, 100], m2: [100, 400, 100], t1: [10, 30, 5], t2: [60, 90, 5] }, let: { T: '(m1*t1+m2*t2)/(m1+m2)' },
+        cond: '(m1*t1+m2*t2)%(m1+m2)==0 && m1!=m2',
+        stem: ['將', { k: '{m1} 公克、{t1}℃ 的冷水' }, '與', { k: '{m2} 公克、{t2}℃ 的熱水' }, '混合，', { k: '無熱量散失' }, '。', { q: '達熱平衡時的溫度為多少℃？' }],
+        rel: { cards: ['R4', 'R1', 'R2'], ans: 'R4' },
+        steps: [{ label: '設平衡溫度為 T：{m1} ×（T − {t1}）＝ {m2} ×（{t2} − T）。移項後 T ＝（{m1}×{t1} ＋ {m2}×{t2}）÷（{m1} ＋ {m2}）。先算括號裡的分子 ＝', expr: 'm1*t1+m2*t2', hint: '{m1}×{t1} ＝ {=m1*t1}，{m2}×{t2} ＝ {=m2*t2}，再相加。' },
+          { label: 'T ＝ 分子 ÷ {=m1+m2} ＝', expr: 'T', unit: '℃' }],
+        explain: '冷水吸收的熱量 ＝ 熱水放出的熱量，算出 T ＝ {T}℃，而且一定介於 {t1}℃ 和 {t2}℃ 之間。' }
+    ],
+    /* 題目做完後，依序循環這些計算題（每次換數字） */
+    loop: ['q07', 'q10', 'q13', 'q16', 'q19', 'q21']
+  };
+})();
+
+</script>
+<script>(window.UNITS = window.UNITS || []).push(window.UNIT);</script>
+<script>
+window.UNIT = {
+  id: '8a-5-3', title: '5-3 比熱',
+  /* 錯題排行：grp 相同的題目算同一類（概念相似），這裡寫類別名稱 */
+  groups: { prop: '比熱是物質的特性（和質量無關、狀態不同比熱不同）', rise: '吸熱相同時，比熱小的升溫多', water: '生活情境：水的比熱大', slope: '看斜率判斷比熱大小', calcH: '計算：H ＝ m × S × ΔT 求熱量' },
+  cards: {
+    R1: '比熱：1 公克的物質，溫度升高（或降低）1 ℃ 所需吸收（或放出）的熱量',
+    R2: '熱量 H ＝ 質量 m × 比熱 S × 溫度變化 ΔT',
+    R3: '質量相同、吸收熱量相同時，比熱愈小，溫度變化愈大',
+    R4: '比熱是物質的特性：同一種純物質、相同狀態，比熱相同，和質量多少無關',
+    R5: '水的比熱是 1 卡／（公克‧℃），比一般物質大，升溫和降溫都比較慢',
+    R6: '相同的穩定熱源加熱相同時間，物體吸收的熱量相同',
+    R7: '溫度－時間圖中，線的斜率愈大，表示溫度上升愈快',
+    X1: '比熱大的物質吸收的熱量多，所以溫度比較高',
+    X2: '物體的質量愈大，比熱就愈大',
+    X3: '溫度上升愈快的物質，比熱愈大',
+    X4: '先熔化的物質，比熱比較小'
+  },
+  questions: [
+{ id:'q01', sec:'5-3', src:'名詞定義', kind:'concept',
+  stem:['課本提到：要讓', {k:'1 公克'}, '的物質', {k:'溫度升高 1 ℃'}, '，所需要吸收的熱量，', {q:'這個物理量叫做什麼？'}, '（', {x:'加熱用的是酒精燈'}, '）'],
+  rel:{ cards:['R1','R2','X1'], ans:'R1' },
+  opts:['熱量','比熱','溫度','熱平衡'], ans:1,
+  mis:{0:'熱量是傳遞的能量，沒有限定「1 公克、1 ℃」。',2:'溫度是冷熱程度，不是熱量。',3:'熱平衡是兩物體溫度相同時的狀態。'},
+  hints:['關鍵字是「每 1 公克、每 1 ℃」。','這個量可以用來比較不同物質升溫的難易。'],
+  explain:'1 公克物質升高（或降低）1 ℃ 所需吸收（或放出）的熱量，叫做比熱。' },
+{ id:'q02', sec:'5-3', src:'名詞定義（單位）', kind:'concept',
+  stem:['比熱是', {k:'「熱量 ÷（質量 × 溫度變化）」'}, '，熱量用', {k:'卡'}, '、質量用', {k:'公克'}, '、溫度用', {k:'℃'}, '，', {q:'比熱的單位是什麼？'}],
+  rel:{ cards:['R1','R2','X2'], ans:'R1' },
+  opts:['卡','卡／公克','卡／（公克‧℃）','公克‧℃／卡'], ans:2,
+  mis:{0:'卡是熱量的單位。',1:'少了溫度的部分，比熱要「每 1 ℃」。',3:'分子分母顛倒了。'},
+  hints:['熱量放分子，質量和溫度變化放分母。','把三個單位照「卡 ÷（公克 × ℃）」組起來。'],
+  explain:'比熱的單位是卡／（公克‧℃）。' },
+{ id:'q03', sec:'5-3', src:'名詞定義（水的比熱）', kind:'concept',
+  stem:['依照「卡」的定義：', {k:'1 公克的水'}, '升高', {k:'1 ℃'}, '需要', {k:'1 卡'}, '的熱量，', {q:'水的比熱是多少？'}, {x:'（水的沸點是 100 ℃）'}],
+  rel:{ cards:['R1','R5','X1'], ans:'R5' },
+  opts:['1 卡／（公克‧℃）','100 卡／（公克‧℃）','0.5 卡／（公克‧℃）','0 卡／（公克‧℃）'], ans:0,
+  mis:{1:'100 是沸點，和比熱無關。',2:'0.5 大約是冰的比熱，不是水。',3:'任何物質升溫都需要熱量，比熱不會是 0。'},
+  hints:['比熱就是「1 公克升高 1 ℃ 要幾卡」。','題目已經告訴你水要幾卡了。'],
+  explain:'1 公克的水升高 1 ℃ 需要 1 卡，所以水的比熱是 1 卡／（公克‧℃）。' },
+{ id:'q04', grp:'prop', sec:'5-3', src:'仿題（迷思：質量大比熱就大）', kind:'concept',
+  stem:['廚房裡有', {k:'一根 50 公克的鐵湯匙'}, '和', {k:'一個 800 公克的鐵鍋'}, '，', {x:'鐵鍋的價格比較貴'}, '。', {q:'兩者的比熱大小關係為何？'}],
+  rel:{ cards:['R4','X2','R2'], ans:'R4' },
+  opts:['鐵鍋的比熱比較大','鐵湯匙的比熱比較大','兩者比熱相同','無法比較'], ans:2,
+  mis:{0:'質量大只代表升溫要的熱量多，比熱不變。',1:'比熱和質量多少無關。',3:'同一種物質、相同狀態，就能判斷比熱相同。'},
+  hints:['比熱是「每 1 公克」的性質。','兩者都是鐵、都是固態。'],
+  explain:'比熱是物質的特性，同一種純物質、相同狀態的比熱相同，和質量無關。' },
+{ id:'q05', grp:'prop', sec:'5-3', src:'仿題（同物質不同狀態）', kind:'concept',
+  stem:['冰的比熱約為', {k:'0.5 卡／（公克‧℃）'}, '，水的比熱為', {k:'1 卡／（公克‧℃）'}, '。冰和水都是', {x:'由水分子組成'}, '，', {q:'這說明了什麼？'}],
+  rel:{ cards:['R4','X2','R1'], ans:'R4' },
+  opts:['同一種物質，狀態不同時比熱也可能不同','冰的質量比水小，所以比熱小','冰的溫度比較低，所以比熱小','比熱和物質種類無關'], ans:0,
+  mis:{1:'比熱和質量無關。',2:'比熱不是看溫度高低。',3:'不同物質的比熱通常不同，比熱可以用來辨識物質。'},
+  hints:['冰和水是同一種物質的不同狀態。','比熱是「相同狀態」下才固定。'],
+  explain:'冰和水是同一種物質的不同狀態，比熱不同；所以說「相同狀態」的純物質比熱才相同。' },
+{ id:'q06', grp:'rise', sec:'5-3', src:'仿題（比熱與升溫）', kind:'concept',
+  stem:['用相同的熱源，分別加熱', {k:'質量相同'}, '的水和沙子，', {k:'加熱相同時間'}, '。', {x:'沙子的顏色比較深'}, '。已知', {k:'沙子的比熱比水小'}, '，', {q:'哪一個溫度上升比較多？'}],
+  rel:{ cards:['R3','X1','X3'], ans:'R3' },
+  opts:['水','沙子','一樣多','要看誰比較重'], ans:1,
+  mis:{0:'比熱大的物質升溫比較慢。',2:'比熱不同，升溫就不同。',3:'題目已經說質量相同。'},
+  hints:['相同熱源、相同時間 → 吸收的熱量相同。','H＝m×S×ΔT，H、m 相同時，S 愈小，ΔT 愈大。'],
+  explain:'吸收熱量和質量都相同時，比熱小的沙子溫度上升比較多。' },
+{ id:'q07', grp:'rise', sec:'5-3', src:'仿題（迷思：比熱大溫度就高）', kind:'concept',
+  stem:['小明說：「', {k:'水的比熱比鐵大'}, '，所以用同一個爐子把', {k:'相同質量'}, '的水和鐵', {k:'加熱相同時間'}, '後，水的溫度會比較高。」', {x:'爐子用的是瓦斯'}, '。', {q:'他的說法對嗎？'}],
+  rel:{ cards:['R3','X1','R6'], ans:'R3' },
+  opts:['對，比熱大吸熱多，溫度比較高','不對，吸熱相同時，比熱大的水溫度上升比較少','不對，兩者溫度一定相同','對，因為水會流動'], ans:1,
+  mis:{0:'吸收的熱量一樣多；比熱大表示升溫比較難。',2:'比熱不同，升溫不同。',3:'和水會不會流動無關。'},
+  hints:['同一個爐子、同樣時間，誰吸的熱比較多？','比熱大＝每升高 1 ℃ 要比較多熱量。'],
+  explain:'吸收相同熱量時，比熱大的水溫度上升比較少，所以鐵的溫度比較高。' },
+{ id:'q20', grp:'calcH', sec:'5-3', src:'計算仿題（求熱量）', kind:'calc',
+  vars:{ m:[100,500,50], s10:[1,9,1], d:[10,40,10] }, let:{ S:'s10/10', H:'m*s10*d/10' },
+  stem:[{k:'{m} 公克'}, '的金屬，', {k:'比熱 {S} 卡／（公克‧℃）'}, '，溫度', {k:'上升 {d} ℃'}, '，', {x:'金屬是銀色的'}, '，', {q:'吸收了多少卡的熱量？'}],
+  rel:{ cards:['R2','R1','X1'], ans:'R2' },
+  steps:[ {label:'H ＝ m × S × ΔT ＝ {m} × {S} × {d} ＝', expr:'H', unit:'卡', hint:'三個數相乘。'} ],
+  explain:'H ＝ {m} × {S} × {d} ＝ {=H} 卡。' },
+{ id:'q08', grp:'rise', sec:'5-3', src:'生活情境（糖炒栗子）', kind:'concept',
+  stem:['夜市的糖炒栗子，攤販會把栗子和', {k:'黑砂'}, '一起翻炒。', {k:'黑砂的比熱很小'}, '，而且', {k:'黑砂的顆粒很多、包住栗子'}, '。', {x:'糖炒栗子一斤 200 元'}, '。', {q:'拌黑砂的主要好處是什麼？'}],
+  rel:{ cards:['R3','X1','R4'], ans:'R3' },
+  opts:['黑砂比熱小，很快就變得很燙，再把熱傳給栗子，栗子受熱均勻','黑砂比熱大，吸熱多，可以讓栗子變涼','黑砂可以讓栗子變甜','黑砂可以讓栗子的比熱變大'], ans:0,
+  mis:{1:'黑砂的比熱很小，升溫很快。',2:'黑砂和甜味無關。',3:'栗子的比熱不會因為黑砂改變。'},
+  hints:['比熱小的物質，吸一點熱溫度就升很高。','黑砂包住栗子，熱從哪裡傳到栗子？'],
+  explain:'黑砂比熱小，很快就變得很燙，又包住栗子，能把熱均勻地傳給栗子。' },
+{ id:'q09', grp:'water', sec:'5-3', src:'生活情境（海邊）', kind:'concept',
+  stem:['夏天中午到海邊玩，', {k:'沙灘燙得不能光腳走'}, '，', {k:'海水卻還是涼涼的'}, '。沙灘和海水', {k:'照到一樣的陽光'}, '，', {x:'海水是鹹的'}, '。', {q:'造成溫度差別的主要原因是什麼？'}],
+  rel:{ cards:['R5','X1','X3'], ans:'R5' },
+  opts:['沙子的比熱比水小，吸收相同熱量時溫度上升比較多','沙子的比熱比水大','海水會流動，所以沒有吸熱','沙子吸收的陽光比較多，比熱比較大'], ans:0,
+  mis:{1:'沙子的比熱比水小。',2:'海水也有吸收熱量，只是升溫慢。',3:'比熱大小和吸收多少陽光無關。'},
+  hints:['水的比熱很大。','比熱大＝升溫慢、降溫也慢。'],
+  explain:'水的比熱大，升溫慢；沙子比熱小，升溫快，所以中午沙灘很燙、海水較涼。' },
+{ id:'q10', grp:'water', sec:'5-3', src:'生活情境（晚上的海邊）', kind:'concept',
+  stem:['同一個海邊到了', {k:'晚上'}, '，太陽下山後', {k:'沙灘和海水都在放熱'}, '。', {x:'晚上有海風吹'}, '。', {q:'晚上光腳踩在哪裡會覺得比較溫暖？'}],
+  rel:{ cards:['R5','X1','R4'], ans:'R5' },
+  opts:['沙灘，因為白天曬得很燙','海水，因為水的比熱大，降溫比較慢','兩者一樣','沙灘，因為沙子比熱大'], ans:1,
+  mis:{0:'沙子比熱小，放熱後降溫也很快。',2:'比熱不同，降溫速度不同。',3:'沙子的比熱比水小。'},
+  hints:['比熱大的物質，降溫也比較慢。','白天升溫快的，晚上降溫也快。'],
+  explain:'水的比熱大，放熱時降溫慢；沙子比熱小，晚上很快就變涼，所以海水比較溫暖。' },
+{ id:'q11', grp:'water', sec:'5-3', src:'生活情境（熱水袋）', kind:'concept',
+  stem:['冬天的熱水袋裡裝的是', {k:'熱水'}, '，放在棉被裡', {k:'可以暖很久'}, '。', {x:'熱水袋是橡膠做的'}, '。', {q:'熱水袋用水來裝，主要是利用水的什麼性質？'}],
+  rel:{ cards:['R5','X1','X2'], ans:'R5' },
+  opts:['水的比熱大，放出很多熱量後溫度才降一點','水的比熱小，降溫很快','水的質量大，所以比熱大','水是透明的'], ans:0,
+  mis:{1:'比熱小降溫快，就不能暖很久。',2:'比熱和質量無關。',3:'和透明無關。'},
+  hints:['想暖很久，就要「降溫慢」。','水的比熱和其他物質比起來大還是小？'],
+  explain:'水的比熱大，每降 1 ℃ 就放出比較多熱量，所以熱水袋可以暖很久。' },
+{ id:'q24', grp:'calcH', sec:'5-3', src:'計算仿題（生活：熱水袋放熱）', kind:'calc',
+  vars:{ m:[500,1500,250], t1:[70,90,10], d:[20,40,10] }, let:{ t2:'t1-d' },
+  stem:['熱水袋裡裝了', {k:'{m} 公克的熱水'}, '，從', {k:'{t1} ℃'}, '降到', {k:'{t2} ℃'}, '，', {x:'熱水袋本身重 200 公克'}, '，', {q:'熱水放出了多少卡的熱量？'}],
+  rel:{ cards:['R2','R5','X2'], ans:'R2' },
+  steps:[ {label:'ΔT ＝ {t1} − {t2} ＝', expr:'d', unit:'℃', hint:'初溫減末溫。'},
+          {label:'H ＝ m × S × ΔT ＝ {m} × 1 × {d} ＝', expr:'m*d', unit:'卡', hint:'水的比熱是 1。'} ],
+  explain:'H ＝ {m} × 1 × {d} ＝ {=m*d} 卡。' },
+{ id:'q12', grp:'water', sec:'5-3', src:'生活情境（汽車水箱）', kind:'concept',
+  stem:['汽車引擎運轉時會產生大量的熱，', {k:'水箱裡的冷卻液主要是水'}, '，', {k:'流過引擎把熱帶走'}, '。', {x:'冷卻液常加了顏色'}, '。', {q:'用水當冷卻液的主要原因是什麼？'}],
+  rel:{ cards:['R5','X3','R4'], ans:'R5' },
+  opts:['水的比熱大，可以吸收很多熱量而溫度上升不多','水的比熱小，升溫快','水的顏色好看','水的密度最大'], ans:0,
+  mis:{1:'比熱小的話，水很快就變燙，帶不走多少熱。',2:'顏色只是方便辨認。',3:'和密度無關。'},
+  hints:['冷卻液要「吸很多熱、自己又不太燙」。','哪種性質讓物質吸熱多但升溫少？'],
+  explain:'水的比熱大，吸收很多熱量溫度也只上升一點，很適合當冷卻液。' },
+{ id:'q13', grp:'water', sec:'5-3', src:'生活情境（沙漠與海島）', kind:'concept',
+  stem:['沙漠地區', {k:'白天很熱、晚上很冷'}, '，日夜溫差很大；', {k:'海島地區四周都是海水'}, '，日夜溫差比較小。', {x:'沙漠的雨量很少'}, '。', {q:'海島日夜溫差較小，主要是因為什麼？'}],
+  rel:{ cards:['R5','X1','X2'], ans:'R5' },
+  opts:['海水的比熱大，白天升溫慢、晚上降溫也慢','海水的比熱小','海島的面積比較小','海水的質量大，所以比熱大'], ans:0,
+  mis:{1:'海水的比熱大。',2:'和面積無關。',3:'比熱和質量無關。'},
+  hints:['大量的海水會調節氣溫。','比熱大的物質升溫、降溫都慢。'],
+  explain:'水的比熱大，可以調節氣溫，所以海島和海邊的日夜溫差比沙漠小。' },
+{ id:'q14', grp:'rise', sec:'5-3', src:'讀表', kind:'concept',
+  fig:"<table class=\"qtab\"><tr><th>物質</th><th>水</th><th>鋁</th><th>鐵</th><th>銅</th></tr><tr><th>比熱（卡／公克‧℃）</th><td>1</td><td>0.22</td><td>0.11</td><td>0.09</td></tr></table>",
+  stem:['依照表中的比熱，把', {k:'質量相同'}, '的四種物質，用', {k:'相同熱源加熱相同時間'}, '（', {x:'初溫都是 25 ℃'}, '），', {q:'哪一種物質的溫度上升最多？'}],
+  rel:{ cards:['R3','X1','R2'], ans:'R3' },
+  opts:['水','鋁','鐵','銅'], ans:3,
+  mis:{0:'水的比熱最大，升溫最少。',1:'鋁的比熱比鐵、銅大。',2:'鐵的比熱比銅大一點。'},
+  hints:['相同熱源、相同時間 → 吸熱相同。','找比熱最小的。'],
+  explain:'吸熱和質量相同時，比熱最小的銅溫度上升最多。' },
+{ id:'q15', grp:'slope', sec:'5-3', src:'讀圖（看斜率）', kind:'concept',
+  fig:"<svg viewBox=\"0 0 320 210\" width=\"320\" style=\"max-width:100%;background:#fff\" font-size=\"12\"><line x1=\"58\" y1=\"170\" x2=\"288\" y2=\"170\" stroke=\"#ddd\"/><text x=\"53\" y=\"174\" text-anchor=\"end\">0</text><line x1=\"58\" y1=\"130\" x2=\"288\" y2=\"130\" stroke=\"#ddd\"/><text x=\"53\" y=\"134\" text-anchor=\"end\">20</text><line x1=\"58\" y1=\"91\" x2=\"288\" y2=\"91\" stroke=\"#ddd\"/><text x=\"53\" y=\"95\" text-anchor=\"end\">40</text><line x1=\"58\" y1=\"52\" x2=\"288\" y2=\"52\" stroke=\"#ddd\"/><text x=\"53\" y=\"56\" text-anchor=\"end\">60</text><line x1=\"58\" y1=\"12\" x2=\"288\" y2=\"12\" stroke=\"#ddd\"/><text x=\"53\" y=\"16\" text-anchor=\"end\">80</text><text x=\"58\" y=\"185\" text-anchor=\"middle\">0</text><text x=\"104\" y=\"185\" text-anchor=\"middle\">1</text><text x=\"150\" y=\"185\" text-anchor=\"middle\">2</text><text x=\"196\" y=\"185\" text-anchor=\"middle\">3</text><text x=\"242\" y=\"185\" text-anchor=\"middle\">4</text><text x=\"288\" y=\"185\" text-anchor=\"middle\">5</text><line x1=\"58\" y1=\"170\" x2=\"294\" y2=\"170\" stroke=\"#000\"/><line x1=\"58\" y1=\"8\" x2=\"58\" y2=\"170\" stroke=\"#000\"/><text x=\"173.0\" y=\"204\" text-anchor=\"middle\">加熱時間（分）</text><text x=\"14\" y=\"91.0\" text-anchor=\"middle\" transform=\"rotate(-90 14 91.0)\">溫度（℃）</text><polyline fill=\"none\" stroke=\"#000\" stroke-width=\"2\" points=\"58,130 242,52\"/><text x=\"246.0\" y=\"55.5\" font-weight=\"700\">甲</text><polyline fill=\"none\" stroke=\"#000\" stroke-width=\"2\" points=\"58,130 242,99\"/><text x=\"246.0\" y=\"102.9\" font-weight=\"700\">乙</text></svg>",
+  stem:['用', {k:'相同的穩定熱源'}, '分別加熱', {k:'質量相同'}, '的甲、乙兩種液體，', {k:'溫度與時間的關係如圖'}, '。', {x:'甲液體是透明的'}, '。', {q:'哪一種液體的比熱比較大？'}],
+  rel:{ cards:['R7','X3','R4'], ans:'R7' },
+  opts:['甲','乙','一樣大','無法判斷'], ans:1,
+  mis:{0:'甲升溫比較快，表示比熱比較小。',2:'兩條線斜率不同。',3:'質量相同、熱源相同，就能用斜率比較。'},
+  hints:['相同時間內，誰的溫度上升比較多？','升溫快（斜率大）＝比熱小。'],
+  explain:'4 分鐘內甲升 40 ℃、乙升 16 ℃，乙升溫慢，比熱比較大。' },
+{ id:'q16', grp:'slope', sec:'5-3', src:'讀圖（三條線）', kind:'concept',
+  fig:"<svg viewBox=\"0 0 320 210\" width=\"320\" style=\"max-width:100%;background:#fff\" font-size=\"12\"><line x1=\"58\" y1=\"170\" x2=\"288\" y2=\"170\" stroke=\"#ddd\"/><text x=\"53\" y=\"174\" text-anchor=\"end\">0</text><line x1=\"58\" y1=\"130\" x2=\"288\" y2=\"130\" stroke=\"#ddd\"/><text x=\"53\" y=\"134\" text-anchor=\"end\">20</text><line x1=\"58\" y1=\"91\" x2=\"288\" y2=\"91\" stroke=\"#ddd\"/><text x=\"53\" y=\"95\" text-anchor=\"end\">40</text><line x1=\"58\" y1=\"52\" x2=\"288\" y2=\"52\" stroke=\"#ddd\"/><text x=\"53\" y=\"56\" text-anchor=\"end\">60</text><line x1=\"58\" y1=\"12\" x2=\"288\" y2=\"12\" stroke=\"#ddd\"/><text x=\"53\" y=\"16\" text-anchor=\"end\">80</text><text x=\"58\" y=\"185\" text-anchor=\"middle\">0</text><text x=\"96\" y=\"185\" text-anchor=\"middle\">1</text><text x=\"135\" y=\"185\" text-anchor=\"middle\">2</text><text x=\"173\" y=\"185\" text-anchor=\"middle\">3</text><text x=\"211\" y=\"185\" text-anchor=\"middle\">4</text><text x=\"250\" y=\"185\" text-anchor=\"middle\">5</text><text x=\"288\" y=\"185\" text-anchor=\"middle\">6</text><line x1=\"58\" y1=\"170\" x2=\"294\" y2=\"170\" stroke=\"#000\"/><line x1=\"58\" y1=\"8\" x2=\"58\" y2=\"170\" stroke=\"#000\"/><text x=\"173.0\" y=\"204\" text-anchor=\"middle\">加熱時間（分）</text><text x=\"14\" y=\"91.0\" text-anchor=\"middle\" transform=\"rotate(-90 14 91.0)\">溫度（℃）</text><polyline fill=\"none\" stroke=\"#000\" stroke-width=\"2\" points=\"58,130 250,111\"/><text x=\"253.66666666666666\" y=\"114.75\" font-weight=\"700\">A</text><polyline fill=\"none\" stroke=\"#000\" stroke-width=\"2\" points=\"58,130 250,91\"/><text x=\"253.66666666666666\" y=\"95.0\" font-weight=\"700\">B</text><polyline fill=\"none\" stroke=\"#000\" stroke-width=\"2\" points=\"58,130 250,52\"/><text x=\"253.66666666666666\" y=\"55.5\" font-weight=\"700\">C</text></svg>",
+  stem:['用', {k:'相同熱源'}, '加熱', {k:'質量相同'}, '的 A、B、C 三種物質，', {k:'溫度與時間的關係如圖'}, '，', {x:'三者初溫都是 20 ℃'}, '。', {q:'三者比熱由大到小的順序為何？'}],
+  rel:{ cards:['R7','X3','R2'], ans:'R7' },
+  opts:['A＞B＞C','C＞B＞A','B＞A＞C','A＝B＝C'], ans:0,
+  mis:{1:'斜率最大的 C 升溫最快，比熱最小。',2:'B 的斜率在中間。',3:'三條線斜率不同。'},
+  hints:['斜率愈小，升溫愈慢。','升溫愈慢，比熱愈大。'],
+  explain:'A 升溫最慢、比熱最大；C 升溫最快、比熱最小，所以 A＞B＞C。' },
+{ id:'q22', sec:'5-3', src:'計算仿題（同熱源比較，甘油的比熱）', kind:'calc',
+  vars:{ b:[10,20,5], s:[2,8,1] }, let:{ a:'b*s/10', S:'s/10' }, cond:'(b*s)%10==0',
+  stem:['用', {k:'同一個熱源'}, '加熱', {k:'質量相同'}, '的水和某液體，', {k:'相同時間內水升高 {a} ℃'}, '，', {k:'液體升高 {b} ℃'}, '，', {x:'液體比水黏稠'}, '。', {q:'這種液體的比熱是多少？'}],
+  rel:{ cards:['R3','X3','R6'], ans:'R3' },
+  steps:[ {label:'吸熱相同：1 × {a} ＝ S × {b}，S ＝ {a} ÷ {b} ＝', expr:'S', unit:'卡／（公克‧℃）', hint:'水的比熱是 1；升溫愈多，比熱愈小。'} ],
+  explain:'吸熱和質量相同，S × {b} ＝ 1 × {a}，S ＝ {=S}。' },
+{ id:'q17', sec:'5-3', src:'仿題（讀圖：質量不同）', kind:'concept',
+  fig:"<svg viewBox=\"0 0 320 210\" width=\"320\" style=\"max-width:100%;background:#fff\" font-size=\"12\"><line x1=\"58\" y1=\"170\" x2=\"288\" y2=\"170\" stroke=\"#ddd\"/><text x=\"53\" y=\"174\" text-anchor=\"end\">0</text><line x1=\"58\" y1=\"144\" x2=\"288\" y2=\"144\" stroke=\"#ddd\"/><text x=\"53\" y=\"148\" text-anchor=\"end\">10</text><line x1=\"58\" y1=\"117\" x2=\"288\" y2=\"117\" stroke=\"#ddd\"/><text x=\"53\" y=\"121\" text-anchor=\"end\">20</text><line x1=\"58\" y1=\"91\" x2=\"288\" y2=\"91\" stroke=\"#ddd\"/><text x=\"53\" y=\"95\" text-anchor=\"end\">30</text><line x1=\"58\" y1=\"65\" x2=\"288\" y2=\"65\" stroke=\"#ddd\"/><text x=\"53\" y=\"69\" text-anchor=\"end\">40</text><line x1=\"58\" y1=\"38\" x2=\"288\" y2=\"38\" stroke=\"#ddd\"/><text x=\"53\" y=\"42\" text-anchor=\"end\">50</text><line x1=\"58\" y1=\"12\" x2=\"288\" y2=\"12\" stroke=\"#ddd\"/><text x=\"53\" y=\"16\" text-anchor=\"end\">60</text><text x=\"58\" y=\"185\" text-anchor=\"middle\">0</text><text x=\"91\" y=\"185\" text-anchor=\"middle\">1</text><text x=\"124\" y=\"185\" text-anchor=\"middle\">2</text><text x=\"157\" y=\"185\" text-anchor=\"middle\">3</text><text x=\"189\" y=\"185\" text-anchor=\"middle\">4</text><text x=\"222\" y=\"185\" text-anchor=\"middle\">5</text><text x=\"255\" y=\"185\" text-anchor=\"middle\">6</text><text x=\"288\" y=\"185\" text-anchor=\"middle\">7</text><line x1=\"58\" y1=\"170\" x2=\"294\" y2=\"170\" stroke=\"#000\"/><line x1=\"58\" y1=\"8\" x2=\"58\" y2=\"170\" stroke=\"#000\"/><text x=\"173.0\" y=\"204\" text-anchor=\"middle\">加熱時間（分）</text><text x=\"14\" y=\"91.0\" text-anchor=\"middle\" transform=\"rotate(-90 14 91.0)\">溫度（℃）</text><polyline fill=\"none\" stroke=\"#000\" stroke-width=\"2\" points=\"58,117 255,38\"/><text x=\"259.1428571428571\" y=\"42.33333333333334\" font-weight=\"700\">甲、乙</text></svg>",
+  stem:['用', {k:'相同熱源'}, '加熱甲、乙兩杯液體，', {k:'甲 100 公克、乙 200 公克'}, '，', {k:'兩條線重疊在一起'}, '（', {x:'兩杯都放在燒杯裡'}, '）。', {q:'兩者的比熱關係為何？'}],
+  rel:{ cards:['R2','X3','R7'], ans:'R2' },
+  opts:['甲＝乙','甲的比熱是乙的 2 倍','乙的比熱是甲的 2 倍','無法判斷'], ans:1,
+  mis:{0:'斜率相同，但質量不同，比熱就不同。',2:'乙質量比較大，S 要比較小，H 才會一樣。',3:'H、ΔT 相同時，可以用 m×S 判斷。'},
+  hints:['相同時間吸熱相同，升溫也相同：m×S 要一樣大。','甲的質量是乙的一半，比熱要變幾倍？'],
+  explain:'H 和 ΔT 都相同，所以 m甲×S甲＝m乙×S乙，100×S甲＝200×S乙，S甲是 S乙的 2 倍。' },
+{ id:'q21', sec:'5-3', src:'計算仿題（求比熱）', kind:'calc',
+  vars:{ m:[100,400,100], s10:[1,9,1], d:[5,20,5] }, let:{ H:'m*s10*d/10' },
+  stem:[{k:'{m} 公克'}, '的某金屬，', {k:'吸收 {H} 卡'}, '的熱量後，溫度', {k:'上升 {d} ℃'}, '，', {x:'實驗在室溫 25 ℃ 進行'}, '，', {q:'這種金屬的比熱是多少？'}],
+  rel:{ cards:['R2','X2','R5'], ans:'R2' },
+  steps:[ {label:'m × ΔT ＝ {m} × {d} ＝', expr:'m*d', unit:'', hint:'先算質量乘溫度變化。'},
+          {label:'S ＝ H ÷（m × ΔT）＝ {H} ÷ {=m*d} ＝', expr:'s10/10', unit:'卡／（公克‧℃）'} ],
+  explain:'S ＝ {H} ÷（{m} × {d}）＝ {=s10/10} 卡／（公克‧℃）。' },
+{ id:'q18', sec:'5-3', src:'114 會考第 26 題', kind:'concept',
+  stem:['阿偉想要藉由實驗比較', {k:'鋁和銅的比熱大小關係'}, '，若', {k:'加熱條件相同'}, '，且', {k:'忽略熱量散失'}, '，', {q:'則下列四種方式，哪一種最合理？'}],
+  rel:{ cards:['R3','X4','X2'], ans:'R3' },
+  opts:['分別加熱相同體積的鋁和銅，先開始熔化者比熱較小','分別加熱相同體積的鋁和銅，溫度上升較快者比熱較小','分別加熱相同質量的鋁和銅，先開始熔化者比熱較小','分別加熱相同質量的鋁和銅，溫度上升較快者比熱較小'], ans:3,
+  mis:{0:'體積相同時質量不同；熔化和熔點有關，不能比較比熱。',1:'比熱是「每 1 公克」，要比較相同質量，不是相同體積。',2:'先熔化和熔點有關，不是比熱。'},
+  hints:['比熱的定義是「1 公克」升高 1 ℃。','比熱是看溫度上升的快慢，不是看熔化。'],
+  explain:'要控制質量相同，吸熱相同時溫度上升較快者比熱較小，答案是 (D)。' },
+{ id:'q19', grp:'slope', sec:'5-3', src:'115 會考第 30 題', kind:'concept',
+  fig:"<img src=\"data:image/webp;base64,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\" alt=\"115 會考第 30 題附圖\" style=\"width:210px;max-width:100%\">",
+  stem:['將甲、乙、丙三個', {k:'質量相等'}, '的金屬塊，分別以', {k:'相同的穩定熱源加熱'}, '，其', {k:'溫度(T)與加熱時間(t)的關係如附圖'}, '。若加熱過程中無熱量散失，甲、乙、丙的比熱分別為S甲、S乙、S丙，', {q:'則下列比熱的大小關係何者最合理？'}],
+  rel:{ cards:['R7','X1','X3'], ans:'R7' },
+  opts:['S甲＝S乙＜S丙','S甲＝S乙＞S丙','S甲＜S乙＝S丙','S甲＞S乙＝S丙'], ans:0,
+  mis:{1:'甲、乙的線平行、升溫一樣；丙升溫最少，比熱最大。',2:'要看溫度「上升多少」，不是看終點誰高。',3:'甲的終點最高，但甲和乙升溫一樣多。'},
+  hints:['500 秒內：甲 40→100、乙 20→80、丙 20→70。','升溫愈少，比熱愈大。'],
+  explain:'甲、乙都升 60 ℃，丙只升 50 ℃，所以 S甲＝S乙＜S丙。' },
+{ id:'q23', sec:'5-3', src:'計算仿題（求溫度變化）', kind:'calc',
+  vars:{ m:[100,500,100], s:[1,5,1], d:[10,30,10] }, let:{ S:'s/10', H:'m*s*d/10' },
+  stem:[{k:'{m} 公克'}, '、', {k:'比熱 {S} 卡／（公克‧℃）'}, '的物質，', {k:'吸收 {H} 卡'}, '的熱量，', {x:'放在鐵架上加熱'}, '，', {q:'溫度會上升幾 ℃？'}],
+  rel:{ cards:['R2','X1','R4'], ans:'R2' },
+  steps:[ {label:'m × S ＝ {m} × {S} ＝', expr:'m*s/10', unit:'', hint:'先算 m × S。'},
+          {label:'ΔT ＝ H ÷（m × S）＝ {H} ÷ {=m*s/10} ＝', expr:'d', unit:'℃'} ],
+  explain:'ΔT ＝ {H} ÷（{m} × {S}）＝ {d} ℃。' }
+  ],
+  loop:['q20','q21','q22','q23','q24']
+};
+</script>
+<script>(window.UNITS = window.UNITS || []).push(window.UNIT);</script>
+<script>var CONFIG = {"api": "", "cls": "802", "assets": "climb-assets/"};</script>
+<script>
+(function () {
+'use strict';
+/* 題庫：可以同時放好幾個單元，老師在控制台「開始前設定」選這一次要玩哪一個 */
+var UNITS = (window.UNITS && window.UNITS.length) ? window.UNITS : [window.UNIT];
+var U = UNITS[0], E = ENGINE, Q = QLIB;
+var GCOL = ['#e74c3c', '#f39c12', '#27ae60', '#2980b9', '#8e44ad', '#16a085', '#d35400', '#7f8c8d'];
+var STEPN = ['找已知', '找求什麼', '選關係', '作答'];
+var P = {}, S = { state: null, roster: [], off: 0, err: '' }, TIMERS = [];
+function every(fn, ms) { TIMERS.push(setInterval(fn, ms)); }
+function $(s, r) { return (r || document).querySelector(s); }
+function h(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+function now() { return DEMO ? demoClock() : Date.now() + S.off; }
+function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } }
+function gcol(g) { var n = parseInt(g, 10); return isNaN(n) ? '#95a5a6' : GCOL[(n - 1) % GCOL.length]; }
+function mmss(s) { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2); }
+function rmap() { return E.rosterMap(S.roster); }
+function nm(r) { if (!r) return '?'; var p = S.state && S.state.players[r.seat]; return r.seat + '號' + (p && p.nick ? ' ' + p.nick : ''); }
+function lab(r) { var p = S.state && S.state.players[r.seat]; return p && p.nick ? p.nick : r.seat + '號'; }
+function unitById(id) { for (var i = 0; i < UNITS.length; i++) if (UNITS[i].id === id) return UNITS[i]; return UNITS[0]; }
+/* 依老師選的題庫切換；換了題庫，學生目前這一題要重新產生 */
+function syncUnit() {
+  var id = S.state && S.state.game && S.state.game.unit, nu = unitById(id);
+  if (nu !== U) { U = nu; L = null; }
+}
+
+/* ================= 連線 ================= */
+var MODE_GAS = !!CONFIG.gas, DEMO = false;
+function api(req) {
+  req.cls = P.cls;
+  if (MODE_GAS) return new Promise(function (ok, no) { google.script.run.withSuccessHandler(function (t) { ok(JSON.parse(t)); }).withFailureHandler(no).api(JSON.stringify(req)); });
+  if (CONFIG.api && !DEMO) return fetch(CONFIG.api + '?q=' + encodeURIComponent(JSON.stringify(req))).then(function (r) { return r.json(); });
+  return Promise.resolve(demoApi(req));
+}
+function load(withRoster) {
+  return api({ op: 'get', roster: withRoster ? 1 : 0 }).then(took).catch(function (e) { S.err = '連線失敗：' + (e && e.message || e); });
+}
+function act(a, pin) {
+  return api({ op: 'act', act: a, pin: pin }).then(function (r) { took(r); if (r.err) toast(r.err, 'bad'); return r; })
+    .catch(function (e) { toast('連線失敗，請再按一次', 'bad'); throw e; });
+}
+function took(r) {
+  if (!r) return;
+  if (r.now) S.off = r.now - Date.now();
+  if (r.state) { S.state = r.state; syncUnit(); }
+  if (r.roster) S.roster = r.roster;
+  S.err = r.err && !r.state ? r.err : '';
+}
+
+/* ---- 試玩模式：不用後端，同一台電腦的分頁共用資料，可加入機器人 ---- */
+var DEMO_ROSTER = (function () {
+  var r = [], seat = 1, roles = ['顧問', '組長', '組員', '組員', '組員'];
+  for (var g = 1; g <= 5; g++) for (var j = 0; j < 5; j++) { r.push({ seat: String(seat), group: String(g), role: roles[j] }); seat++; }
+  return r;
+})();
+function demoClk() { var c = null; try { c = JSON.parse(store('climb_demo_clock_' + P.cls) || 'null'); } catch (e) { } if (!c || !c.r) { c = { r: Date.now(), g: Date.now(), sp: parseFloat(P.speed) || 1 }; store('climb_demo_clock_' + P.cls, JSON.stringify(c)); } return c; }
+function demoClock() { var c = demoClk(); return c.g + (Date.now() - c.r) * c.sp; }
+function demoSpeed(sp) { var t = demoClock(); store('climb_demo_clock_' + P.cls, JSON.stringify({ r: Date.now(), g: t, sp: sp })); }
+function demoApi(req) {
+  var key = 'climb_demo_' + P.cls, raw = store(key), st = raw ? JSON.parse(raw) : null, t0 = st && st.v >= 3 || (st = E.newState({})), t = demoClock(), out = { now: t };
+  if (req.op === 'act') {
+    var r = E.apply(st, DEMO_ROSTER, req.act, t);
+    if (req.act.type === 'reset') store('climb_demo_clock_' + P.cls, null);
+    if (!r.ok) out.err = r.err;
+    if (req.act.type === 'join' && req.act.human) { var hs = JSON.parse(store('climb_demo_humans_' + P.cls) || '{}'); hs[req.act.seat] = 1; store('climb_demo_humans_' + P.cls, JSON.stringify(hs)); }
+    if (req.act.type === 'reset') store('climb_demo_humans_' + P.cls, null);
+    store(key, JSON.stringify(st));
+  }
+  out.state = st; if (req.roster) out.roster = DEMO_ROSTER;
+  out.now = t; S.off = 0;
+  return out;
+}
+/* 機器人：在老師端或戰況頁加上 &bots=1 */
+/* 機器人：在老師端或戰況頁打開試玩工具列的「機器人」 */
+var BOT = {};
+function botTick() {
+  var st = S.state; if (!st) return;
+  var t = now(), ph = E.phase(st.game, t); if (ph !== 'running') return;
+  var humans = JSON.parse(store('climb_demo_humans_' + P.cls) || '{}');
+  DEMO_ROSTER.forEach(function (r) {
+    var s = r.seat, p = st.players[s];
+    if (humans[s]) return;
+    if (!p) { demoApi({ op: 'act', act: { type: 'join', seat: s, nick: (+s % 3 === 0) ? ['登山王', '小狐狸', '阿熱', '溫度計', '卡路里', '熱平衡', '火山', '冰山'][(+s) % 8] : undefined } }); return; }
+    var b = BOT[s] || (BOT[s] = { next: t + 4000 + Math.random() * 20000, skill: .55 + ((+s * 37) % 40) / 100 });
+    if (t < b.next) return;
+    b.next = t + 12000 + Math.random() * 30000 / b.skill;
+    var inst = Q.at(U, p.q, s);
+    if (Math.random() > b.skill) { demoApi({ op: 'act', act: { type: 'step', seat: s, q: p.q, step: Math.floor(Math.random() * 4), wrong: true, stage: 'ans', qid: inst.q.id, opt: inst.q.kind === 'concept' ? (inst.q.ans + 1) % inst.q.opts.length : null, note: '選錯了' } }); if (E.zone(st.game, p.pos) > 0) demoApi({ op: 'act', act: { type: 'slip', seat: s, q: p.q } }); return; }
+    var a = { type: 'correct', seat: s, q: p.q, qid: inst.q.id, target: null };
+    if (p.side === 'yokai') a.mode = Math.random() < .5 ? 'bite' : 'attack';
+    else if (p.side === 'onmyoji' && Math.random() < .35) a.mode = 'repel';
+    else {
+      var w = E.water(st.game, E.elapsed(st.game, t)), tg = E.targetsFor(st, DEMO_ROSTER, s), best = null;
+      tg.forEach(function (x) { var pp = st.players[x] || { pos: 0 }; var danger = w - pp.pos; if (x === s) danger -= 0.6; if (!best || danger > best.d) best = { s: x, d: danger }; });
+      a.target = best ? best.s : null;
+    }
+    demoApi({ op: 'act', act: a });
+  });
+}
+
+/* ================= 圖片素材 ================= */
+/* 放在 sciquest 的 climb-assets/ 資料夾；缺少的圖會用程式畫的替代圖 */
+var ASSET_BASE = CONFIG.assets || 'https://cichy0830.github.io/sciquest/climb-assets/';
+var ASSET_FILES = { bg: 'bg.jpg', mini: 'bg-mini.jpg', torii: 'torii.png', yokai1: 'yokai1.png', yokai2: 'yokai2.png', yokai3: 'yokai3.png', yokai4: 'yokai4.png', onmyoji: 'onmyoji.png' };
+var ASSET = {}, ASSET_RATIO = {};
+(function () {
+  Object.keys(ASSET_FILES).forEach(function (k) {
+    var im = new Image();
+    im.onload = function () { ASSET[k] = ASSET_BASE + ASSET_FILES[k]; ASSET_RATIO[k] = im.naturalHeight / im.naturalWidth; [].forEach.call(document.querySelectorAll('svg.map'), function (s) { s._built = null; }); };
+    im.src = ASSET_BASE + ASSET_FILES[k];
+  });
+})();
+function yokaiImgs() { return ['yokai1', 'yokai2', 'yokai3', 'yokai4'].filter(function (k) { return ASSET[k]; }); }
+
+/* ================= 表參道地圖（16:9，座標對應背景圖 1672×941） ================= */
+var MAP = { W: 1672, H: 941,
+  path: [[140,905],[270,790],[400,705],[520,640],[630,595],[820,555],[980,525],[1130,495],[1155,485],[1080,450],[930,427],[780,410],[655,402],[625,390],[680,370],[830,347],[980,327],[1130,310],[1160,302],[1080,280],[930,260],[780,245],[670,235],[645,227],[705,207],[855,182],[1005,157],[1060,142],[1005,127],[930,117]] };
+(function () { var L = [0], P0 = MAP.path; for (var i = 1; i < P0.length; i++) L.push(L[i - 1] + Math.hypot(P0[i][0] - P0[i - 1][0], P0[i][1] - P0[i - 1][1])); MAP.len = L; })();
+/* 參道上第 p 座鳥居（可以是小數）的位置；0 = 參道入口，summit = 神社 */
+function posXY(p, summit) {
+  var f = Math.max(0, Math.min(1, p / summit)), L = MAP.len, t = f * L[L.length - 1], P0 = MAP.path;
+  for (var i = 1; i < P0.length; i++) if (L[i] >= t) { var u = (t - L[i - 1]) / ((L[i] - L[i - 1]) || 1); return [P0[i - 1][0] + u * (P0[i][0] - P0[i - 1][0]), P0[i - 1][1] + u * (P0[i][1] - P0[i - 1][1])]; }
+  return P0[P0.length - 1].slice();
+}
+/* 透視：越下面（越近）畫越大 */
+function sc(y) { return 0.42 + 0.58 * (y / MAP.H); }
+function groupsOf(roster) { var gs = []; roster.forEach(function (r) { if (r.group && gs.indexOf(String(r.group)) < 0 && !(E.isAngel(r) && r.role === '自由顧問')) gs.push(String(r.group)); }); gs.sort(function (a, b) { return (+a) - (+b); }); return gs; }
+function figure(col, label, big) {
+  return '<line x1="0" y1="-14" x2="0" y2="-2" stroke="' + col + '" stroke-width="4" stroke-linecap="round"/>' +
+    '<line x1="0" y1="-2" x2="-5" y2="6" stroke="' + col + '" stroke-width="3" stroke-linecap="round"/><line x1="0" y1="-2" x2="5" y2="6" stroke="' + col + '" stroke-width="3" stroke-linecap="round"/>' +
+    '<line x1="-6" y1="-11" x2="6" y2="-15" stroke="' + col + '" stroke-width="3" stroke-linecap="round"/>' +
+    '<circle class="head" cy="-21" r="7" fill="' + col + '" stroke="#fff" stroke-width="2"/>' +
+    (label ? '<text y="22" text-anchor="middle" font-size="' + (big ? 15 : 13) + '" font-weight="700" fill="#fff" stroke="#1d2433" stroke-width="3" paint-order="stroke">' + h(label) + '</text>' : '');
+}
+function toriiSvg(x, y, s, n, dim) {
+  var w = 118 * s, hh = w * (ASSET_RATIO.torii || 0.65);
+  var o = dim ? ' opacity=".45" style="filter:grayscale(.6) brightness(.7)"' : '';
+  var img = ASSET.torii ? '<image href="' + ASSET.torii + '" x="' + (x - w / 2).toFixed(1) + '" y="' + (y - hh * .97).toFixed(1) + '" width="' + w.toFixed(1) + '" height="' + hh.toFixed(1) + '"' + o + '/>' :
+    '<g transform="translate(' + x.toFixed(1) + ',' + y.toFixed(1) + ') scale(' + (s * 1.1).toFixed(2) + ')"' + o + '><rect x="-26" y="-50" width="52" height="6" rx="2" fill="#333"/><rect x="-23" y="-44" width="46" height="5" fill="#d6452b"/><rect x="-20" y="-34" width="40" height="4" fill="#d6452b"/><rect x="-17" y="-44" width="5" height="44" fill="#d6452b"/><rect x="12" y="-44" width="5" height="44" fill="#d6452b"/></g>';
+  return img + '<text x="' + x.toFixed(1) + '" y="' + (y - hh * .97 - 3).toFixed(1) + '" text-anchor="middle" font-size="' + (11 * s + 4).toFixed(1) + '" font-weight="800" fill="#fff4c2" stroke="#3a1c10" stroke-width="2.5" paint-order="stroke">' + n + '</text>';
+}
+function pathD(from, to, summit) {
+  var d = '', steps = Math.max(2, Math.ceil((to - from) * 6));
+  for (var i = 0; i <= steps; i++) { var q = posXY(from + (to - from) * i / steps, summit); d += (i ? ' L' : 'M') + q[0].toFixed(1) + ' ' + q[1].toFixed(1); }
+  return d;
+}
+function buildMap(svg, opt) {
+  var st = S.state, summit = st.game.summit, x = '';
+  x += '<defs><filter id="fogblur" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="9"/></filter>' +
+    '<radialGradient id="glow"><stop offset="0" stop-color="#b56cff" stop-opacity=".75"/><stop offset="1" stop-color="#5b1a9a" stop-opacity="0"/></radialGradient>' +
+    '<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c3a78"/><stop offset=".6" stop-color="#7a5aa6"/><stop offset="1" stop-color="#2d2246"/></linearGradient></defs>';
+  if (ASSET.bg && !opt.mini) x += '<image href="' + ASSET.bg + '" x="0" y="0" width="' + MAP.W + '" height="' + MAP.H + '" preserveAspectRatio="none"/>';
+  else if (ASSET.mini && opt.mini) x += '<image href="' + ASSET.mini + '" x="0" y="0" width="' + MAP.W + '" height="' + MAP.H + '" preserveAspectRatio="none"/>';
+  else x += '<rect width="' + MAP.W + '" height="' + MAP.H + '" fill="url(#sky)"/><path d="' + pathD(0, summit, summit) + '" stroke="#e9dcc0" stroke-width="34" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity=".85"/>';
+  x += '<g id="fog"></g>';
+  if (!opt.mini) { x += '<g id="torii"></g>'; }
+  x += '<g id="pls"></g><g id="yk"></g><g id="om"></g><g id="fx"></g>';
+  svg.setAttribute('viewBox', '0 0 ' + MAP.W + ' ' + MAP.H); svg.innerHTML = x;
+  svg._built = { summit: summit }; svg._toriiKey = '';
+}
+/* 畫一次地圖；opt: {me, hiGroup, mini, big, labels} */
+function drawMap(svg, opt) {
+  var st = S.state; if (!st) return;
+  if (!svg._built || svg._built.summit !== st.game.summit) buildMap(svg, opt);
+  var summit = st.game.summit, t = now(), w = E.water(st.game, E.elapsed(st.game, t)), running = E.phase(st.game, t) !== 'idle';
+  /* 鬼怪霧：從參道入口一路蓋到追擊線 */
+  var fog = '';
+  if (w > 0.02) {
+    var fp = posXY(w, summit), fs = sc(fp[1]);
+    fog = '<path d="' + pathD(0, w, summit) + '" stroke="#4a136e" stroke-opacity=".55" stroke-width="' + (opt.mini ? 70 : 64) + '" fill="none" stroke-linecap="round" stroke-linejoin="round" filter="url(#fogblur)"/>' +
+      '<ellipse cx="' + fp[0].toFixed(1) + '" cy="' + fp[1].toFixed(1) + '" rx="' + (90 * fs).toFixed(1) + '" ry="' + (55 * fs).toFixed(1) + '" fill="url(#glow)"/>';
+  }
+  $('#fog', svg).innerHTML = fog;
+  /* 鳥居：被鬼怪越過的變暗 */
+  var tg = $('#torii', svg);
+  if (tg) {
+    var key = summit + '|' + Math.floor(w) + '|' + !!ASSET.torii;
+    if (svg._toriiKey !== key) {
+      var tx = '';
+      for (var k = summit; k >= 1; k--) { var q = posXY(k, summit); tx += toriiSvg(q[0], q[1], sc(q[1]), k === summit ? '⛩' : k, k <= w); }
+      tg.innerHTML = tx; svg._toriiKey = key;
+    }
+  }
+  /* 學生 */
+  var by = {}, seen = {}, pls = $('#pls', svg);
+  S.roster.forEach(function (r) { if (E.isAngel(r)) return; var p = st.players[r.seat]; if (!p || !p.in) return; (by[p.pos] = by[p.pos] || []).push(r); });
+  Object.keys(by).forEach(function (pos) {
+    var arr = by[pos], q = posXY(+pos, summit), s = sc(q[1]), n = arr.length, top = +pos >= summit;
+    arr.forEach(function (r, i) {
+      var p = st.players[r.seat], me = opt.me === r.seat, hi = opt.hiGroup && String(opt.hiGroup) === String(r.group);
+      var dx, dy = 0;
+      if (top) { var row = Math.floor(i / 9), inRow = Math.min(9, n - row * 9); dx = (i % 9 - (inRow - 1) / 2) * 20; dy = -18 - row * 26; }
+      else dx = (i - (n - 1) / 2) * (opt.zoomed ? 24 : 15) * s;
+      var X = q[0] + dx, Y = q[1] + dy + 4, k = opt.mini ? 1.6 : (opt.big ? 1.45 : 0.95) * s * 1.5;
+      var id = 'pl' + r.seat, el = svg.querySelector('#' + id);
+      if (!el) { el = document.createElementNS('http://www.w3.org/2000/svg', 'g'); el.id = id; el.setAttribute('class', 'pl'); pls.appendChild(el); el._pos = p.pos; }
+      var caught = running && w > p.pos, lb = opt.mini ? '' : (opt.zoomed && !me && !hi ? '' : lab(r));
+      var keyp = lb + '|' + me + '|' + caught + '|' + !!opt.mini;
+      if (el._key !== keyp) {
+        el.innerHTML = opt.mini ? '<circle r="' + (me ? 16 : 9) + '" fill="' + (me ? '#fff36b' : gcol(r.group)) + '" stroke="' + (me ? '#d64535' : '#fff') + '" stroke-width="' + (me ? 6 : 3) + '"/>' :
+          (me ? '<circle cy="-8" r="21" fill="#fff36b" opacity=".75"/>' : '') + (caught ? '<circle cy="-10" r="20" fill="#7b2cbf" opacity=".45"/>' : '') + figure(caught ? '#8e6aa8' : gcol(r.group), lb, opt.big);
+        el._key = keyp;
+      }
+      el.style.transform = 'translate(' + X.toFixed(1) + 'px,' + Y.toFixed(1) + 'px) scale(' + k.toFixed(2) + ')';
+      el.style.opacity = opt.hiGroup && !hi && !me ? .45 : 1;
+      if (opt.mini && !me && opt.hiGroup && !hi) el.style.opacity = .3;
+      if (el._pos != null && p.pos > el._pos) { el.classList.remove('flash'); void el.getBBox(); el.classList.add('flash'); }
+      el._pos = p.pos; seen[id] = 1;
+    });
+  });
+  [].forEach.call(pls.children, function (c) { if (!seen[c.id]) c.remove(); });
+  /* 鬼怪（顧問中的鬼怪陣營）在追擊線前緣 */
+  var yk = '', ys = [], om = [];
+  S.roster.forEach(function (r) { var p = st.players[r.seat]; if (!p || !p.in || !E.isAngel(r)) return; if (p.side === 'yokai') ys.push(r); else if (p.side === 'onmyoji') om.push(r); });
+  if (running && !ys.length) ys = [null];
+  var imgs = yokaiImgs(), bob = (t / 400);
+  if (running && !opt.mini) ys.forEach(function (r, i) {
+    var q = posXY(Math.max(0, w - 0.25 - 0.35 * (i % 3)), summit), s = sc(q[1]), sz = (opt.big ? 96 : 64) * s, X = q[0] + ((i % 2 ? 1 : -1) * Math.ceil(i / 2) * 34 * s), Y = q[1] - 10 * s + Math.sin(bob + i) * 4;
+    yk += imgs.length ? '<image href="' + ASSET[imgs[i % imgs.length]] + '" x="' + (X - sz / 2).toFixed(1) + '" y="' + (Y - sz).toFixed(1) + '" width="' + sz.toFixed(1) + '" height="' + (sz * (ASSET_RATIO[imgs[i % imgs.length]] || 1)).toFixed(1) + '"/>' :
+      '<text x="' + X.toFixed(1) + '" y="' + Y.toFixed(1) + '" font-size="' + (sz * .8).toFixed(1) + '" text-anchor="middle">👹</text>';
+    if (r) yk += '<text x="' + X.toFixed(1) + '" y="' + (Y + 12 * s).toFixed(1) + '" text-anchor="middle" font-size="' + (13 * s + 3).toFixed(1) + '" font-weight="700" fill="#ffd6f5" stroke="#2a0a3a" stroke-width="3" paint-order="stroke">' + h(lab(r)) + '</text>';
+  });
+  $('#yk', svg).innerHTML = yk;
+  /* 陰陽師守在神社前 */
+  var ox = '';
+  if (running && !opt.mini) om.forEach(function (r, i) {
+    var q = posXY(summit, summit), X = q[0] - 150 + (i % 2 ? 300 : 0) + (i % 2 ? 1 : -1) * Math.floor(i / 2) * 42, Y = q[1] + 20 + Math.floor(i / 2) * 6, sz = 46;
+    ox += ASSET.onmyoji ? '<image href="' + ASSET.onmyoji + '" x="' + (X - sz / 2) + '" y="' + (Y - sz) + '" width="' + sz + '" height="' + (sz * (ASSET_RATIO.onmyoji || 1)).toFixed(1) + '"/>' : '<text x="' + X + '" y="' + Y + '" font-size="34" text-anchor="middle">🧙</text>';
+    ox += '<text x="' + X + '" y="' + (Y + 14) + '" text-anchor="middle" font-size="13" font-weight="700" fill="#fff" stroke="#123" stroke-width="3" paint-order="stroke">' + h(lab(r)) + '</text>';
+  });
+  $('#om', svg).innerHTML = ox;
+}
+/* 學生畫面的鏡頭：放大跟著自己 */
+function camTo(svg, p, summit, zoom) {
+  var q = posXY(p, summit), vw = MAP.W / zoom, vh = MAP.H / zoom;
+  var tx = Math.max(0, Math.min(MAP.W - vw, q[0] - vw / 2)), ty = Math.max(0, Math.min(MAP.H - vh, q[1] - vh * 0.58));
+  var c = svg._cam || (svg._cam = { x: tx, y: ty });
+  c.x += (tx - c.x) * 0.12; c.y += (ty - c.y) * 0.12;
+  svg.setAttribute('viewBox', c.x.toFixed(1) + ' ' + c.y.toFixed(1) + ' ' + vw.toFixed(1) + ' ' + vh.toFixed(1));
+}
+
+/* ================= 音樂與音效（瀏覽器即時合成，不用音檔） ================= */
+var AUD = { ctx: null, on: store('climb_snd') !== '0', bgm: null, vol: 0.35 };
+function ac() {
+  if (!AUD.ctx) { try { AUD.ctx = new (window.AudioContext || window.webkitAudioContext)(); AUD.master = AUD.ctx.createGain(); AUD.master.gain.value = AUD.vol; AUD.master.connect(AUD.ctx.destination); } catch (e) { return null; } }
+  if (AUD.ctx.state === 'suspended') AUD.ctx.resume();
+  return AUD.ctx;
+}
+document.addEventListener('pointerdown', function () { ac(); }, true);
+function tone(f, t0, dur, type, vol, f2) {
+  var c = AUD.ctx; if (!c) return;
+  var o = c.createOscillator(), g = c.createGain();
+  o.type = type || 'sine'; o.frequency.setValueAtTime(f, t0); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t0 + dur);
+  g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol || .3, t0 + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  o.connect(g); g.connect(AUD.master); o.start(t0); o.stop(t0 + dur + .05);
+}
+function noise(t0, dur, vol, freq) {
+  var c = AUD.ctx; if (!c) return;
+  var n = Math.floor(c.sampleRate * dur), b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0);
+  for (var i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+  var s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+  s.buffer = b; f.type = 'lowpass'; f.frequency.value = freq || 800; g.gain.value = vol || .2;
+  s.connect(f); f.connect(g); g.connect(AUD.master); s.start(t0);
+}
+function taiko(t0, v) { tone(140, t0, .35, 'sine', .7 * (v || 1), 55); noise(t0, .12, .25 * (v || 1), 400); }
+function pluck(f, t0, v) { tone(f, t0, .7, 'triangle', .22 * (v || 1)); tone(f * 2, t0, .25, 'sine', .06 * (v || 1)); }
+var SCALE = [293.66, 311.13, 392, 440, 466.16, 587.33, 622.25, 783.99]; /* 都節音階 D Eb G A Bb */
+function sfx(name) {
+  if (!AUD.on) return; var c = ac(); if (!c) return; var t = c.currentTime + 0.01;
+  switch (name) {
+    case 'correct': tone(1318.5, t, .5, 'sine', .25); tone(1975.5, t + .09, .6, 'sine', .18); break;
+    case 'climb': taiko(t, .8); pluck(587.33, t + .05); pluck(783.99, t + .15); break;
+    case 'slip': tone(440, t, .35, 'triangle', .25, 220); break;
+    case 'bite': tone(110, t, .45, 'sawtooth', .22, 60); noise(t, .3, .3, 600); taiko(t + .02, .6); break;
+    case 'caught': taiko(t, .7); taiko(t + .28, .5); tone(146.8, t, 1.2, 'sine', .15, 110); break;
+    case 'rescue': [587.33, 783.99, 880, 1174.7].forEach(function (f, i) { pluck(f, t + i * .08); }); break;
+    case 'repel': tone(1568, t, .8, 'sine', .22); tone(2093, t + .05, .9, 'sine', .14); noise(t, .25, .08, 4000); break;
+    case 'attack': taiko(t, .9); taiko(t + .18, .9); tone(98, t, .6, 'sawtooth', .1, 70); break;
+    case 'shrine': [293.66, 392, 440, 587.33, 783.99, 880].forEach(function (f, i) { pluck(f, t + i * .09, 1.1); }); tone(1318.5, t + .6, 1.6, 'sine', .15); break;
+    case 'role': tone(110, t, 2.2, 'sine', .4); tone(220, t, 1.8, 'sine', .2); tone(330.8, t, 1.4, 'sine', .1); break;
+    case 'tick': tone(1760, t, .08, 'square', .05); break;
+  }
+}
+/* 背景音樂（只在戰況投影播放）：太鼓節奏＋都節音階的三味線風旋律；最後 2 分鐘變快 */
+function bgmStart() {
+  var c = ac(); if (!c || AUD.bgm) return;
+  var beat = 0, next = c.currentTime + .1, note = 3;
+  AUD.bgm = setInterval(function () {
+    if (!AUD.on) return;
+    var st = S.state, g = st && st.game, tt = now(), ph = g ? E.phase(g, tt) : 'idle';
+    var left = g ? g.duration - E.elapsed(g, tt) : 999, bpm = ph === 'running' ? (left < 120 ? 112 : 88) : 70, spb = 60 / bpm / 2;
+    while (next < c.currentTime + .25) {
+      var b = beat % 16;
+      if (ph === 'running' || ph === 'paused') {
+        if (b === 0 || b === 6 || b === 8) taiko(next, b === 0 ? .9 : .6);
+        if (left < 120 && (b === 12 || b === 14)) taiko(next, .5);
+      }
+      if (b % 2 === 0 && Math.random() < .7) { note = Math.max(0, Math.min(SCALE.length - 1, note + [-2, -1, 1, 1, 2, 0][Math.floor(Math.random() * 6)])); pluck(SCALE[note], next, .8); }
+      if (b === 0) tone(146.83, next, spb * 15, 'sine', .08);
+      beat++; next += spb;
+    }
+  }, 60);
+}
+function sndBtn() {
+  return '<button id="snd" title="音效開關" style="padding:6px 10px">' + (AUD.on ? '🔊' : '🔇') + '</button>';
+}
+function bindSnd(onOn) {
+  var b = $('#snd'); if (!b) return;
+  b.onclick = function () { AUD.on = !AUD.on; store('climb_snd', AUD.on ? '1' : '0'); b.textContent = AUD.on ? '🔊' : '🔇'; if (AUD.on) { ac(); if (onOn) onOn(); sfx('correct'); } };
+}
+
+/* ================= 共用：提示訊息 ================= */
+function toast(msg, kind) {
+  var d = document.createElement('div');
+  d.textContent = msg; d.style.cssText = 'position:fixed;left:50%;bottom:22px;transform:translateX(-50%);padding:10px 16px;border-radius:10px;z-index:99;font-size:16px;box-shadow:0 4px 18px rgba(0,0,0,.2);background:' + (kind === 'bad' ? '#d64535' : '#1d2433') + ';color:#fff;max-width:90vw';
+  document.body.appendChild(d); setTimeout(function () { d.remove(); }, 2600);
+}
+
+/* ================= 首頁 ================= */
+function landing() {
+  var base = location.href.split('?')[0], cls = P.cls, extra = DEMO ? '&demo=1' : '';
+  $('#app').innerHTML = '<div class="wrap"><h1 style="margin:10px 0 2px">⛩️ 表參道：鬼怪追擊</h1><p class="muted">目前題庫：' + h(U.title) + '｜班級 ' + h(cls) + (DEMO ? '｜<b>試玩模式</b>（不連線，資料只存在這台電腦）' : '') + '</p>' +
+    '<div class="land">' +
+    '<button data-m="play"><b>🧗 我是學生</b><small>選組別、點名字，答題通過鳥居</small></button>' +
+    '<button data-m="teacher"><b>🧑‍🏫 老師控制台</b><small>選題庫、開始／暫停、水速、求救燈號</small></button>' +
+    '<button data-m="screen"><b>📺 戰況投影</b><small>投影到黑板，全班看參道</small></button></div>' +
+    (DEMO ? '<div class="card"><b>試玩方法</b><p class="muted" style="line-height:1.8">右下角的試玩工具列可以切換學生、老師、戰況三種畫面。<br>1. 打開「🤖 機器人」，其他 24 位假同學會自動答題。<br>2. 切到「老師」，在「開始前設定」選題庫，再按 ▶ 開始；想看快一點，選 5× 或 20×。<br>3. 切到「學生」，選一個名字親自答題；或切到「戰況」看大家爬山。<br>資料只存在這台裝置的瀏覽器，不會傳到任何地方。</p></div>' : '') + '</div>';
+  [].forEach.call(document.querySelectorAll('.land button'), function (b) { b.onclick = function () { go(b.getAttribute('data-m')); }; });
+  function go(m) { if (DEMO) { P.mode = m; return start(); } if (MODE_GAS) { window.open(CONFIG.execUrl + '?mode=' + m + '&cls=' + encodeURIComponent(cls), '_top'); } else location.href = base + '?mode=' + m + '&cls=' + encodeURIComponent(cls) + extra + (P.speed ? '&speed=' + P.speed : ''); }
+}
+
+/* ================= 學生端 ================= */
+var L = null; // 目前這一題的作答進度
+function student() {
+  var seat = store('climb_me_' + P.cls);
+  if (!seat || !rmap()[seat]) return pickName();
+  var nk = store('climb_nick_' + P.cls);
+  api({ op: 'act', act: { type: 'join', seat: seat, human: 1, nick: nk == null ? undefined : nk } }).then(function (r) { took(r); if (r.err) { store('climb_me_' + P.cls, null); return pickName(); } stuFrame(seat); });
+}
+function pickName(group) {
+  var gs = groupsOf(S.roster), x = '<div class="wrap"><h2>選擇你的組別</h2><div class="namegrid">';
+  gs.forEach(function (g) { x += '<button data-g="' + g + '" style="border-left:8px solid ' + gcol(g) + (String(group) === g ? ';background:#eef4ff' : '') + '">第 ' + g + ' 組</button>'; });
+  var free = S.roster.filter(function (r) { return r.role === '自由顧問' || !r.group; });
+  if (free.length) x += '<button data-g="free">😇 自由顧問</button>';
+  x += '</div>';
+  if (group) {
+    var list = S.roster.filter(function (r) { return group === 'free' ? (r.role === '自由顧問' || !r.group) : String(r.group) === String(group) && r.role !== '自由顧問'; });
+    x += '<h2>點你的座號</h2><div class="namegrid">' + list.map(function (r) { return '<button data-s="' + h(r.seat) + '">' + h(r.seat) + ' 號<br><small class="muted">' + h(r.role) + '</small></button>'; }).join('') + '</div>';
+  }
+  $('#app').innerHTML = x + '</div>';
+  [].forEach.call(document.querySelectorAll('[data-g]'), function (b) { b.onclick = function () { pickName(b.getAttribute('data-g')); }; });
+  [].forEach.call(document.querySelectorAll('[data-s]'), function (b) { b.onclick = function () { var s = b.getAttribute('data-s'); nickBox(s); }; });
+}
+function nickBox(s) {
+  var m = document.createElement('div'), old = (S.state && S.state.players[s] && S.state.players[s].nick) || store('climb_nick_' + P.cls) || '';
+  m.className = 'modal';
+  m.innerHTML = '<div class="box"><h2>你是 ' + h(s) + ' 號嗎？</h2><p class="muted">可以取一個暱稱（最多 6 個字，可不填），山上會顯示暱稱；不填就顯示座號。請不要用真實姓名。</p>' +
+    '<input id="nk" maxlength="6" placeholder="暱稱（選填）" value="' + h(old) + '" style="width:100%;font-size:18px;padding:10px;border:1px solid var(--line);border-radius:10px">' +
+    '<div class="ctrl" style="margin-top:14px"><button class="pri" data-y>是，開始</button><button data-n>不是</button></div></div>';
+  document.body.appendChild(m);
+  $('[data-y]', m).onclick = function () { var nk = $('#nk', m).value; m.remove(); store('climb_me_' + P.cls, s); store('climb_nick_' + P.cls, nk); student(); };
+  $('[data-n]', m).onclick = function () { m.remove(); };
+}
+/* 顧問：老師按開始後公布陣營（只跳一次） */
+function roleBox(sd) {
+  var key = 'climb_role_' + P.cls + '_' + S.state.game.startAt;
+  if (store(key) || document.getElementById('rolebox')) return;
+  store(key, '1'); sfx('role');
+  var m = document.createElement('div'); m.className = 'modal'; m.id = 'rolebox';
+  m.innerHTML = '<div class="box role ' + sd + '"><div class="big">' + (sd === 'yokai' ? (yokaiImgs().length ? '<img src="' + ASSET[yokaiImgs()[(+S.me) % yokaiImgs().length]] + '" style="height:110px">' : '👹') : (ASSET.onmyoji ? '<img src="' + ASSET.onmyoji + '" style="height:110px">' : '🧙')) + '</div><h2>你是「' + E.SIDE_NAME[sd] + '」陣營</h2>' +
+    (sd === 'yokai' ? '<p>每答對一題，選一個行動：</p><ul><li>🦷 <b>咬人</b>：系統從最接近鬼怪的 3 位同學隨機咬一位，讓他退一座鳥居（不會咬到你自己小組的人，被咬的人有 20 秒保護）</li><li>👹 <b>進攻神社</b>：鬼怪追擊線往上推一點</li></ul><p>時間到時，全班存活率<b>低於 ' + Math.round((S.state.game.win || .6) * 100) + '%</b>，鬼怪陣營獲勝。</p>' :
+      '<p>每答對一題，選一個行動：</p><ul><li>🪢 <b>救人</b>：把一位同學拉上一座鳥居' + (rmap()[S.me].role === '自由顧問' ? '（全班都能救）' : '（救自己小組）') + '</li><li>🛡️ <b>擊退鬼怪</b>：鬼怪追擊線往下退一點（有極限）</li></ul><p>時間到時，全班存活率<b>達到 ' + Math.round((S.state.game.win || .6) * 100) + '%</b>，陰陽師陣營獲勝。</p>') +
+    '<button class="pri" data-y>知道了</button></div>';
+  document.body.appendChild(m); $('[data-y]', m).onclick = function () { m.remove(); };
+}
+function confirmBox(msg, yes) {
+  var m = document.createElement('div'); m.className = 'modal';
+  m.innerHTML = '<div class="box"><h2>' + h(msg) + '</h2><div class="ctrl" style="margin-top:14px"><button class="pri" data-y>確定</button><button data-n>取消</button></div></div>';
+  document.body.appendChild(m); $('[data-y]', m).onclick = function () { m.remove(); yes(); }; $('[data-n]', m).onclick = function () { m.remove(); };
+}
+function roleTag(r, p) {
+  if (!E.isAngel(r)) return '第 ' + h(r.group) + ' 組・' + h(r.role);
+  if (p && p.side) return (p.side === 'yokai' ? '👹 鬼怪' : '🧙 陰陽師') + (r.group ? '・第 ' + h(r.group) + ' 組顧問' : '・自由顧問');
+  return '顧問・開始後公布陣營';
+}
+function stuFrame(seat) {
+  var r = rmap()[seat];
+  $('#app').innerHTML = '<div class="hdr"><span class="dot" style="background:' + gcol(r.group) + '"></span><span class="who">' + h(nm(r)) + '</span><span class="pill" id="st-role">' + roleTag(r, S.state.players[seat]) + '</span><span class="sp"></span><span class="pill" id="st-time">--:--</span>' + sndBtn() + '<button id="st-help">🙋 舉手</button></div>' +
+    '<div class="wrap wide"><div class="sos" id="st-sos"></div>' +
+    '<div class="mapbox"><svg class="map" id="st-map" preserveAspectRatio="xMidYMid slice"></svg><div class="minibox"><svg class="map mini" id="st-mini" preserveAspectRatio="none"></svg></div><div class="dist" id="st-dist"></div><div class="spirit" id="st-spirit"></div></div>' +
+    '<div class="muted" id="st-stat" style="margin:6px 2px"></div><div id="st-wait"></div><div class="card" id="qcard"></div><p class="muted" style="text-align:center">不是你嗎？<a href="#" id="st-out">換人登入</a></p></div>';
+  $('#st-out').onclick = function (e) { e.preventDefault(); store('climb_me_' + P.cls, null); L = null; pickName(); };
+  $('#st-help').onclick = function () { var p = S.state.players[seat]; act({ type: 'help', seat: seat, on: !(p && p.help) }).then(stuTick); };
+  bindSnd();
+  S.me = seat; S.prev = null; stuTick(); every(function () { load(false).then(stuTick); }, 3000); every(stuClock, 1000);
+  var myGen = S.gen; (function loop() { if (S.gen !== myGen) return; var m = $('#st-map'); if (S.state && m) { var p = S.state.players[S.me] || { pos: 0 }; camTo(m, E.isAngel(rmap()[S.me]) ? Math.max(E.water(S.state.game, E.elapsed(S.state.game, now())), 1) : p.pos, S.state.game.summit, 2.6); } requestAnimationFrame(loop); })();
+}
+/* 求救欄：同組（陰陽師看自己負責的範圍）快被追上或已被追上的人 */
+function sosList() {
+  var st = S.state, r0 = rmap()[S.me], me = st.players[S.me] || {}, w = E.water(st.game, E.elapsed(st.game, now()));
+  if (E.phase(st.game, now()) === 'idle') return [];
+  var scope = S.roster.filter(function (r) {
+    if (E.isAngel(r) || r.seat === S.me) return false;
+    if (E.isAngel(r0)) { if (me.side !== 'onmyoji') return false; return r0.role === '自由顧問' || !r0.group || String(r.group) === String(r0.group); }
+    return String(r.group) === String(r0.group);
+  });
+  return scope.map(function (r) { var p = st.players[r.seat]; return p && p.in && p.pos < st.game.summit ? { r: r, p: p, d: p.pos - w } : null; })
+    .filter(function (o) { return o && o.d < 1; }).sort(function (a, b) { return a.d - b.d; });
+}
+function stuClock() {
+  var st = S.state; if (!st || !S.me) return;
+  var g = st.game, t = now(), e = E.elapsed(g, t), ph = E.phase(g, t), w = E.water(g, e), p = st.players[S.me] || { pos: 0 }, r = rmap()[S.me], angel = E.isAngel(r);
+  $('#st-time').textContent = ph === 'idle' ? '等待開始' : (ph === 'paused' ? '⏸ ' : '') + '⏱ ' + mmss(g.duration - e);
+  var zn = ['山腳：完整引導，答錯不會退', '山腰：提示變少，答錯會退一座鳥居', '山頂區：只選關係就作答，選錯關係或答案都會退一座'][E.zone(g, p.pos)];
+  var s;
+  if (angel) s = p.side === 'yokai' ? '👹 你是鬼怪：答對後選「咬人」或「進攻神社」。' : p.side === 'onmyoji' ? '🧙 你是陰陽師：答對後選「救人」或「擊退鬼怪」。' : '顧問：老師按開始後，系統會公布你是陰陽師還是鬼怪。';
+  else s = '<span class="muted">' + zn + '</span>';
+  $('#st-stat').innerHTML = s;
+  $('#st-role').innerHTML = roleTag(r, p);
+  /* 距離與靈力 */
+  var dist = $('#st-dist'), sp = $('#st-spirit');
+  if (!angel) {
+    var dg = p.pos - w;
+    dist.innerHTML = '<b>' + (p.pos >= g.summit ? '⛩️ 已抵達神社' : '⛩️ 離神社 ' + (g.summit - p.pos) + ' 座') + '</b><br>' + (ph === 'idle' ? '鬼怪還沒出現' : dg > 0 ? '👹 離鬼怪 ' + dg.toFixed(1) + ' 座' : '<span style="color:#ff9bd2">👹 被鬼怪追上了！</span>');
+    if (ph !== 'idle' && dg < 0) { var ox = E.oxygen(p.pos, w); sp.innerHTML = '靈力 <span class="bar"><i style="width:' + Math.round(ox * 100) + '%"></i></span>' + (ox > 0 ? '' : ' 被附身了！快答題逃走或請組員救你'); sp.style.display = ''; }
+    else sp.style.display = 'none';
+  } else { dist.innerHTML = '<b>👹 追擊線：第 ' + w.toFixed(1) + ' 座</b>'; sp.style.display = 'none'; }
+  /* 求救欄 */
+  var sos = sosList();
+  $('#st-sos').innerHTML = sos.length ? sos.map(function (o) { return '<span class="sosc' + (o.d < 0 ? ' in' : '') + '"><span class="dot" style="background:' + gcol(o.r.group) + '"></span>' + h(nm(o.r)) + (o.d < 0 ? ' 🆘 被鬼怪追上了！' : ' ⚠️ 鬼怪快追上了') + '</span>'; }).join('') + '<span class="muted small">答對一題就能救他</span>' : '';
+  drawMap($('#st-map'), { hiGroup: angel ? (r.group || null) : r.group, me: S.me, zoomed: true });
+  drawMap($('#st-mini'), { hiGroup: r.group, me: S.me, mini: true });
+}
+/* 偵測自己被咬、被追上、被救、抵達神社，播放音效 */
+function stuWatch(p, w) {
+  var pv = S.prev; S.prev = { pos: p.pos, bitten: p.bitten || 0, caught: w > p.pos };
+  if (!pv) return;
+  if ((p.bitten || 0) > pv.bitten) { sfx('bite'); toast('🦷 你被鬼怪咬了，退回一座鳥居！（20 秒內不會再被咬）', 'bad'); }
+  else if (w > p.pos && !pv.caught) { sfx('caught'); toast('👹 鬼怪追上你了！快答題逃走', 'bad'); }
+  if (p.pos > pv.pos && !S.selfMove) { sfx('rescue'); toast('🪢 有人把你拉上一座鳥居！'); }
+  if (p.pos >= S.state.game.summit && pv.pos < S.state.game.summit) sfx('shrine');
+  S.selfMove = false;
+}
+function stuTick() {
+  var st = S.state; if (!st || !S.me) return;
+  var p = st.players[S.me];
+  if (!p) { if (!S.joining) { S.joining = 1; act({ type: 'join', seat: S.me, human: 1 }).then(function () { S.joining = 0; L = null; stuTick(); }); } return; }
+  var ph = E.phase(st.game, now()), w = E.water(st.game, E.elapsed(st.game, now()));
+  if (E.isAngel(rmap()[S.me]) && p.side && ph !== 'idle') roleBox(p.side);
+  if (ph !== 'idle') stuWatch(p, w);
+  $('#st-help').textContent = p.help ? '🙋 已舉手' : '🙋 舉手';
+  $('#st-help').style.background = p.help ? '#fff0ee' : '';
+  $('#st-wait').innerHTML = ph === 'idle' ? '<div class="fb tip">老師還沒按開始。你可以先看看題目，開始後答對才會通過鳥居。</div>' : ph === 'paused' ? '<div class="fb tip">⏸ 老師暫停中</div>' : ph === 'ended' ? '<div class="fb ok">🏁 時間到！請看黑板上的結果。你還是可以繼續練習。</div>' : '';
+  if (!L) newQ(p.q);
+  else if (!L.done && p.q !== L.i) { if (!(L.ahead && p.q === L.i - 1)) newQ(p.q); }
+  else if (L.ahead && p.q === L.i) L.ahead = false;
+  stuClock();
+}
+
+function newQ(i) {
+  var inst = Q.at(U, i, S.me), pp = S.state.players[S.me] || { pos: 0 }, zn = E.isAngel(rmap()[S.me]) ? 1 : E.zone(S.state.game, pp.pos);
+  var sub0 = zn > 0 && inst.steps ? inst.steps.length - 1 : 0;
+  L = { i: i, inst: inst, zone: zn, slipped: false, sub0: sub0, stage: zn === 2 ? 2 : 0, sel: {}, w: [0, 0, 0, 0], fb: '', fbk: '', relPick: null, wrongOpts: {}, cool: 0, sub: sub0, subTries: 0, revealed: false, done: false, relOrder: shuffle(inst.q.rel.cards.slice(), i + (+S.me)) };
+  renderQ();
+}
+function shuffle(a, seed) { var x = seed * 9301 + 49297; for (var i = a.length - 1; i > 0; i--) { x = (x * 9301 + 49297) % 233280; var j = Math.floor(x / 233280 * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+function coolLeft() { return Math.max(0, Math.ceil((L.cool - Date.now()) / 1000)); }
+function wrongCool(ms) { L.cool = Date.now() + ms; coolTimer(); }
+function slip() {
+  if (L.zone === 0 || L.slipped || E.isAngel(rmap()[S.me])) return;
+  L.slipped = true; act({ type: 'slip', seat: S.me, q: L.i }).then(function () { stuClock(); });
+  toast('⬇️ 答錯了，退回一座鳥居！', 'bad'); sfx('slip');
+}
+function coolHtml() { var cd = coolLeft(); return cd ? '<div class="cool" id="q-cool">冷靜一下，' + cd + ' 秒後可以再選</div>' : ''; }
+function sendStep(wrong, stage, note, opt) {
+  act({ type: 'step', seat: S.me, q: L.i, step: L.stage, wrong: !!wrong, stage: stage, note: note, opt: opt, qid: L.inst.q.id }).catch(function () {});
+}
+function renderQ() {
+  var inst = L.inst, q = inst.q, x = '';
+  x += '<div class="meta"><b>第 ' + (L.i + 1) + ' 題</b><span class="pill">' + h(q.sec) + '</span><span>' + h(q.src) + (inst.loop ? '（加練・換數字）' : '') + '</span>' + (q.rate ? '<span class="pill">全國通過率 ' + h(q.rate) + '</span>' : '') + '</div>';
+  x += '<div class="chips">' + STEPN.map(function (n, k) { return '<div class="chip ' + (k < L.stage ? 'done' : k === L.stage ? 'on' : '') + '">' + (k + 1) + ' ' + n + '</div>'; }).join('') + '</div>';
+  x += '<div class="stem">' + inst.segs.map(function (s) {
+    if (s.type === 'p') return h(s.t);
+    var c = 'seg';
+    if (L.stage === 0) { c += ' click'; if (L.sel[s.n]) c += ' sel'; }
+    else if (L.stage === 1) { c += coolLeft() ? '' : ' click'; if (s.type === 'k') c += ' kk'; }
+    else { if (s.type === 'k') c += ' kk'; else if (s.type === 'q') c += ' qq'; else c += ' dim'; }
+    return '<span class="' + c + '" data-n="' + s.n + '">' + h(s.t) + '</span>';
+  }).join('') + '</div>';
+  if (q.fig) x += '<div>' + q.fig + '</div>';
+  x += '<div class="panel">' + panel() + '</div>';
+  if (L.stage > 0) {
+    var ks = inst.segs.filter(function (s) { return s.type === 'k'; }).map(function (s) { return s.t; }), qs = inst.segs.filter(function (s) { return s.type === 'q'; })[0];
+    x += '<div class="sum"><span class="k">已知：</span>' + ks.map(h).join('；') + (L.stage > 1 ? '<br><span class="q">求：</span>' + h(qs.t) : '') + (L.stage > 2 ? '<br><span class="r">關係：</span>' + h(U.cards[q.rel.ans]) : '') + '</div>';
+  }
+  if (L.fb) x += '<div class="fb ' + L.fbk + '">' + L.fb + '</div>';
+  $('#qcard').innerHTML = x;
+  bindQ();
+}
+function panel() {
+  var q = L.inst.q;
+  if (L.done) return '<div class="ins">' + (L.revealed ? '這題有關卡是系統公布的，這次不能爬。看懂了再挑戰下一題！' : '答對了！') + '</div><div class="fb tip">💡 ' + h(L.inst.explain) + '</div><div style="margin-top:10px"><button class="pri" id="q-next">下一題 →</button></div>';
+  var rv = L.revealed ? '<div class="muted">（這題已有關卡是系統公布的，答對也不能爬）</div>' : '';
+  if (L.stage === 0) return rv + '<div class="ins">① 點題目中「解題需要的已知條件」（可點多個），再按確認。</div><button class="pri" id="q-ok"' + (coolLeft() ? ' disabled' : '') + '>確認已知</button> <span class="muted">已選 ' + Object.keys(L.sel).length + ' 個</span>' + coolHtml();
+  if (L.stage === 1) return rv + '<div class="ins">② 題目要你「求什麼」？點那一段字。</div>' + coolHtml();
+  if (L.stage === 2) return rv + '<div class="ins">' + (L.zone === 2 ? '⛰️ 山頂區：直接判斷，' : '③ 已知和所求之間，') + '要用哪一個關係？' + (L.zone === 2 ? '（選錯會滑一格）' : '') + '</div><div class="rel">' + L.relOrder.map(function (c) { return '<button data-c="' + c + '"' + (L.relPick === c ? ' style="background:#fde8e6"' : '') + (coolLeft() ? ' disabled' : '') + '>' + h(U.cards[c]) + '</button>'; }).join('') + '</div>' + coolHtml();
+  if (q.kind === 'concept') {
+    var cd = coolLeft(), graphs = q.optText;
+    return rv + '<div class="ins">④ 用「' + h(U.cards[q.rel.ans]) + '」來判斷，選出答案：</div><div class="opts' + (graphs ? ' graphs' : '') + '">' + q.opts.map(function (o, k) {
+      var w = L.wrongOpts[k];
+      return '<button data-o="' + k + '" class="' + (w ? 'wrong' : '') + '"' + (w || cd ? ' disabled' : '') + '><span class="lab">(' + 'ABCD'[k] + ')</span>' + (graphs ? o + '<div class="muted">' + h(graphs[k]) + '</div>' : h(o)) + '</button>';
+    }).join('') + '</div>' + (cd ? '<div class="cool" id="q-cool">冷靜一下，' + cd + ' 秒後可以再選</div>' : '');
+  }
+  var x = rv + '<div class="ins">④ ' + (L.zone > 0 ? '直接算出答案' : '一步一步算出來') + '（只填數字）：</div>';
+  L.inst.steps.forEach(function (st, k) {
+    if (k > L.sub || k < L.sub0) return;
+    var done = k < L.sub;
+    x += '<div class="step' + (done ? ' done' : '') + '"><span>' + h(st.label) + '</span><input inputmode="decimal" id="sub' + k + '" ' + (done ? 'value="' + st.ans + '" disabled' : 'autocomplete="off"') + '><span>' + h(st.unit) + '</span>' + (done ? '✅' : '<button class="pri" id="sub-ok"' + (coolLeft() ? ' disabled' : '') + '>確認</button>') + '</div>';
+  });
+  return x + coolHtml();
+}
+function bindQ() {
+  var inst = L.inst, q = inst.q;
+  [].forEach.call(document.querySelectorAll('.seg.click'), function (el) {
+    el.onclick = function () {
+      var n = +el.getAttribute('data-n'), seg = inst.segs.filter(function (s) { return s.n === n; })[0];
+      if (L.stage === 0) { if (L.sel[n]) delete L.sel[n]; else L.sel[n] = 1; L.fb = ''; renderQ(); }
+      else if (L.stage === 1) {
+        if (coolLeft()) return;
+        if (seg.type === 'q') { L.stage = 2; L.fb = '找到了！接著想想要用什麼關係。'; L.fbk = 'ok'; sendStep(false); renderQ(); }
+        else { L.w[1]++; sendStep(true, 'ask', '求什麼：點了「' + seg.t + '」');
+          wrongCool(4000);
+          if (L.w[1] >= 2) { L.revealed = true; L.stage = 2; L.fb = '題目要求的是：「' + h(inst.segs.filter(function (s) { return s.type === 'q'; })[0].t) + '」。通常在問句裡。'; L.fbk = 'tip'; }
+          else { L.fb = seg.type === 'k' ? '這是「已知」條件喔！題目真正要你求的，通常在最後的問句。' : '這不是題目要你求的。找找問號前面那一段。'; L.fbk = 'bad'; }
+          renderQ(); }
+      }
+    };
+  });
+  var ok = $('#q-ok'); if (ok) ok.onclick = function () {
+    if (coolLeft()) return;
+    var need = inst.segs.filter(function (s) { return s.type === 'k'; }).map(function (s) { return s.n; }), miss = need.filter(function (n) { return !L.sel[n]; }), extra = Object.keys(L.sel).map(Number).filter(function (n) { return need.indexOf(n) < 0; });
+    if (!miss.length && !extra.length) { L.stage = 1; L.fb = '已知條件都找到了！'; L.fbk = 'ok'; sendStep(false); return renderQ(); }
+    L.w[0]++; sendStep(true, 'known', '已知：少 ' + miss.length + '、多 ' + extra.length); wrongCool(5000);
+    if (L.w[0] >= 3) { L.revealed = true; L.sel = {}; need.forEach(function (n) { L.sel[n] = 1; }); L.stage = 1; L.fb = '已知條件是藍色標起來的部分。灰色的字是用不到的資訊。'; L.fbk = 'tip'; return renderQ(); }
+    var m = [];
+    if (miss.length) m.push('還少了 ' + miss.length + ' 個已知條件');
+    if (extra.length) m.push('有 ' + extra.length + ' 個是解題用不到的（或其實是題目要你求的）');
+    L.fb = m.join('；') + '。' + (L.w[0] === 2 && L.zone === 0 ? '<br>提示：數字、單位、「相同／不同」這類條件通常是已知。' : ''); L.fbk = 'bad'; renderQ();
+  };
+  [].forEach.call(document.querySelectorAll('[data-c]'), function (b) {
+    b.onclick = function () {
+      var c = b.getAttribute('data-c');
+      if (coolLeft()) return;
+      if (c === q.rel.ans) { L.stage = 3; L.fb = ''; sendStep(false); return renderQ(); }
+      L.w[2]++; L.relPick = c; sendStep(true, 'rel', '關係選了：' + U.cards[c]);
+      if (c.charAt(0) === 'X') L.fb = '這是常見的「迷思」，不是正確的科學觀念！';
+      else L.fb = '這個關係是對的，但這一題用不到。想想題目的已知和要求的東西。';
+      L.fbk = 'bad'; wrongCool(5000);
+      if (L.zone === 2) { L.fb = '✗ 關係選錯了。'; slip(); }
+      if (L.w[2] >= 2) { L.revealed = true; L.stage = 3; L.fb = '這一題要用的關係是：「' + h(U.cards[q.rel.ans]) + '」'; L.fbk = 'tip'; }
+      renderQ();
+    };
+  });
+  [].forEach.call(document.querySelectorAll('[data-o]'), function (b) {
+    b.onclick = function () {
+      var k = +b.getAttribute('data-o');
+      if (k === q.ans) return finish(L.revealed);
+      L.wrongOpts[k] = 1; L.w[3]++;
+      sendStep(true, 'ans', '選了 (' + 'ABCD'[k] + ')', k); slip();
+      var n = L.w[3];
+      if (n >= 3) { L.revealed = true; L.fb = '正確答案是 (' + 'ABCD'[q.ans] + ')。'; L.fbk = 'tip'; return finish(true); }
+      var hint = q.hints && (L.zone === 0 || (L.zone === 1 && n === 1)) ? q.hints[n - 1] : '';
+      L.fb = '✗ ' + (L.zone === 2 ? '這個選項不對。' : h((q.mis && q.mis[k]) || '這個選項不對。')) + (hint ? '<br>💡 ' + h(hint) : ''); L.fbk = 'bad';
+      L.cool = Date.now() + 8000; renderQ(); coolTimer();
+    };
+  });
+  var so = $('#sub-ok'), inp = $('#sub' + L.sub);
+  if (inp && !inp.disabled) { inp.focus({ preventScroll: true }); inp.onkeydown = function (e) { if (e.key === 'Enter') so.click(); }; }
+  if (so) so.onclick = function () {
+    if (coolLeft()) return;
+    var st = inst.steps[L.sub], v = parseFloat(String(inp.value).replace(/[，,\s]/g, '').replace('－', '-'));
+    if (isNaN(v)) { L.fb = '請輸入數字。'; L.fbk = 'bad'; return renderQ(); }
+    if (Math.abs(v - st.ans) < 1e-6 * Math.max(1, Math.abs(st.ans)) + 0.005) {
+      L.sub++; L.subTries = 0; L.fb = '';
+      if (L.sub >= inst.steps.length) return finish(L.revealed);
+      return renderQ();
+    }
+    L.subTries++; L.w[3]++;
+    sendStep(true, 'ans', '計算第 ' + (L.sub + 1) + ' 步填了 ' + v, null); slip(); wrongCool(3000);
+    if (L.subTries >= 3) { L.revealed = true; L.fb = '這一步的答案是 ' + st.ans + ' ' + h(st.unit) + '。'; L.fbk = 'tip'; L.sub++; L.subTries = 0; if (L.sub >= inst.steps.length) return finish(true); return renderQ(); }
+    L.fb = '✗ 再算算看。' + (st.hint && (L.zone === 0 || (L.zone === 1 && L.subTries === 1)) ? '<br>💡 ' + h(st.hint) : '') + (L.subTries === 2 ? '<br>（再錯一次就會公布這一步的答案，這題就不能爬了）' : ''); L.fbk = 'bad'; renderQ();
+  };
+  var nx = $('#q-next'); if (nx) nx.onclick = function () { var p = S.state.players[S.me] || { q: 0 }, ni = Math.max(p.q, L.i + 1); L = null; newQ(ni); L.ahead = ni > p.q; stuTick(); };
+}
+function coolTimer() { var myL = L; var t = setInterval(function () { if (!L || L !== myL) return clearInterval(t); var c = $('#q-cool'); if (Date.now() >= L.cool) { clearInterval(t); renderQ(); } else if (c) c.textContent = '冷靜一下，' + Math.ceil((L.cool - Date.now()) / 1000) + ' 秒後可以再選'; }, 300); }
+function finish(revealed) {
+  var q = L.inst.q, i = L.i;
+  L.done = true; L.revealed = revealed;
+  if (revealed) { act({ type: 'giveup', seat: S.me, q: i, qid: q.id }); L.fbk = 'tip'; renderQ(); return; }
+  L.fb = '✅ 答對了！'; L.fbk = 'ok'; renderQ(); sfx('correct');
+  var st = S.state, ph = E.phase(st.game, now()), mine = st.players[S.me] || {};
+  var send = function (extra) { var a = { type: 'correct', seat: S.me, q: i, qid: q.id, target: null }; for (var k in extra) a[k] = extra[k]; return act(a).then(function (r) { if (r && r.warn) toast(r.warn); stuClock(); }); };
+  if (ph !== 'running') { send({}); return; }
+  if (E.isAngel(rmap()[S.me]) && !mine.side) { send({}); return; }
+  if (mine.side === 'yokai') {
+    choiceBox('👹 答對了！鬼怪要做什麼？', [
+      { k: 'bite', t: '🦷 咬人', d: '系統從最接近鬼怪的 3 位同學隨機咬一位，讓他退一座鳥居（不會咬到自己小組）' },
+      { k: 'attack', t: '👹 進攻神社', d: '追擊線往上推 ' + (st.game.devil || .1) + ' 座' }],
+      function (k) { sfx(k === 'bite' ? 'bite' : 'attack'); send({ mode: k }); });
+    return;
+  }
+  chooseTarget(function (tgt) {
+    if (tgt === '__repel') { sfx('repel'); send({ mode: 'repel' }); return; }
+    if (tgt === S.me) { S.selfMove = true; sfx('climb'); } else if (tgt) sfx('rescue');
+    send({ target: tgt });
+  });
+}
+function choiceBox(title, opts, cb) {
+  var m = document.createElement('div'); m.className = 'modal';
+  m.innerHTML = '<div class="box"><h2>' + h(title) + '</h2><div class="tg">' + opts.map(function (o) { return '<button data-k="' + o.k + '"><span><b>' + h(o.t) + '</b></span><span class="bar">' + h(o.d) + '</span></button>'; }).join('') + '</div></div>';
+  document.body.appendChild(m);
+  [].forEach.call(m.querySelectorAll('[data-k]'), function (b) { b.onclick = function () { m.remove(); cb(b.getAttribute('data-k')); }; });
+}
+function chooseTarget(cb) {
+  var st = S.state, me = S.me, r = rmap()[me], tg = E.targetsFor(st, S.roster, me), t = now(), w = E.water(st.game, E.elapsed(st.game, t)), om = E.isAngel(r);
+  if (!tg.length && !om) { toast('大家都到神社了！'); return cb(null); }
+  var m = document.createElement('div'); m.className = 'modal';
+  var rows = tg.map(function (s) {
+    var rr = rmap()[s], p = st.players[s] || { pos: 0 };
+    return { s: s, r: rr, p: p, sub: w > p.pos, oxy: E.oxygen(p.pos, w), d: w - p.pos };
+  }).sort(function (a, b) { return (a.s === me) - (b.s === me) || b.d - a.d; });
+  var floor = (st.game.push || 0) - (st.game.devil || 0) < E.PUSH_FLOOR - 1e-9;
+  m.innerHTML = '<div class="box"><h2>✅ 答對了！' + (om ? '陰陽師要做什麼？' : '要怎麼用這一步？') + '</h2><p class="muted">' + (om ? '可以救一位同學上一座鳥居，或擊退鬼怪。' : '可以自己通過一座鳥居，也可以把組員拉上一座。') + '</p><div class="tg">' +
+    (om ? '<button data-t="__repel"' + (floor ? ' disabled' : '') + '><span><b>🛡️ 擊退鬼怪</b></span><span class="bar">' + (floor ? '鬼怪已被擊退到極限' : '追擊線往下退 ' + (st.game.devil || .1) + ' 座') + '</span></button>' : '') +
+    rows.map(function (o) {
+      var self = o.s === me;
+      return '<button data-t="' + h(o.s) + '"' + (self ? ' class="pri"' : '') + '><span class="dot" style="background:' + gcol(o.r.group) + '"></span><span><b>' + (self ? '⛩️ 我自己通過鳥居' : '🪢 拉 ' + h(nm(o.r))) + '</b></span><span class="bar">第 ' + o.p.pos + ' 座' + (o.sub ? '・<b style="color:#a01c7a">被鬼怪追上・靈力 ' + Math.round(o.oxy * 100) + '%</b>' : o.d > -1 ? '・<b style="color:#b8650a">鬼怪快追上了</b>' : '') + '</span></button>';
+    }).join('') + '</div></div>';
+  document.body.appendChild(m);
+  [].forEach.call(m.querySelectorAll('[data-t]'), function (b) { b.onclick = function () { m.remove(); cb(b.getAttribute('data-t')); }; });
+}
+
+/* ================= 老師端 ================= */
+function teacher() {
+  var pin = store('climb_pin') || '';
+  $('#app').innerHTML = '<div class="hdr"><b>🧑‍🏫 老師控制台・' + h(P.cls) + '</b><span class="pill" id="t-unit"></span><span class="pill" id="t-ph"></span><span class="pill" id="t-time"></span><span class="pill" id="t-water"></span><span class="pill" id="t-camp"></span><span class="sp"></span>' + (DEMO ? '' : '<input id="t-pin" type="password" placeholder="老師密碼" value="' + h(pin) + '" style="width:110px;padding:8px;border:1px solid var(--line);border-radius:8px">') + '</div>' +
+    '<div class="wrap" style="max-width:1300px"><div class="card ctrl">' +
+    '<button class="pri" data-a="start">▶ 開始（公布顧問陣營）</button><button data-a="pause">⏸ 暫停</button><button data-a="resume">▶ 繼續</button><button data-a="end">🏁 結束</button>' +
+    '<span style="width:12px"></span><button data-a="slow">🐢 鬼怪變慢</button><button data-a="fast">👹 鬼怪變快</button><button data-a="ebb">🌤 鬼怪退後半座</button>' +
+    '<span style="width:12px"></span><button data-a="reset">♻ 重設</button>' + (DEMO ? '' : '<button data-a="reloadRoster">↻ 重新讀名單</button>') +
+    '<a style="margin-left:auto" href="' + (MODE_GAS ? '#' : '?mode=screen&cls=' + encodeURIComponent(P.cls) + (DEMO ? '&demo=1' : '') + (P.speed ? '&speed=' + P.speed : '')) + '" target="_blank" id="t-scr">📺 開戰況頁</a></div>' +
+    '<details class="card" id="t-cfg"' + (UNITS.length > 1 ? ' open' : '') + '><summary><b>開始前設定</b>（目前：<span id="t-cfgnow"></span>）</summary><div class="ctrl" style="margin-top:10px">' +
+    '<label>這一次玩的題庫 <select id="c-unit" style="font:inherit;padding:8px;border:1px solid var(--line);border-radius:10px">' + UNITS.map(function (u) { return '<option value="' + h(u.id) + '">' + h(u.title) + '（' + u.questions.length + ' 題）</option>'; }).join('') + '</select></label>' +
+    '<label>遊戲分鐘 <input id="c-dur" type="number" min="5" max="45"></label><label>鳥居數 <input id="c-sum" type="number" min="4" max="30"></label><label>結束時鬼怪追到第 <input id="c-wend" type="number" step="0.5" min="1" max="25"> 座</label><label>前幾分鐘鬼怪不出現 <input id="c-delay" type="number" min="0" max="10"></label><label>每次進攻／擊退 <input id="c-dev" type="number" step="0.05" min="0" max="1"> 座</label><label>陰陽師獲勝門檻 <input id="c-win" type="number" min="10" max="100" step="5"> %</label><button data-a="config">套用</button></div>' +
+    '<p class="muted" style="margin:8px 0 0">換題庫會清空學生的進度和錯題統計；只能在按「開始」之前換。顧問的陣營在按「開始」時自動對半分配並公布。</p></details>' +
+    '<div class="muted" style="margin:0 2px 8px">燈號：🟢 正常　🟡 同一題錯 ' + E.LIGHT.yellowWrong + ' 次或超過 ' + E.LIGHT.yellowSec / 60 + ' 分鐘　🔴 錯 ' + E.LIGHT.redWrong + ' 次、超過 ' + E.LIGHT.redSec / 60 + ' 分鐘或舉手。點卡片看細節。</div>' +
+    '<div class="tgrid" id="t-grid"></div><div class="card" id="t-miss"></div></div>';
+  if (MODE_GAS) { $('#t-scr').href = CONFIG.execUrl + '?mode=screen&cls=' + encodeURIComponent(P.cls); }
+  [].forEach.call(document.querySelectorAll('[data-a]'), function (b) {
+    b.onclick = function () {
+      var a = b.getAttribute('data-a'), pinv = $('#t-pin') ? $('#t-pin').value : '';
+      store('climb_pin', pinv);
+      var o = { start: { type: 'start' }, pause: { type: 'pause' }, resume: { type: 'resume' }, end: { type: 'end' }, slow: { type: 'speed', f: .8 }, fast: { type: 'speed', f: 1.25 }, ebb: { type: 'ebb', d: .5 }, reloadRoster: { type: 'reloadRoster' } }[a];
+      if (a === 'reset') { return confirmBox('確定要重設？所有人的位置、陣營與進度都會清空。', function () { act({ type: 'reset' }, pinv).then(tTick); }); }
+      if (a === 'end') { return confirmBox('確定要結束這一局？', function () { act({ type: 'end' }, pinv).then(tTick); }); }
+      if (a === 'config') {
+        o = { type: 'config', unit: $('#c-unit').value, duration: Math.round(+$('#c-dur').value * 60), summit: +$('#c-sum').value, waterEnd: +$('#c-wend').value, delay: Math.round(+$('#c-delay').value * 60), devil: +$('#c-dev').value, win: (+$('#c-win').value) / 100 };
+        var cur = (S.state && S.state.game.unit) || UNITS[0].id;
+        if (o.unit !== cur) return confirmBox('換成「' + unitById(o.unit).title + '」？學生的進度和錯題統計會清空。', function () { act(o, pinv).then(function (r) { if (!r.err) toast('已換題庫'); tTick(); }); });
+      }
+      act(o, pinv).then(function (r) { if (!r.err) toast('已送出'); if (a === 'reloadRoster') load(true).then(tTick); tTick(); });
+    };
+  });
+  tTick(); every(function () { load(false).then(tTick); }, 2000);
+}
+var T_OPEN = {};
+function tTick() {
+  var st = S.state; if (!st) return;
+  var g = st.game, t = now(), e = E.elapsed(g, t), ph = E.phase(g, t), w = E.water(g, e), summit = g.summit, R = E.results(st, S.roster, t);
+  $('#t-unit').textContent = '📚 ' + U.title;
+  $('#t-ph').textContent = { idle: '尚未開始', running: '進行中', paused: '暫停中', ended: '已結束' }[ph];
+  $('#t-time').textContent = '剩 ' + mmss(g.duration - e); $('#t-water').textContent = '👹 追擊線 ' + w.toFixed(1) + ' / ' + summit + ' 座';
+  $('#t-camp').textContent = ph === 'idle' ? '陰陽師門檻 ' + Math.round((g.win || .6) * 100) + '%' : '存活率 ' + Math.round(R.camp.rate * 100) + '%（門檻 ' + Math.round(R.camp.need * 100) + '%）';
+  $('#t-cfgnow').textContent = U.title + '・' + (g.duration / 60) + ' 分鐘・' + summit + ' 座鳥居・結束時鬼怪追到第 ' + g.waterEnd + ' 座・前 ' + (g.delay / 60) + ' 分鐘不出現・進攻／擊退每次 ' + (g.devil == null ? 0.1 : g.devil) + ' 座・陰陽師門檻 ' + Math.round((g.win == null ? .6 : g.win) * 100) + '%';
+  if (document.activeElement && document.activeElement.closest && !document.activeElement.closest('#t-cfg')) { $('#c-unit').value = U.id; $('#c-dur').value = g.duration / 60; $('#c-sum').value = summit; $('#c-wend').value = g.waterEnd; $('#c-delay').value = g.delay / 60; $('#c-dev').value = g.devil == null ? 0.1 : g.devil; $('#c-win').value = Math.round((g.win == null ? .6 : g.win) * 100); }
+  var gs = groupsOf(S.roster), x = '';
+  var cols = gs.map(function (gg) { return { g: gg, list: S.roster.filter(function (r) { return String(r.group) === gg && r.role !== '自由顧問'; }) }; });
+  var free = S.roster.filter(function (r) { return r.role === '自由顧問' || !r.group; }); if (free.length) cols.push({ g: '自由', list: free });
+  cols.forEach(function (c) {
+    x += '<div class="gcol"><h3><span class="dot" style="background:' + gcol(c.g) + '"></span>' + (c.g === '自由' ? '自由顧問' : '第 ' + c.g + ' 組') + '</h3>';
+    c.list.forEach(function (r) {
+      var p = st.players[r.seat], lt = ph === 'running' || ph === 'paused' ? E.light(p, t) : (p ? 'green' : 'off'), sec = p ? (t - p.qt) / 1000 : 0, angel = E.isAngel(r);
+      var sub = p && !angel && w > p.pos;
+      x += '<div class="tcard ' + (p ? lt : 'off') + '" data-s="' + h(r.seat) + '"><div class="nm">' + (p && p.help ? '🙋 ' : '') + h(nm(r)) + ' <span class="muted">' + (angel && p && p.side ? (p.side === 'yokai' ? '👹 鬼怪' : '🧙 陰陽師') : h(r.role)) + '</span></div>' +
+        (p ? '<div>第 ' + (p.q + 1) + ' 題・' + (lt === 'yellow' || lt === 'red' ? '卡在' : '進行到') + '「' + STEPN[Math.min(3, p.step)] + '」' + '・錯 ' + p.wq + ' 次・' + mmss(sec) + '</div><div class="muted">' + (angel ? (p.side === 'yokai' ? '咬人 ' + (p.bt || 0) + '・進攻 ' + (p.dv || 0) : p.side === 'onmyoji' ? '救人 ' + p.res + '・擊退 ' + (p.rp || 0) : '開始後公布陣營') : '第 ' + p.pos + ' 座' + (p.slip ? '・退回 ' + p.slip + ' 次' : '') + (p.bitten ? '・被咬 ' + p.bitten + ' 次' : '') + (sub ? '・<b style="color:#a01c7a">被追上 靈力 ' + Math.round(E.oxygen(p.pos, w) * 100) + '%</b>' : '') + (p.res ? '・救人 ' + p.res : '')) + '・答對 ' + p.ok + '</div>' +
+          (T_OPEN[r.seat] ? '<div style="margin-top:4px;border-top:1px dashed var(--line);padding-top:4px">' + qBrief(p.q, r.seat) + (p.last ? '<br>最近一次錯：' + h(p.last) : '') + '</div>' : '') : '<div class="muted">尚未登入</div>') + '</div>';
+    });
+    x += '</div>';
+  });
+  $('#t-grid').innerHTML = x;
+  [].forEach.call(document.querySelectorAll('#t-grid .tcard'), function (el) { el.onclick = function () { var s = el.getAttribute('data-s'); T_OPEN[s] = !T_OPEN[s]; tTick(); }; });
+  $('#t-miss').innerHTML = '<b>📊 錯題排行（同一題換數字、同一類概念的題目合併計算）</b>' + missHtml(st, false, 8);
+}
+
+function qBrief(i, seat) { try { var inst = Q.at(U, i, seat); var t = inst.segs.map(function (s) { return s.t; }).join(''); return '<span class="muted">' + h(inst.q.id) + '：' + h(t.length > 60 ? t.slice(0, 60) + '…' : t) + '</span>'; } catch (e) { return ''; } }
+/* 錯題排行：
+   1. 計算題每次換數字，但題目 id 一樣，所以本來就算同一題。
+   2. 題庫裡設定相同 grp 的題目（概念相似），合併成同一類一起排名；類別名稱寫在 UNIT.groups。 */
+function missRank(st) {
+  var all = E.missed(st, 999), byKey = {}, list = [];
+  all.forEach(function (m) {
+    var q; try { q = Q.byId(U, m.id); } catch (e) { return; }
+    var key = q.grp || q.id, G = byKey[key];
+    if (!G) { G = byKey[key] = { key: key, name: q.grp && U.groups && U.groups[q.grp] || '', items: [], w: 0, g: 0, c: 0, score: 0 }; list.push(G); }
+    G.items.push({ m: m, q: q }); G.w += m.w; G.g += m.g; G.c += m.c || 0; G.score += m.score;
+  });
+  list.forEach(function (G) { G.items.sort(function (a, b) { return b.m.score - a.m.score; }); });
+  list.sort(function (a, b) { return b.score - a.score; });
+  return list;
+}
+function missHtml(st, big, n) {
+  var ms = missRank(st).slice(0, n || 3);
+  if (!ms.length) return '<p class="muted">目前還沒有人答錯。</p>';
+  return '<ol style="line-height:1.7;font-size:' + (big ? 19 : 15) + 'px">' + ms.map(function (G) {
+    var it = G.items[0], q = it.q, m = it.m, top = null;
+    Object.keys(m.o || {}).forEach(function (k) { if (!top || m.o[k] > m.o[top]) top = k; });
+    var stem = q.stem.map(function (s) { return typeof s === 'string' ? s : (s.k || s.q || s.x); }).join('').replace(/\{=?[^}]+\}/g, '□');
+    var head = G.items.length > 1 ? '<b>' + h(G.name || '同類題') + '</b>（' + G.items.map(function (x) { return h(x.q.id); }).join('、') + '）' : '<b>' + h(q.id) + '（' + h(q.src) + '）</b>';
+    return '<li>' + head + '　答錯 ' + G.w + ' 次' + (G.g ? '、放棄 ' + G.g + ' 次' : '') + (G.c ? '、答對 ' + G.c + ' 次' : '') + (q.kind === 'calc' ? '　<span class="muted">（計算題：換數字也算同一題）</span>' : '') + '<br><span class="muted">' + (G.items.length > 1 ? '錯最多的是 ' + h(q.id) + '：' : '') + h(stem.length > 70 ? stem.slice(0, 70) + '…' : stem) + '</span>' +
+      (top != null && q.opts ? '<br>最多人誤選：(' + 'ABCD'[top] + ') ' + (q.optText ? h(q.optText[top]) : h(q.opts[top])) + (q.mis && q.mis[top] ? '<br><span style="color:#8f2418">→ ' + h(q.mis[top]) + '</span>' : '') : '') + '</li>';
+  }).join('') + '</ol>';
+}
+
+/* ================= 戰況頁（16:9 全圖） ================= */
+var LASTEV = 0;
+var EV_SFX = { bite: 'bite', devil: 'attack', repel: 'repel', angel: 'rescue', rescue: 'rescue', summit: 'shrine', role: 'role' };
+function screen() {
+  document.body.className = 'screen';
+  $('#app').innerHTML = '<div class="scr"><div class="top"><h1>⛩️ 表參道・' + h(P.cls) + '</h1><span class="muted" style="color:#9fb3cf" id="s-unit">' + h(U.title) + '</span><span style="flex:1"></span>' +
+    '<button id="s-music" class="pill" style="cursor:pointer">' + (AUD.on ? '🔊 播放音樂' : '🔇 音樂關閉') + '</button><span id="s-ph" class="pill"></span><span class="timer" id="s-time">--:--</span></div>' +
+    '<svg class="map" id="s-map" preserveAspectRatio="xMidYMid meet"></svg><div class="side" id="s-side"><div id="s-camp"></div><div id="s-groups"></div><div class="feed" id="s-feed"></div></div></div><div id="s-res"></div>';
+  var mb = $('#s-music');
+  mb.onclick = function () { if (!AUD.bgm) { AUD.on = true; store('climb_snd', '1'); bgmStart(); mb.textContent = '🔊 音樂播放中（點一下關閉）'; return; } AUD.on = !AUD.on; store('climb_snd', AUD.on ? '1' : '0'); mb.textContent = AUD.on ? '🔊 音樂播放中（點一下關閉）' : '🔇 音樂關閉'; };
+  LASTEV = 0; S.firstEv = true; sTick(); every(function () { load(false).then(sTick); }, 2000);
+  var myGen = S.gen; (function loop() { if (S.gen !== myGen) return; if (S.state && $('#s-map')) { drawMap($('#s-map'), { big: 1 }); sClock(); } requestAnimationFrame(loop); })();
+}
+function sClock() {
+  var g = S.state.game, t = now(), e = E.elapsed(g, t), ph = E.phase(g, t);
+  $('#s-time').textContent = mmss(g.duration - e);
+  $('#s-ph').textContent = { idle: '等待開始', running: '👹 追擊線 第 ' + E.water(g, e).toFixed(1) + ' 座', paused: '⏸ 暫停中', ended: '🏁 結束' }[ph];
+}
+function campBox(st, R, ph) {
+  var c = { yokai: [], onmyoji: [] };
+  S.roster.forEach(function (r) { var p = st.players[r.seat]; if (E.isAngel(r) && p && p.side) c[p.side].push({ r: r, p: p }); });
+  if (ph === 'idle') return '<div class="camp"><b>顧問陣營</b><div class="muted" style="color:#9fb3cf">按開始後公布：陰陽師 vs 鬼怪</div></div>';
+  var sum = function (arr, k) { return arr.reduce(function (s, o) { return s + (o.p[k] || 0); }, 0); };
+  var pct = Math.round(R.camp.rate * 100), need = Math.round(R.camp.need * 100);
+  return '<div class="camp"><div class="vs"><div><b>🧙 陰陽師 ' + c.onmyoji.length + ' 人</b><small>' + c.onmyoji.map(function (o) { return h(lab(o.r)); }).join('、') + '</small><small>救人 ' + sum(c.onmyoji, 'res') + '・擊退 ' + sum(c.onmyoji, 'rp') + '</small></div>' +
+    '<div><b>👹 鬼怪 ' + c.yokai.length + ' 人</b><small>' + c.yokai.map(function (o) { return h(lab(o.r)); }).join('、') + '</small><small>咬人 ' + sum(c.yokai, 'bt') + '・進攻 ' + sum(c.yokai, 'dv') + '</small></div></div>' +
+    '<div class="meter"><i style="width:' + pct + '%"></i><em style="left:' + need + '%"></em></div><div class="muted" style="color:#cfd8ea;font-size:13px">全班存活率 <b>' + pct + '%</b>（' + R.camp.alive + '/' + R.camp.total + '）・陰陽師要守住 ' + need + '%</div></div>';
+}
+function sTick() {
+  var st = S.state; if (!st) return;
+  var t = now(), ph = E.phase(st.game, t), R = E.results(st, S.roster, t);
+  if ($('#s-unit')) $('#s-unit').textContent = U.title;
+  $('#s-camp').innerHTML = campBox(st, R, ph);
+  $('#s-groups').innerHTML = R.groups.map(function (G) {
+    return '<div class="gbox" style="border-left:8px solid ' + gcol(G.group) + '"><div><b>第 ' + G.group + ' 組</b><div style="font-size:13px;color:#9fb3cf">⛩️ 抵達 ' + G.top + '・🪢 救援 ' + G.res + '</div></div><div class="big">' + G.alive + '<span style="font-size:15px;color:#9fb3cf">/' + G.total + ' 存活</span></div></div>';
+  }).join('');
+  var f = $('#s-feed'), add = st.ev.filter(function (e) { return e.id > LASTEV; });
+  if (st.ev.length && st.ev[st.ev.length - 1].id < LASTEV) { f.innerHTML = ''; LASTEV = 0; add = st.ev; }
+  add.forEach(function (e) { var d = document.createElement('div'); d.textContent = e.msg; f.insertBefore(d, f.firstChild); LASTEV = Math.max(LASTEV, e.id); if (!S.firstEv && AUD.bgm && EV_SFX[e.k]) sfx(EV_SFX[e.k]); });
+  S.firstEv = false;
+  while (f.children.length > 30) f.removeChild(f.lastChild);
+  var res = $('#s-res');
+  if (ph === 'ended' && !res.innerHTML) {
+    var win = R.camp.winner === 'onmyoji';
+    if (AUD.bgm) sfx(win ? 'shrine' : 'attack');
+    res.innerHTML = '<div class="res"><div class="box"><h1 style="margin:0 0 6px">🏁 結算</h1>' +
+      '<div class="winner ' + R.camp.winner + '">' + (win ? '🧙 陰陽師陣營獲勝！' : '👹 鬼怪陣營獲勝！') + '<small>全班存活率 ' + Math.round(R.camp.rate * 100) + '%（' + R.camp.alive + '/' + R.camp.total + '），門檻 ' + Math.round(R.camp.need * 100) + '%</small></div>' +
+      '<table><tr><th>名次</th><th>組別</th><th>存活</th><th>存活率</th><th>抵達神社</th><th>救援次數</th></tr>' +
+      R.groups.map(function (G, k) { return '<tr><td>' + (['🥇', '🥈', '🥉'][k] || (k + 1)) + '</td><td><span class="dot" style="background:' + gcol(G.group) + '"></span> 第 ' + G.group + ' 組</td><td><b>' + G.alive + '</b> / ' + G.total + '</td><td>' + Math.round(G.rate * 100) + '%</td><td>' + G.top + '</td><td>' + G.res + '</td></tr>'; }).join('') +
+      '</table><h2 style="margin:22px 0 4px">📌 錯題排行（導學用）</h2><p class="muted" style="margin:0 0 4px">同一題換數字、同一類概念的題目合併計算，由錯最多的開始。</p>' + missHtml(st, true, 8) + '<p class="muted">按 Esc 或點這裡關閉，回到地圖。</p></div></div>';
+    res.firstChild.onclick = function () { res.innerHTML = '<span></span>'; };
+  }
+  if (ph !== 'ended') res.innerHTML = '';
+}
+
+/* ---- 試玩工具列 ---- */
+var BOTT = null;
+function demoBar() {
+  var d = document.getElementById('demobar');
+  if (!d) { d = document.createElement('div'); d.id = 'demobar'; document.body.appendChild(d); }
+  var sp = demoClk().sp;
+  d.innerHTML = '<span>試玩</span>' + [['play', '🧗 學生'], ['teacher', '🧑‍🏫 老師'], ['screen', '📺 戰況']].map(function (x) { return '<button data-v="' + x[0] + '"' + (P.mode === x[0] ? ' class="on"' : '') + '>' + x[1] + '</button>'; }).join('') +
+    '<button data-b' + (P.bots ? ' class="on"' : '') + '>🤖 機器人' + (P.bots ? '開' : '關') + '</button>' + [1, 5, 20].map(function (v) { return '<button data-sp="' + v + '"' + (sp === v ? ' class="on"' : '') + '>' + v + '×</button>'; }).join('');
+  [].forEach.call(d.querySelectorAll('[data-v]'), function (b) { b.onclick = function () { P.mode = b.getAttribute('data-v'); start(); }; });
+  d.querySelector('[data-b]').onclick = function () { P.bots = P.bots ? '' : '1'; runBots(); demoBar(); };
+  [].forEach.call(d.querySelectorAll('[data-sp]'), function (b) { b.onclick = function () { demoSpeed(+b.getAttribute('data-sp')); demoBar(); }; });
+  runBots();
+}
+function runBots() { if (P.bots && !BOTT) BOTT = setInterval(function () { S.state = demoApi({ op: 'get' }).state; syncUnit(); botTick(); }, 1000); if (!P.bots && BOTT) { clearInterval(BOTT); BOTT = null; } }
+
+/* ================= 啟動 ================= */
+function start() {
+  TIMERS.forEach(clearInterval); TIMERS = []; S.gen = (S.gen || 0) + 1; document.body.className = ''; L = null;
+  var m = P.mode;
+  if (DEMO) demoBar();
+  if (!S.state && S.err) { $('#app').innerHTML = '<div class="wrap"><div class="err">' + h(S.err) + '</div></div>'; return; }
+  if (m === 'play') return student();
+  if (m === 'teacher') return teacher();
+  if (m === 'screen') return screen();
+  landing();
+}
+function boot(params) {
+  P = params || {};
+  ['play', 'teacher', 'screen'].forEach(function (m) { if (P[m] === '') P.mode = m; });
+  if (P.bots === '') P.bots = '1'; P.cls = P.cls || CONFIG.cls || '802'; DEMO = !MODE_GAS && (!CONFIG.api || P.demo === '1');
+  if (DEMO) window.__t = { get L() { return L; }, get U() { return U; }, S: S, E: E, store: store, demoApi: demoApi, roster: DEMO_ROSTER, missRank: function () { return missRank(S.state); } }; /* 試玩模式的測試用 */
+  var errs = [], ids = {};
+  UNITS.forEach(function (u) {
+    if (!u || !u.id) { errs.push('有一個題庫檔沒有 id'); return; }
+    if (ids[u.id]) errs.push('題庫 id 重複：' + u.id); ids[u.id] = 1;
+    Q.validate(u).forEach(function (x) { errs.push('［' + u.title + '］' + x); });
+  });
+  if (errs.length) { $('#app').innerHTML = '<div class="wrap"><div class="err"><b>題庫格式有問題：</b><br>' + errs.map(h).join('<br>') + '</div></div>'; return; }
+  load(true).then(start);
+}
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { var r = document.querySelector('#s-res'); if (r && r.innerHTML) r.innerHTML = '<span></span>'; } });
+if (MODE_GAS) google.script.url.getLocation(function (loc) { var p = {}; Object.keys(loc.parameter || {}).forEach(function (k) { p[k] = loc.parameter[k]; }); boot(p); });
+else { var p = {}; (location.search.replace(/^\?/, '') + '&' + location.hash.replace(/^#/, '').replace(/-/g, '&')).split('&').forEach(function (kv) { if (!kv) return; var a = kv.split('='); p[decodeURIComponent(a[0])] = decodeURIComponent((a[1] || '').replace(/\+/g, ' ')); }); boot(p); }
+})();
+</script>
+</body>
+</html>
