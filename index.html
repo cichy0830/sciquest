@@ -141,6 +141,8 @@ a.sem:hover{border-color:var(--c);box-shadow:0 0 0 1px var(--c)}
       <a href="g8/5-1/teacher.html">📽️ 場控：5-1 溫度計偵探站（12/7 公開觀課）</a>
       <a href="g8/5-3/teacher.html">📊 即時進度：5-3 比熱探究站（等待導學燈號、小組總分）</a>
       <a href="g8/5-4/teacher.html">📊 即時進度：5-4 熱與物質探究站（等待導學燈號、小組總分）</a>
+      <a href="g8/6-1-elements/?teacher">🏆 排行榜：6-1 元素符號翻翻牌（各關最高分、還沒玩的座號、最常記錯的元素）</a>
+      <a href="g8/6-1-elements/?test">🧪 老師測試：6-1 元素符號翻翻牌（可直接跳關、不列入排行榜）</a>
       <button type="button" id="tOut" style="justify-self:start">鎖上教師專區</button>
     </div>
   </div>
@@ -220,10 +222,13 @@ const UNITS = [
    title:"5-3 比熱探究站：誰比較容易變燙？",desc:"用自己的溫度計加熱水和甘油・比熱與單位・H＝m×S×ΔT・生活中的比熱"},
   {g:8,s:1,ch:"第 5 章　溫度與熱",type:"sim",href:"g8/5-4/",
    title:"5-4 熱與物質探究站：吸了熱，一定變熱嗎？",desc:"固體、液體、氣體的熱脹冷縮・加熱冰塊的溫度曲線・熔化、凝固、汽化、凝結・蒸發與沸騰"},
+
+  {g:8,s:1,ch:"第 6 章　物質的基本結構",type:"game",href:"g8/6-1-elements/",
+   title:"6-1 元素符號翻翻牌",desc:"中文名稱配對元素符號・練習不限時・挑戰限時 1 分鐘，登上全班排行榜"},
 ];
 
 const TYPES = {
-  edu:{label:"🤖 e度聯動"}, sim:{label:"🔬 模擬實驗"}, chk:{label:"✅ 自我核對"}, "":{label:"📝 複習提示", cls:"rev"}
+  edu:{label:"🤖 e度聯動"}, sim:{label:"🔬 模擬實驗"}, chk:{label:"✅ 自我核對"}, game:{label:"🃏 記憶遊戲", cls:"chk"}, "":{label:"📝 複習提示", cls:"rev"}
 };
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const tagHTML = t => `<span class="tag ${TYPES[t].cls||t}">${TYPES[t].label}</span>`;
@@ -281,7 +286,7 @@ function renderTerm(g, s){
   document.getElementById("tSub").textContent = `${G.subj}・${list.length} 個互動頁面`;
   document.title = `${G.name}${SEM[s]}｜SciQuest`;
 
-  const present = ["edu","sim","chk",""].filter(t => list.some(u => u.type === t));
+  const present = ["edu","sim","chk","game",""].filter(t => list.some(u => u.type === t));
   const fbtn = [["all","全部"], ...present.filter(t => t === "edu" || t === "sim").map(t => [t, TYPES[t].label])];
   document.getElementById("filter").innerHTML = list.length && fbtn.length > 2
     ? fbtn.map(([k, l]) => `<button type="button" data-f="${k}" class="${k===filterOn?'on':''}">${l}</button>`).join("") : "";
