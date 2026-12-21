@@ -136,6 +136,10 @@ tr.mine td{background:var(--wave-soft)}
 .say.g{background:var(--ok-soft);color:var(--ok)}
 .say.n{background:var(--rope-soft);color:var(--rope)}
 #hs.dn{color:var(--wave)}
+.score{font-size:52px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
+.kv{display:grid;grid-template-columns:1fr auto;gap:2px 12px;font-variant-numeric:tabular-nums}
+.kv span:nth-child(even){text-align:right;font-weight:700}
+.tw{overflow-x:auto}
 .lines{display:grid;gap:10px;margin:0;padding:16px;list-style:none}
 .lines li{display:grid;grid-template-columns:minmax(0,1fr);gap:2px;padding-top:10px;border-top:1px solid var(--line)}
 .lines li:first-child{border:0;padding-top:0}
@@ -384,7 +388,7 @@ function play(k){
   const say=(h,c)=>{$("say").innerHTML=h?`<div>${h}</div>`:"";$("say").className="say "+(c||"");};
   const again=(e,c)=>{e.classList.remove("pop","dn");void e.offsetWidth;e.classList.add(c);};
   const hud=d=>{$("hp").textContent=ch?ok:Math.min(done+1,total+retry.length)+"/"+(total+retry.length);const e=$("hs"),from=shown,to=sc,b=performance.now();shown=sc;if(d)again(e,d>0?"pop":"dn");
-    const run=n=>{const x=Math.min(1,(n-b)/350);if(shown!==to||!live())return;e.textContent=Math.round(from+(to-from)*x);if(x<1)requestAnimationFrame(run);};requestAnimationFrame(run);setTimeout(()=>{if(live()&&shown===to)e.textContent=to;},400);};
+    const run=n=>{const x=Math.max(0,Math.min(1,(n-b)/350));if(shown!==to||!live())return;e.textContent=Math.round(from+(to-from)*x);if(x<1)requestAnimationFrame(run);};requestAnimationFrame(run);setTimeout(()=>{if(live()&&shown===to)e.textContent=to;},400);};
   const fly=(b,t,m)=>{const r=b.getBoundingClientRect(),e=document.createElement("div");e.className="fly"+(m?" m":"");e.textContent=t;e.style.left=Math.max(70,Math.min(innerWidth-70,r.left+r.width*.84))+"px";e.style.top=r.top+6+"px";document.body.append(e);setTimeout(()=>e.remove(),950);};
   const cover=(t,c)=>{document.querySelectorAll(".cd").forEach(e=>e.remove());if(!t)return;const e=document.createElement("div");e.className="cd "+(c||"");e.innerHTML=`<span>${t}</span>`;document.body.append(e);};
   const elapsed=()=>t0?(Date.now()-t0)/1000:0;
@@ -485,7 +489,7 @@ function play(k){
       <div class="row"><button class="btn pri" id="ag">再玩一次</button>${ch?"":'<button class="btn" id="tc">去挑戰這一關</button>'}<button class="btn" id="bk">回選關</button></div></div>
       <div class="panel"><h2>排行榜</h2><div id="rank" style="display:grid;gap:12px"></div></div></div>`);
     if(ok)SND.win();
-    const e=$("fs"),b=performance.now(),run=n=>{const x=Math.min(1,(n-b)/900);if(!e.isConnected)return;e.textContent=Math.round(sc*(1-Math.pow(1-x,3)))+" 分";if(x<1)requestAnimationFrame(run);};requestAnimationFrame(run);
+    const e=$("fs"),b=performance.now(),run=n=>{const x=Math.max(0,Math.min(1,(n-b)/900));if(!e.isConnected)return;e.textContent=Math.round(sc*(1-Math.pow(1-x,3)))+" 分";if(x<1)requestAnimationFrame(run);};requestAnimationFrame(run);
     $("ag").onclick=()=>start(k);$("bk").onclick=home;if($("tc"))$("tc").onclick=()=>{mode="el";play(k);};
     drawRank();const sent=$("sent");
     if(send)(async()=>{if(flushing)await flushing;await flush();if(!ch)return;const okk=!queue.some(q=>q.text.includes(id));sent.textContent=okk?"成績已經送出。":"還沒送出，成績先存在這台裝置，下次打開會自動補送。";if($("rank"))drawRank();})();
