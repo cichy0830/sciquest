@@ -265,7 +265,7 @@ if (typeof module !== 'undefined') module.exports = ENGINE;
 /* ---------- 設定 ---------- */
 var DEFAULT_CFG = { duration: 900, delay: 90, summit: 20, waterEnd: 12, devil: 0.1, win: 0.6 }; // 15 分鐘、前 1.5 分鐘鬼怪不出現、20 座鳥居、結束時鬼怪追到第 12 座、每次進攻／擊退 0.1 座、陰陽師門檻 60%
 /* 題庫檔：每個單元一個 HTML 檔。新增單元時，在 Apps Script 新增 HTML 檔，再把檔名加進這裡；老師在控制台選這一次要玩哪一個。 */
-var UNIT_FILES = ['unit', 'unit_5_3'];
+var UNIT_FILES = ['unit', 'unit_5_3', 'unit_5_4', 'unit_5_5'];
 var ROSTER_SHEET = '名單';      // 欄位：班級｜組別｜角色｜座號（角色：顧問、自由顧問、組長、組員）。不放真實姓名，畫面只顯示座號或學生自填的暱稱
 var LOG_SHEET = '答題紀錄';
 var TEACHER_ACTS = { start: 1, pause: 1, resume: 1, end: 1, speed: 1, ebb: 1, config: 1, reset: 1, reloadRoster: 1 };
