@@ -1,0 +1,565 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>元素與物質探究站</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700;900&display=swap">
+<style>
+/* 版面：左（直向時為上）是實驗桌與溫度計；右（下）一次只顯示一個步驟。沿用 5-3、5-4 探究站的樣式。 */
+:root{
+  --bg:#EFF2F5; --panel:#FFFFFF; --ink:#1B2430; --muted:#566273; --line:#CBD3DD;
+  --wave:#2C5D8A; --wave-soft:#DCE7F2; --rope:#8A4B22; --rope-soft:#F4E6DA;
+  --ok:#2F6B3A; --ok-soft:#E1EFE3;
+  --display:"Noto Serif TC","Songti TC",serif;
+  --body:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.6}
+.app{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr)}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;padding:8px max(14px,env(safe-area-inset-right,0px)) 8px max(14px,env(safe-area-inset-left,0px));padding-top:max(8px,env(safe-area-inset-top,0px));background:var(--panel);border-bottom:1px solid var(--line)}
+.top .eyebrow{font-size:12px;letter-spacing:.12em;color:var(--wave);font-weight:700}
+.top h1{font-family:var(--display);font-size:clamp(19px,2.6vw,24px);margin:0;line-height:1.3}
+.prog{margin-left:auto;display:flex;gap:6px;align-items:center;font-size:13px;color:var(--muted)}
+.prog .bar{width:120px;height:8px;border-radius:99px;background:var(--line);overflow:hidden}
+.prog .bar i{display:block;height:100%;background:var(--wave);width:0}
+.split{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(330px,1fr);min-height:0}
+@media (max-width:900px), (orientation:portrait){.split{grid-template-columns:1fr;grid-template-rows:minmax(0,46fr) minmax(0,54fr)}}
+.left{position:relative;min-height:0;background:var(--panel);border-right:1px solid var(--line);display:grid;grid-template-rows:minmax(0,1fr) auto}
+@media (max-width:900px), (orientation:portrait){.left{border-right:0;border-bottom:3px solid var(--rope)}}
+.pane{min-height:0;display:none}
+.pane.on{display:block}
+.simbar{display:flex;gap:8px 14px;flex-wrap:wrap;align-items:center;justify-content:space-between;font-size:13px;color:var(--muted);padding:5px 12px;background:var(--panel);border-top:1px solid var(--line)}
+.side{overflow-y:auto;-webkit-overflow-scrolling:touch;min-height:0;padding:14px max(14px,env(safe-area-inset-right,0px)) 30px max(14px,env(safe-area-inset-left,0px))}
+.step{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;display:grid;gap:14px}
+.kicker{font-size:13px;font-weight:700;letter-spacing:.08em;color:var(--rope)}
+.step h2{margin:0;font-size:22px;line-height:1.45;text-wrap:balance}
+.step p{margin:0}
+.note{font-size:14px;color:var(--muted)}
+.big{font-size:19px;line-height:1.65;padding:14px;border-radius:12px;background:var(--bg);border:2px solid var(--line)}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opts.col{flex-direction:column}
+.opts[data-key=seatpick] .opt{min-width:52px;min-height:44px;padding:4px 8px;font-size:17px}
+.opt{all:unset;box-sizing:border-box;cursor:pointer;min-height:52px;min-width:88px;padding:8px 16px;border:2px solid var(--line);border-radius:12px;background:var(--bg);font-weight:700;font-size:18px;display:inline-flex;align-items:center;justify-content:center;text-align:center}
+.opts.col .opt{justify-content:flex-start;text-align:left;font-size:16px;font-weight:500}
+.opt[aria-pressed="true"]{border-color:var(--wave);background:var(--wave);color:var(--panel)}
+.opt:focus-visible,.btn:focus-visible,input:focus-visible{outline:3px solid var(--rope);outline-offset:2px}
+.lab{font-size:14px;color:var(--muted);font-weight:700}
+.field{display:grid;gap:4px}
+.field input{font:inherit;font-size:24px;font-weight:700;width:100%;padding:8px 10px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);text-align:center;font-variant-numeric:tabular-nums}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:50px;padding:0 20px;border-radius:12px;font-weight:700;font-size:17px;text-decoration:none;cursor:pointer;border:2px solid var(--wave);font-family:var(--body);background:transparent;color:var(--wave)}
+.btn.primary{background:var(--wave);color:var(--panel)}
+.btn.sm{min-height:40px;padding:0 12px;font-size:15px}
+.btn[disabled]{opacity:.35;cursor:not-allowed}
+.nav{display:flex;justify-content:space-between;gap:10px;margin-top:4px}
+.fb{min-height:1.5em;font-weight:700;border-radius:10px}
+.fb.good{color:var(--ok);background:var(--ok-soft);padding:8px 12px}
+.fb.bad{color:var(--rope);background:var(--rope-soft);padding:8px 12px}
+.gate{border:2px dashed var(--rope);border-radius:12px;padding:14px;display:grid;gap:8px;background:var(--rope-soft)}
+.tip{border-left:5px solid var(--rope);background:var(--rope-soft);border-radius:10px;padding:10px 12px;display:grid;gap:4px}
+.tip b{color:var(--rope)}
+.card{border-left:5px solid var(--wave);background:var(--wave-soft);border-radius:10px;padding:12px 14px;display:grid;gap:6px}
+.stmt{display:grid;gap:6px;padding:10px 12px;border:2px solid var(--line);border-radius:12px;background:var(--bg)}
+.kicker{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.chip{font-size:13px;font-weight:700;color:var(--ok);background:var(--ok-soft);border-radius:999px;padding:3px 10px;letter-spacing:0}
+.chip:empty{display:none}
+[id^=if_]:empty{display:none}
+.tiny{all:unset;cursor:pointer;font-size:13px;color:var(--muted);text-decoration:underline}
+table{border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:tabular-nums}
+th,td{border-bottom:1px solid var(--line);padding:6px 3px;text-align:center}
+th{color:var(--muted);font-weight:500;font-size:13px}
+td.nm{text-align:left;font-weight:700;font-size:14px;white-space:nowrap}
+.tw{overflow-x:auto}
+.formula{font-size:24px;font-weight:900;text-align:center;letter-spacing:.04em}
+.side input[data-in]{font:inherit;font-size:20px;font-weight:700;padding:4px 6px;border:2px solid var(--line);border-radius:8px;text-align:center;background:var(--bg)}
+.side input[data-in].ok{border-color:var(--ok);background:var(--ok-soft)}
+.side input[data-in].no{border-color:var(--rope);background:var(--rope-soft)}
+.hint{font-size:15px;color:var(--rope);background:var(--rope-soft);border-radius:8px;padding:6px 10px}
+.graph{width:100%;max-width:560px;height:auto;display:block;margin:0 auto;background:#fff;border:1px solid var(--line);border-radius:10px}
+.split.noleft{grid-template-columns:1fr!important;grid-template-rows:1fr!important}.split.noleft .left{display:none}
+#paneSim{background:#fff;overflow:hidden}
+#paneSim svg{width:100%;height:100%;display:block}
+.ctl{display:flex;flex-wrap:wrap;gap:8px}
+.ctl .btn{min-height:44px}
+#svg{touch-action:none;user-select:none;-webkit-user-select:none}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="top">
+    <span class="eyebrow">八年級自然・6-1 元素與化合物、6-2 生活中常見的元素</span>
+    <h1>元素與物質探究站：還能再分解嗎？</h1>
+    <div class="prog" aria-label="進度"><span id="progTxt"></span><span class="bar"><i id="progBar"></i></span></div>
+  </div>
+  <div class="split">
+    <div class="left">
+      <div class="pane" id="paneSim"><svg id="svg" viewBox="0 0 680 560" role="img" aria-label="實驗桌"></svg></div>
+      <div class="simbar" id="bar"></div>
+    </div>
+    <div class="side" id="side" aria-live="polite"></div>
+  </div>
+</div>
+
+<script>
+/* ===== 6-1～6-2 元素與物質探究站 ===== */
+const UNIT="6-1";
+/* 成績與即時進度：和 5-3 共用同一個 Apps Script，用 u=6-1 分開存到「紀錄 6-1」「進度 6-1」工作表 */
+const SHEET_URL="https://script.google.com/macros/s/AKfycbzZGAgghUFeZt6ZDBaPF1qcKsfm2bypffpz4qIMybeLjJNozrLprggo5p16QTBnoUXM-Q/exec";
+
+/* 802 分組名單（座號 → 組別、角色），與 5-3 相同。重新分組時改這裡。 */
+const ROSTER={20:[1,"顧問"],17:[1,"組長"],10:[1,"組員"],19:[1,"組員"],21:[1,"組員"],
+  13:[2,"顧問"],1:[2,"組長"],2:[2,"組員"],12:[2,"組員"],27:[2,"組員"],
+  23:[3,"顧問"],11:[3,"組長"],18:[3,"組員"],4:[3,"組員"],26:[3,"組員"],
+  22:[4,"顧問"],25:[4,"組長"],3:[4,"組員"],6:[4,"組員"],24:[4,"組員"],
+  16:[5,"顧問"],9:[5,"組長"],8:[5,"組員"],7:[5,"組員"],14:[5,"組員"],
+  5:["顧問團","自由顧問"],15:["顧問團","自由顧問"],
+  99:["測試","老師"]};  /* 99＝教師測試號碼 */
+const SEATS=Object.keys(ROSTER).map(Number).sort((a,b)=>a-b);
+const who=seat=>ROSTER[parseInt(seat,10)]||null;
+const grpLabel=g=>typeof g==="number"?`第 ${g} 組`:g;
+/* 顧問（各組顧問、自由顧問）不算進小組，另外進行「顧問 PK」 */
+const isAdvSeat=seat=>{const w=who(seat);return !!w&&/顧問/.test(w[1]);};
+const grpOf=seat=>isAdvSeat(seat)?"顧問":String(who(seat)[0]);
+const isAdv=()=>!!st.seat&&isAdvSeat(st.seat);
+/* 上一個單元用過的座號，直接帶入 */
+let seat0="";  /* 不再自動帶入上一個單元的座號：共用平板時會帶到別人的座號 */
+/* 狀態 */
+const KEY="elem61-v1";
+let st={i:0,seat:seat0,group:"",dec:{},tried:{},labRev:false,q:{},in:{},gA:false,first:{},sec:{},seed:"",done:""};
+try{const s=JSON.parse(localStorage.getItem(KEY)||"null");if(s)st=Object.assign(st,s);}catch(e){}
+if(!st.seed)st.seed=Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+st.first=st.first||{};st.sec=st.sec||{};
+if(st.seat&&!who(st.seat))st.seat="";
+if(st.seat)st.seat=String(parseInt(st.seat,10));
+st.group=st.seat?grpOf(st.seat):"";
+if(st.seatOK===undefined)st.seatOK=!!(st.seat&&st.i>0);  /* 已在作答中的舊紀錄視為已確認 */
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st));}catch(e){}};
+save();
+let pingT=null;
+function ping(){if(!SHEET_URL||!st.seat||!st.seatOK)return;clearTimeout(pingT);pingT=setTimeout(()=>{
+  const ks=Object.keys(st.first),S=STEPS[st.i]||{};
+  const q=new URLSearchParams({u:UNIT,ev:"p",id:st.seed,s:st.seat,g:st.group,i:st.i+1,n:STEPS.length,k:S.k||"",ok:ks.filter(k=>st.first[k]).length,ans:ks.length,done:S.last?"1":"0"});
+  try{fetch(SHEET_URL+"?"+q.toString(),{mode:"no-cors"}).catch(()=>{});}catch(e){}},400);}
+const $=id=>document.getElementById(id);
+const num=v=>{const x=parseFloat(String(v??"").replace(/[^\d.\-]/g,""));return isFinite(x)?x:null;};
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+/* ===== 左邊的實驗桌 ===== */
+let scene={kind:"none"};
+let anim=null;
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+/* --- 分解機：試試看哪些純物質還能分解成更簡單的物質 --- */
+const SUBS=[
+  {id:"water",nm:"水",col:"#CFE3F5",st:"液態",ok:{e:["氫氣","氧氣"]},how:"通電"},
+  {id:"hgo",nm:"氧化汞",col:"#D9662B",st:"固態粉末",ok:{h:["汞","氧氣"],l:["汞","氧氣"]},how:"加熱或照光"},
+  {id:"nacl",nm:"氯化鈉（食鹽）",col:"#F4F4F4",st:"固態",ok:{e:["鈉","氯氣"]},how:"熔化後通電"},
+  {id:"h2",nm:"氫氣",col:"#EEF2F6",st:"氣態",ok:{}},
+  {id:"o2",nm:"氧氣",col:"#EEF2F6",st:"氣態",ok:{}},
+  {id:"hg",nm:"汞",col:"#B8BEC6",st:"液態",ok:{}}];
+const SUB=Object.fromEntries(SUBS.map(s=>[s.id,s]));
+const METH=[["e","通電"],["h","加熱"],["l","照光"]];
+const MNM=Object.fromEntries(METH);
+function methIcon(m,x,y,on){
+  if(m==="e")return `<g transform="translate(${x} ${y})"><rect x="-26" y="-14" width="52" height="28" rx="4" fill="${on?"#1B2430":"#9AA5B3"}"/><rect x="26" y="-6" width="6" height="12" fill="${on?"#1B2430":"#9AA5B3"}"/><text x="0" y="5" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">＋　－</text></g>`;
+  if(m==="h")return `<g transform="translate(${x} ${y+14})"><path d="M-14 0 Q-16 -24 0 -42 Q16 -24 14 0 Z" fill="${on?"#E8833A":"#E9ECF0"}" stroke="${on?"#B3261E":"#9AA5B3"}"/>${on?'<path d="M-6 0 Q0 -20 6 0 Z" fill="#FFE08A"/>':""}</g>`;
+  return `<g transform="translate(${x} ${y})"><circle r="15" fill="${on?"#FFD54A":"#E9ECF0"}" stroke="${on?"#C99700":"#9AA5B3"}"/>${[0,45,90,135,180,225,270,315].map(a=>`<line x1="${20*Math.cos(a*Math.PI/180)}" y1="${20*Math.sin(a*Math.PI/180)}" x2="${28*Math.cos(a*Math.PI/180)}" y2="${28*Math.sin(a*Math.PI/180)}" stroke="${on?"#C99700":"#9AA5B3"}" stroke-width="3"/>`).join("")}</g>`;}
+function bottle(x,y,nm,col){return `<g transform="translate(${x} ${y})"><path d="M-12 -46 L12 -46 L12 -30 Q34 -22 34 0 L34 26 Q34 36 24 36 L-24 36 Q-34 36 -34 26 L-34 0 Q-34 -22 -12 -30 Z" fill="${col||"#EEF2F6"}" stroke="#566273" stroke-width="2"/><text y="64" text-anchor="middle" font-size="16" font-weight="700" fill="#1B2430">${nm}</text></g>`;}
+const PCOL={"氫氣":"#EEF2F6","氧氣":"#EEF2F6","汞":"#B8BEC6","鈉":"#DADDE2","氯氣":"#DDE8A6"};
+function drawDec(){
+  const d=st.dec||{},s0=SUB[d.sub],m=d.m,t=d.t||0;
+  let s=`<rect width="680" height="560" fill="#fff"/>`;
+  s+=`<text x="340" y="30" text-anchor="middle" font-size="17" font-weight="700" fill="#1B2430">分解機：這種純物質，還能分解成更簡單的物質嗎？</text>`;
+  s+=`<text x="340" y="54" text-anchor="middle" font-size="14" fill="#566273">在右邊選一種物質和一種方法，按「試試看」</text>`;
+  /* 機器 */
+  s+=`<rect x="70" y="90" width="300" height="300" rx="18" fill="#F4F7FA" stroke="#CBD3DD" stroke-width="2"/>`;
+  s+=`<text x="220" y="118" text-anchor="middle" font-size="14" font-weight="700" fill="#2C5D8A">${m?MNM[m]:"方法：還沒選"}</text>`;
+  /* 容器 */
+  const shake=d.run?Math.sin(t*40)*2:0;
+  s+=`<g transform="translate(${220+shake} 240)"><path d="M-26 -90 L26 -90 L26 -40 L70 50 Q76 66 60 66 L-60 66 Q-76 66 -70 50 L-26 -40 Z" fill="#fff" stroke="#566273" stroke-width="2.5"/>`;
+  if(s0)s+=`<path d="M-58 20 L58 20 L70 50 Q76 66 60 66 L-60 66 Q-76 66 -70 50 Z" fill="${s0.col}" stroke="none"/>`;
+  if(d.run&&s0&&s0.ok[m])for(let k=0;k<8;k++){const by=50-((t*120+k*17)%110);s+=`<circle cx="${-40+(k*13)%80}" cy="${by.toFixed(1)}" r="${3+k%3}" fill="none" stroke="#2C6FA8" stroke-width="1.5"/>`;}
+  s+=`</g>`;
+  s+=`<text x="220" y="340" text-anchor="middle" font-size="18" font-weight="700" fill="#1B2430">${s0?s0.nm:"還沒放物質"}</text>`;
+  if(m)s+=methIcon(m,220,372,!!d.run||d.res!==undefined);
+  /* 結果 */
+  s+=`<path d="M392 240 L450 240" stroke="#566273" stroke-width="3" marker-end="url(#ar)"/><defs><marker id="ar" markerWidth="10" markerHeight="10" refX="5" refY="5" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="#566273"/></marker></defs>`;
+  s+=`<rect x="460" y="90" width="190" height="300" rx="18" fill="#fff" stroke="#CBD3DD" stroke-width="2"/><text x="555" y="118" text-anchor="middle" font-size="14" font-weight="700" fill="#566273">結果</text>`;
+  if(d.res!==undefined&&!d.run){
+    if(d.res.length){s+=bottle(555,190,d.res[0],PCOL[d.res[0]]);s+=bottle(555,310,d.res[1],PCOL[d.res[1]]);}
+    else s+=`<text x="555" y="230" text-anchor="middle" font-size="44" fill="#B3261E">✕</text><text x="555" y="270" text-anchor="middle" font-size="16" font-weight="700" fill="#B3261E">沒有變化</text><text x="555" y="294" text-anchor="middle" font-size="13" fill="#566273">不能用這個方法分解</text>`;}
+  else if(d.run)s+=`<text x="555" y="240" text-anchor="middle" font-size="16" fill="#566273">${MNM[m]}中……</text>`;
+  /* 試驗紀錄 */
+  const tr=st.tried||{};let y=430;
+  s+=`<text x="40" y="${y}" font-size="14" font-weight="700" fill="#1B2430">試驗紀錄</text>`;
+  SUBS.forEach((x,i)=>{const r=tr[x.id]||{},cx=40+(i%3)*210,cy=y+24+Math.floor(i/3)*52;
+    const can=METH.filter(([k])=>r[k]==="y").map(([,n])=>n),no=METH.filter(([k])=>r[k]==="n").map(([,n])=>n);
+    s+=`<rect x="${cx}" y="${cy-16}" width="200" height="44" rx="8" fill="${can.length?"#E1EFE3":no.length===3?"#F4E6DA":"#F4F7FA"}" stroke="#CBD3DD"/>`;
+    s+=`<text x="${cx+10}" y="${cy+2}" font-size="14" font-weight="700" fill="#1B2430">${x.nm}</text>`;
+    s+=`<text x="${cx+10}" y="${cy+20}" font-size="12" fill="#566273">${can.length?"可以分解（"+can.join("、")+"）":no.length===3?"三種方法都不能分解":no.length?"試過："+no.join("、")+"（不行）":"還沒試"}</text>`;});
+  return s;}
+function decTry(){const d=st.dec;if(!d||!d.sub||!d.m||d.run)return;const s0=SUB[d.sub];
+  d.run=true;d.t=0;delete d.res;save();let last=performance.now();cancelAnimationFrame(anim);
+  const f=now=>{d.t+=(now-last)/1000;last=now;draw();
+    if(d.t<1.6){anim=requestAnimationFrame(f);return;}
+    d.run=false;d.res=s0.ok[d.m]||[];st.tried=st.tried||{};st.tried[d.sub]=st.tried[d.sub]||{};st.tried[d.sub][d.m]=d.res.length?"y":"n";save();draw();refreshDec();navState();};
+  anim=requestAnimationFrame(f);}
+/* 一種物質只要能分解就算「試完」；不能分解的要三種方法都試過 */
+const decDone=id=>{const r=(st.tried||{})[id]||{};return METH.some(([k])=>r[k]==="y")||METH.every(([k])=>r[k]==="n");};
+/* --- 12/24 實驗回顧：甲～戊 --- */
+const LAB=[["甲","銅","#C07A4A",1,1,"紅棕色"],["乙","石墨","#3B424C",0,1,"黑灰色"],["丙","鐵","#9AA2AC",1,1,"銀灰色"],["丁","硫","#E8D23A",0,0,"黃色"],["戊","鋁","#D4D8DE",1,1,"銀白色"]];
+function drawLab(){
+  let s=`<rect width="680" height="560" fill="#fff"/>`;
+  s+=`<text x="340" y="32" text-anchor="middle" font-size="17" font-weight="700" fill="#1B2430">12/24 實驗 6-1：五種待測物的結果</text>`;
+  s+=`<text x="340" y="56" text-anchor="middle" font-size="14" fill="#566273">和你活動紀錄簿上的結果比一比</text>`;
+  LAB.forEach(([c,nm,col,sh,el],i)=>{const x=72+i*134,rev=st.labRev;
+    s+=`<rect x="${x-56}" y="84" width="112" height="420" rx="14" fill="#F4F7FA" stroke="#CBD3DD" stroke-width="2"/>`;
+    s+=`<text x="${x}" y="122" text-anchor="middle" font-size="28" font-weight="900" fill="#1B2430">${c}</text>`;
+    s+=`<rect x="${x-14}" y="140" width="28" height="120" rx="6" fill="${col}" stroke="#566273"/>`;
+    if(sh)s+=`<rect x="${x-10}" y="150" width="6" height="96" rx="3" fill="#fff" opacity=".7"/>`;
+    s+=`<text x="${x}" y="296" text-anchor="middle" font-size="13" fill="#566273">磨過後光澤</text><text x="${x}" y="320" text-anchor="middle" font-size="20" font-weight="700" fill="${sh?"#2F6B3A":"#B3261E"}">${sh?"有":"沒有"}</text>`;
+    s+=`<text x="${x}" y="356" text-anchor="middle" font-size="13" fill="#566273">燈泡</text><text x="${x}" y="380" text-anchor="middle" font-size="20" font-weight="700" fill="${el?"#2F6B3A":"#B3261E"}">${el?"亮":"不亮"}</text>`;
+    s+=`<line x1="${x-40}" y1="404" x2="${x+40}" y2="404" stroke="#CBD3DD"/>`;
+    s+=`<text x="${x}" y="440" text-anchor="middle" font-size="${rev?20:16}" font-weight="700" fill="${rev?"#1B2430":"#9AA5B3"}">${rev?nm:"？"}</text>`;
+    s+=`<text x="${x}" y="472" text-anchor="middle" font-size="14" fill="#566273">${rev?(sh?"金屬":"非金屬"):""}</text>`;});
+  return s;}
+function draw(){let s="";
+  if(scene.kind==="dec")s=drawDec();else if(scene.kind==="lab")s=drawLab();
+  else s=`<rect width="680" height="560" fill="#fff"/>`;$("svg").innerHTML=s;}
+let refreshDec=()=>{};
+/* ===== 隨機（每位學生一組固定的亂數，重新整理不會變） ===== */
+function hashStr(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;}
+function rngOf(key){let a=hashStr(st.seed+"|"+key);return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function shuf(key,arr){const r=rngOf(key),a=arr.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function pickN(key,arr,n){return shuf(key,arr).slice(0,n);}
+/* 文字清單 → 選項；第一個是正確答案（id 為 o0），出題時再打亂 */
+const L=arr=>arr.map((t,j)=>["o"+j,t]);
+
+/* ===== 步驟 ===== */
+const STEPS=[];const add=o=>STEPS.push(o);
+let CUR=[]; /* 這一步要計分的題目 */
+function opts(key,list,cur,col){return `<div class="opts${col?" col":""}" data-key="${key}">${list.map(([v,l])=>`<button type="button" class="opt" data-v="${v}" aria-pressed="${cur===v}">${l}</button>`).join("")}</div>`;}
+function bindOpts(fn,root){(root||document.querySelector(".side")).querySelectorAll(".opts[data-key]").forEach(g=>{if(g.dataset.b)return;g.dataset.b=1;g.addEventListener("click",e=>{const b=e.target.closest(".opt");if(!b)return;
+  g.querySelectorAll(".opt").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));fn(g.dataset.key,b.dataset.v);save();navState();});});}
+/* 有標準答案的選擇題：選項隨機排列，選完立即回饋，答對才顯示說明；第一次作答就記分 */
+const QA={};
+function regQA(key,ans,why){QA[key]={ans,why};}
+function qa(key,q,list,ans,why,o){
+  o=o||{};regQA(key,ans,why);CUR.push(key);const cur=st.q[key];
+  let ls=o.fixed?list:shuf("opt:"+key,list);
+  if(o.lab)ls=ls.map(([v,t],j)=>[v,"("+"ABCD"[j]+") "+t]);
+  return `<div class="stmt" data-qa="${key}"><b>${q}</b>${opts(key,ls,cur,o.col)}<p class="fb ${cur?(cur===ans?"good":"bad"):""}" id="fb_${key}">${cur?fbText(key,cur===ans):""}</p></div>`;
+}
+/* 回饋：提醒第一次作答會影響小組的評分 */
+const G1=()=>isAdv()?"答對了！第一次就答對，在顧問 PK 拿到這題的分數。":"答對了！第一次就答對，幫小組拿到這題的分數。";
+const B1=()=>isAdv()?"第一次答錯了，這題在顧問 PK 不得分。":"第一次答錯了，這題不得分，會拉低小組的平均。";
+const LATE="答對了！（這題第一次答錯，不得分）";
+function fbText(k,ok){const f=st.first[k],why=(QA[k]&&QA[k].why)||"";
+  if(ok)return (f===false?LATE:G1())+why;
+  return (f===false?B1():"")+"再想一想，換一個答案試試。";}
+function mark(k,ok){if(st.first[k]===undefined){st.first[k]=ok;st.sec[k]=STEPS[st.i].sec||STEPS[st.i].k;save();ping();}}
+function bindQA(){bindOpts((k,v)=>{st.q[k]=v;const f=$("fb_"+k);if(f&&QA[k]){const ok=v===QA[k].ans;mark(k,ok);f.className="fb "+(ok?"good":"bad");f.textContent=fbText(k,ok);scoreChip();}});}
+const qOk=(...ks)=>ks.every(k=>QA[k]&&st.q[k]===QA[k].ans);
+
+/* 數字填答（可附提示）：按「對答案」或離開輸入框時判斷，第一次判斷就記分 */
+const HINT={};
+const INANS={};
+function inp(key,ans,w,hint){if(hint)HINT[key]=hint;INANS[key]=ans;CUR.push(key);const v=st.in[key];
+  return `<input class="${v!=null&&v!==""&&num(v)===ans?"ok":v?"no":""}" data-in="${key}" data-ans="${ans}" inputmode="decimal" value="${esc(v??"")}" style="width:${w||96}px" aria-label="填答">`;}
+function hintBox(key){return `<p class="hint" id="h_${key}" hidden>提示：${HINT[key]||""}</p>`;}
+function inFb(key,lab){const f=st.first[key],ok=num(st.in[key])===num(INANS[key]);lab=lab||"";
+  const t=f===undefined?"":ok?(f?G1():LATE):(f===false?B1():"")+"把數字改對才能繼續。";
+  return `<p class="fb ${f===undefined?"":ok?"good":"bad"}" id="if_${key}" data-lab="${lab}">${t?lab+t:""}</p>`;}
+function bindInp(){document.querySelectorAll(".side input[data-in]").forEach(el=>{
+  const k=el.dataset.in,check=()=>{if(!el.value)return;const ok=num(el.value)===num(el.dataset.ans);mark(k,ok);el.className=ok?"ok":"no";const h=$("h_"+k);if(h)h.hidden=ok;
+    const f=$("if_"+k);if(f){const f1=st.first[k];f.className="fb "+(ok?"good":"bad");f.textContent=(f.dataset.lab||"")+(ok?(f1?G1():LATE):(f1===false?B1():"")+"把數字改對才能繼續。");}scoreChip();};
+  el.addEventListener("input",()=>{st.in[k]=el.value;save();const ok=num(el.value)===num(el.dataset.ans);el.className=ok?"ok":el.value?"no":"";const h=$("h_"+k);if(h&&ok)h.hidden=true;navState();});
+  el.addEventListener("change",check);
+  const b=document.querySelector(`button[data-chk="${k}"]`);if(b)b.addEventListener("click",check);});}
+const inOk=(...ks)=>ks.every(k=>{const el=document.querySelector(`input[data-in="${k}"]`);return el&&num(st.in[k])===num(el.dataset.ans);});
+/* 離開這一步時，還沒記分的題目以當下對錯記分 */
+function markLeft(){CUR.forEach(k=>{if(st.first[k]!==undefined)return;
+  if(QA[k]&&st.q[k])mark(k,st.q[k]===QA[k].ans);
+  else{const el=document.querySelector(`input[data-in="${k}"]`);if(el&&st.in[k])mark(k,num(st.in[k])===num(el.dataset.ans));}});}
+
+
+
+/* ===== 題庫 ===== */
+const KIND=[["e","元素"],["c","化合物"],["m","混合物"]];
+/* 物質分類（抽 5 題） */
+const SORT=[
+  {id:"n2",q:"氮氣",a:"e",why:"氮氣無法再用化學方法分解，是元素。"},
+  {id:"o3",q:"臭氧",a:"e",why:"臭氧只由氧一種元素組成，不能再分解成其他物質，是元素。"},
+  {id:"fe",q:"鐵",a:"e",why:"鐵無法再分解，是元素。"},
+  {id:"co2",q:"二氧化碳",a:"c",why:"二氧化碳由碳和氧兩種元素以一定比例組成，是化合物。"},
+  {id:"caco3",q:"碳酸鈣（大理石的主要成分）",a:"c",why:"碳酸鈣由鈣、碳、氧組成，成分固定，是化合物。"},
+  {id:"hgo",q:"氧化汞",a:"c",why:"氧化汞加熱會分解成汞和氧氣，是化合物。"},
+  {id:"air",q:"空氣",a:"m",why:"空氣裡有氮氣、氧氣、二氧化碳等好幾種純物質，是混合物。"},
+  {id:"sw",q:"海水",a:"m",why:"海水裡有水、食鹽等多種物質，成分不固定，是混合物。"},
+  {id:"ss",q:"不鏽鋼（做餐具的合金）",a:"m",why:"不鏽鋼是鐵和其他金屬混合成的合金，是混合物。"},
+  {id:"brass",q:"黃銅（做水龍頭的合金）",a:"m",why:"黃銅主要是銅和鋅混合成的合金，是混合物。"}
+];
+/* 元素符號（固定 2 題＋抽 2 題） */
+const SYM0=[
+  {id:"ca",q:"鈣的元素符號，下面哪一個寫法正確？",o:["Ca","CA","ca","cA"],why:"第一個字母大寫，第二個字母小寫。"},
+  {id:"why",q:"碳是 C，為什麼鈣不寫成 C，而寫成 Ca？",o:["第一個字母和碳相同，要再加一個小寫字母來區別","鈣比碳重，所以多一個字母","鈣是金屬，金屬都要寫兩個字母","鈣的英文只有兩個字母"],why:"兩種元素的第一個字母相同時，在大寫字母後面加一個小寫字母來區別，例如鈣 Ca、鉻 Cr。"}];
+const SYMS=[
+  {id:"co",q:"小明把「鈷」的元素符號寫成 CO。這樣寫會有什麼問題？",o:["會被看成碳（C）和氧（O）兩種元素，應該寫成 Co","沒有問題，大小寫都可以","應該寫成 co","應該寫成 C"],why:"元素符號的第二個字母一定要小寫，CO 是碳和氧，Co 才是鈷。"},
+  {id:"one",q:"下列哪一個是正確的元素符號寫法？",o:["Cl","CL","cl","cL"],why:"氯的元素符號是 Cl，第一個字母大寫、第二個字母小寫。"},
+  {id:"src",q:"元素符號是依據什麼來決定的？",o:["元素的拉丁文、希臘文或英文名稱的字母","元素的中文部首","元素被發現的順序","元素的顏色"],why:"元素符號取自拉丁文、希臘文或英文名稱的第一個字母，必要時再加一個小寫字母。"}];
+/* 中文部首推測常溫狀態（固定 1 題例外＋抽 3 題，含課本沒列的元素） */
+const RAD=[
+  {id:"br",q:"溴",o:["液態","固態","氣態"],why:"「氵」字旁表示常溫常壓下是液態。"},
+  {id:"ne",q:"氖",o:["氣態","固態","液態"],why:"「气」字頭表示常溫常壓下是氣態。"},
+  {id:"si",q:"矽",o:["固態","液態","氣態"],why:"「石」字旁表示常溫常壓下是固態（非金屬）。"},
+  {id:"kr",q:"氪（課本沒教過）",o:["氣態","固態","液態"],why:"看到「气」字頭，就能推測它在常溫常壓下是氣體。"},
+  {id:"w",q:"鎢（課本沒教過）",o:["固態","液態","氣態"],why:"「金」字旁表示常溫常壓下是固態的金屬。"},
+  {id:"se",q:"硒（課本沒教過）",o:["固態","液態","氣態"],why:"「石」字旁表示常溫常壓下是固態的非金屬。"}];
+/* 金屬與非金屬（固定 2 題＋抽 2 題） */
+const MET0=[
+  {id:"which",q:"根據實驗結果，甲～戊裡哪幾個是金屬？",o:["甲、丙、戊","甲、乙、丙、戊","乙、丁","甲、丙"],why:"磨過後有金屬光澤、又能導電的是甲、丙、戊。乙雖然能導電，卻沒有金屬光澤。"},
+  {id:"b",q:"乙會導電，但磨過後沒有金屬光澤。乙應該分到哪一類？",o:["非金屬：只看導電性不能分類，乙沒有金屬光澤","金屬：會導電就是金屬","兩類都可以","無法判斷"],why:"乙是石墨，成分是碳，是可以導電的非金屬。分類要同時看好幾項性質；課本也提到，非金屬固體大多不具延展性，敲擊後容易碎裂。"}];
+const METS=[
+  {id:"hg",q:"汞（水銀）在常溫下是液體，有金屬光澤，也能導電。汞是……",o:["金屬，是唯一在常溫下為液態的金屬","非金屬，因為金屬都是固體","不是元素","氣體"],why:"汞具有金屬光澤、能導電，是金屬；它是常溫常壓下唯一的液態金屬。"},
+  {id:"col",q:"關於金屬的顏色，下列哪一個說法正確？",o:["大部分是銀白色或銀灰色，但金是黃色、銅是紅棕色","全部都是銀白色","全部都是黃色","金屬沒有固定的顏色"],why:"大部分金屬是銀白或銀灰色，少數例外，例如金是黃色、銅是紅棕色。"},
+  {id:"duct",q:"金屬可以拉成細線、打成薄片，這種性質叫做……",o:["延展性","導電性","金屬光澤","易碎性"],why:"能拉成細線、打成薄片而不碎裂，是延展性；非金屬固體大多敲擊後容易碎裂。"},
+  {id:"non",q:"非金屬元素在常溫常壓下，大多是……",o:["固態或氣態","全部都是液態","全部都是固態","全部都是氣態"],why:"非金屬多為固態（如碳、硫）或氣態（如氧、氮），溴是少數的液態非金屬。"}];
+/* 生活中常見的元素（抽 5 題） */
+const USE=[
+  {id:"wire",q:"延展性和導電性都很好，常拉成細線做成電線。",o:["銅","硫","汞","矽"],why:"銅延展性和導電性都好，常用來做電線。"},
+  {id:"plane",q:"密度小，做成合金後很堅硬，是飛機外殼和鋁罐的材料。",o:["鋁","鐵","金","硫"],why:"鋁密度小，表面會形成緻密的氧化鋁保護內層。"},
+  {id:"chip",q:"導電性介於金屬和非金屬之間，用來製造半導體的晶圓。",o:["矽","銅","汞","碳"],why:"矽是半導體工業最重要的原料。"},
+  {id:"pencil",q:"易碎、可以導電，是鉛筆芯的主要材料。",o:["石墨（碳）","鉛","銀","硫"],why:"鉛筆芯的主要成分是石墨，不是鉛；石墨是由碳組成的。"},
+  {id:"gold",q:"性質非常安定，不容易和其他物質反應，延展性第一名，常做成飾品。",o:["金","鐵","鈉","硫"],why:"金很安定，延展性是所有金屬中最好的。"},
+  {id:"rust",q:"容易生鏽，常和其他金屬做成合金，例如不鏽鋼餐具。",o:["鐵","金","銀","汞"],why:"鐵容易生鏽，常做成合金，不鏽鋼就是一例。"},
+  {id:"silver",q:"導電性第一名，常用於電子元件和精密儀器。",o:["銀","銅","鋁","鐵"],why:"銀的導電和導熱性都是金屬中最好的。"},
+  {id:"lamp",q:"有毒，含有它的日光燈管、舊溫度計要回收，不能亂丟。",o:["汞","鋁","碳","硫"],why:"汞（水銀）有毒，含汞物品必須回收。"},
+  {id:"spring",q:"又叫硫磺，常見於溫泉區和火山噴氣口，可以做黑火藥。",o:["硫","碳","磷","鈉"],why:"硫是黃色、易碎的非金屬。"}];
+/* 迷思題（第 1 題固定，其餘抽 2 題） */
+const MYTH0={id:"na",q:"上次看到金屬鈉丟進水裡會起火。運動飲料的成分標示寫著「鈉 130 mg」，所以喝運動飲料很危險。這個說法對嗎？",o:["不對：飲料裡的鈉是和其他元素組成的化合物，化合物的性質和金屬鈉完全不同","對：鈉遇到水就會起火","對：只是量很少，所以不會起火","不對：鈉在冰的飲料裡不會反應"],why:"化合物的性質和組成它的元素不同。就像食鹽（氯化鈉）由會起火的鈉和有毒的氯組成，卻可以吃。"};
+const MYTHS=[
+  {id:"mix",q:"「水是由氫氣和氧氣混合在一起的，所以水是混合物。」這個說法對嗎？",o:["不對：水是由氫、氧兩種元素以一定比例組成的化合物，是純物質","對：水裡面有氫氣和氧氣","對：因為水可以分解","不對：水是元素"],why:"化合物是純物質，組成固定，性質也和氫氣、氧氣不同；混合物的成分不固定。"},
+  {id:"gold",q:"「金屬元素的中文名稱，一定有『金』字旁。」這個說法對嗎？",o:["不對：汞是金屬，但是「水」字部首，因為常溫下是液態","對：所有金屬都有金字旁","對：只有金有例外","不對：金屬都用石字旁"],why:"中文部首是依常溫常壓下的狀態來取的。汞是液態金屬，所以用「水」部。"},
+  {id:"el",q:"「會導電的元素一定是金屬。」這個說法對嗎？",o:["不對：石墨（碳）會導電，但它是非金屬","對：只有金屬會導電","對：非金屬都不會導電","不對：金屬都不會導電"],why:"判斷金屬和非金屬要同時看光澤、延展性、導電性，石墨就是會導電的非金屬。"},
+  {id:"solid",q:"「金屬都是堅硬的固體。」這個說法對嗎？",o:["不對：汞在常溫下是液體，鈉軟到可以用小刀切開","對：金屬都很硬","對：只有金比較軟","不對：金屬都是液體"],why:"多數金屬是固體，但有例外：汞是液態，鈉、鉀質地很軟。"},
+  {id:"one",q:"「元素符號都只有一個英文字母。」這個說法對嗎？",o:["不對：第一個字母相同時，會再加一個小寫字母，例如 Ca、Cr","對：元素符號都是一個大寫字母","對：兩個字母的是化合物","不對：元素符號都是兩個字母"],why:"有些元素符號是一個大寫字母（C、O），有些是大寫加小寫（Ca、Na）。"}];
+function whoText(seat){const w=who(seat);if(+seat===99)return "老師測試模式：成績會送到試算表，組別記為「測試」。";return `${seat} 號・${grpLabel(w[0])}・${w[1]}${/顧問/.test(w[1])?"（參加顧問 PK，不算進小組）":""}。確認沒錯再按下面的按鈕。`;}
+/* 1 開始 */
+add({k:"開始",scene:{kind:"none"},render:()=>`
+  <h2>元素與物質探究站</h2>
+  <div class="stmt"><b>點你的座號</b>${opts("seatpick",SEATS.map(n=>[String(n),n===99?"老師測試":String(n)]),String(st.seat||""))}
+    <p class="fb ${st.seat?"good":""}" id="who">${st.seat?whoText(st.seat):"組別會依老師的分組名單自動帶入。"}</p>
+    <button type="button" class="btn primary" id="seatOK" ${st.seat?"":"hidden"}>${st.seatOK?"✓ 已確認":"我確定是這個座號"}</button></div>
+  <p>今天要操作<b>分解機</b>，找出哪些物質還能再分解；再學會<b>元素符號</b>怎麼寫，最後用上週的實驗結果，分出<b>金屬和非金屬</b>。</p>
+  <div class="tip"><b>每一題第一次的答案，都會算分</b><span>答錯可以再改，但那一題就拿不到分數。小組成績用「出席組員的平均」計算；顧問不算進小組，另外進行「顧問 PK」。想清楚再作答！</span></div>`,
+  bind:()=>{bindOpts((k,v)=>{st.seat=v;st.group=grpOf(v);st.seatOK=false;save();const w=$("who");w.className="fb good";w.textContent=whoText(v);const c=$("seatOK");c.hidden=false;c.textContent="我確定是這個座號";navState();});
+    $("seatOK").addEventListener("click",e=>{if(!st.seat)return;st.seatOK=true;save();e.target.textContent="✓ 已確認";navState();ping();});},
+  ok:()=>!!st.group&&!!st.seat&&!!st.seatOK});
+/* 2 開場：運動飲料裡的鈉（不算分） */
+const OPEN=[["A","不會怎樣：飲料裡的鈉跟別的元素結合在一起，性質已經不一樣了"],["B","會在肚子裡起火"],["C","量很少，所以只會小小的起火"],["D","我不知道"]];
+add({k:"開場",scene:{kind:"none"},render:()=>`
+  <h2>喝運動飲料，肚子會起火嗎？</h2>
+  <div class="big">上週老師把一小塊<b>鈉</b>丟進水裡，鈉在水面亂跑，還冒出火花。<br>可是運動飲料的成分標示上寫著：<b>鈉 130 mg</b>。喝下去會怎樣？</div>
+  <p>先選一個你的想法。這題<b>不算分</b>，下課前我們會回來看。</p>
+  ${opts("open",shuf("opt:open",OPEN.slice(0,3)).concat([OPEN[3]]),st.q.open,true)}`,
+  bind:()=>bindOpts((k,v)=>{st.q[k]=v;}),
+  ok:()=>!!st.q.open});
+/* 3 名詞定義 */
+add({k:"名詞定義",sec:"元素與化合物",scene:{kind:"none"},render:()=>`
+  <h2>先把名詞的定義抄下來</h2>
+  <div class="tip"><b>翻開課本 6-1</b><span>找到「元素」和「化合物」的意思，抄在活動指引的「名詞定義」欄。抄完再回答下面這一題。</span></div>
+  ${qa("def","無法再用化學方法分解的純物質，叫做什麼？",L(["元素","化合物","混合物","合金"]),"o0","這就是元素的定義，例如氫氣、氧氣。")}`,
+  bind:()=>bindQA(),
+  ok:()=>qOk("def")});
+/* 4 實驗・分解機 */
+add({k:"實驗・分解機",sec:"元素與化合物",scene:{kind:"dec"},render:()=>{
+  st.dec=st.dec||{};const all=SUBS.every(x=>decDone(x.id));
+  return `<h2>哪些純物質，還能分解成更簡單的物質？</h2>
+  <p>用<b>通電、加熱、照光</b>三種方法試試看。能分解的找到方法就好；<b>不能分解的，三種方法都要試過</b>。左下角會自動記錄。</p>
+  <div class="stmt"><b>1. 選一種物質</b>${opts("sub",SUBS.map(x=>[x.id,x.nm]),st.dec.sub)}</div>
+  <div class="stmt"><b>2. 選一種方法</b>${opts("meth",METH,st.dec.m)}</div>
+  <button class="btn primary" id="try" type="button">試試看</button>
+  <p class="fb" id="decMsg"></p>
+  <p class="note" id="decLeft"></p>
+  <div id="decQ">${all?decQ():""}</div>`;},
+  bind:()=>{const upd=()=>{const left=SUBS.filter(x=>!decDone(x.id));$("decLeft").textContent=left.length?`還要試：${left.map(x=>x.nm).join("、")}`:"六種物質都試完了，回答下面的問題。";
+      $("try").disabled=!(st.dec.sub&&st.dec.m);
+      const d=st.dec,r=d.res,s0=SUB[d.sub],m=$("decMsg");
+      if(r!==undefined&&!d.run&&s0){m.className="fb "+(r.length?"good":"bad");m.textContent=r.length?`${s0.nm}${MNM[d.m]}後，分解成${r.join("和")}！`:`${s0.nm}用${MNM[d.m]}，沒有變化。`;}else{m.className="fb";m.textContent="";}};
+    refreshDec=()=>{upd();const q=$("decQ");if(q&&!q.innerHTML&&SUBS.every(x=>decDone(x.id))){q.innerHTML=decQ();bindQA();q.scrollIntoView({behavior:"smooth",block:"start"});}};
+    bindOpts((k,v)=>{if(st.dec.run)return;if(k==="sub")st.dec.sub=v;else st.dec.m=v;delete st.dec.res;save();draw();upd();});
+    $("try").addEventListener("click",decTry);upd();bindQA();},
+  ok:()=>SUBS.every(x=>decDone(x.id))&&qOk("d1","d2")});
+function decQ(){
+  return qa("d1","能用通電、加熱或照光分解成更簡單物質的純物質（水、氧化汞、氯化鈉），叫做什麼？",L(["化合物","元素","混合物"]),"o0","由兩種以上元素以一定比例組成的純物質是化合物，可以再分解。")+
+    qa("d2","三種方法都不能分解的氫氣、氧氣、汞，叫做什麼？",L(["元素","化合物","混合物"]),"o0","無法再用化學方法分解的純物質，就是元素。");}
+/* 5 練習・物質的分類 */
+add({k:"練習・物質的分類",sec:"物質的分類",scene:{kind:"none"},render:()=>{
+  const xs=pickN("sort",SORT,5);
+  return `<h2>這是元素、化合物，還是混合物？</h2>
+  <div class="card"><b>判斷順序</b><span>① 只有一種物質嗎？不是 → 混合物。② 是一種物質：還能分解嗎？能 → 化合物；不能 → 元素。</span></div>
+  ${xs.map((x,i)=>qa("S_"+x.id,(i+1)+". "+x.q,KIND,x.a,x.why,{fixed:true})).join("")}`;},
+  bind:()=>bindQA(),
+  ok:()=>CUR.every(k=>st.q[k])});
+/* 6 化合物的性質 */
+add({k:"化合物的性質",sec:"元素與化合物",scene:{kind:"none"},render:()=>`
+  <h2>鈉 ＋ 氯 → 氯化鈉，性質會一樣嗎？</h2>
+  <div class="tw"><table><thead><tr><th>物質</th><th>鈉</th><th>氯</th><th>氯化鈉（食鹽）</th></tr></thead><tbody>
+  <tr><td class="nm">分類</td><td>元素</td><td>元素</td><td>化合物</td></tr>
+  <tr><td class="nm">外觀</td><td>銀白色固體，有金屬光澤</td><td>黃綠色氣體</td><td>白色顆粒</td></tr>
+  <tr><td class="nm">性質</td><td>遇水劇烈反應，會起火</td><td>有毒</td><td>可以食用</td></tr></tbody></table></div>
+  ${qa("p1","從上表可以知道什麼？",L(["化合物的性質，和組成它的元素不一樣","化合物的性質，就是各元素性質加起來","化合物一定有毒","元素一定比化合物危險"]),"o0","元素組成化合物後，性質完全不同。")}
+  ${qa("p2","水由氫和氧組成。氫氣會燃燒、氧氣能幫助燃燒，那水呢？",L(["水不會燃燒，還能用來滅火：化合物的性質和組成元素不同","水會燃燒，因為裡面有氫","水會幫助燃燒，因為裡面有氧","水會爆炸"]),"o0","水的性質和氫氣、氧氣都不同。")}`,
+  bind:()=>bindQA(),
+  ok:()=>qOk("p1","p2")});
+/* 7 元素符號與中文名稱 */
+add({k:"元素符號與中文名稱",sec:"元素符號",scene:{kind:"none"},render:()=>{
+  const sy=SYM0.concat(pickN("sym",SYMS,2)),rd=pickN("rad",RAD,3);
+  return `<h2>元素符號怎麼寫？中文名稱藏了什麼祕密？</h2>
+  <div class="card"><b>元素符號</b><span>取元素拉丁文、希臘文或英文名稱的<b>第一個字母，大寫</b>：碳 C、氧 O。第一個字母相同時，再加一個<b>小寫</b>字母：鈣 Ca、鉻 Cr。</span></div>
+  ${sy.map((x,i)=>qa("Y_"+x.id,(i+1)+". "+x.q,L(x.o),"o0",x.why,{col:true})).join("")}
+  <div class="card"><b>中文名稱的部首</b><span>看常溫常壓下的狀態：固態用「金」「石」，液態用「水」「氵」，氣態用「气」。</span></div>
+  ${rd.map((x,i)=>qa("R_"+x.id,(sy.length+i+1)+". 看部首猜猜看：「"+x.q+"」在常溫常壓下是什麼狀態？",L(x.o),"o0",x.why)).join("")}`;},
+  bind:()=>bindQA(),
+  ok:()=>CUR.every(k=>st.q[k])});
+/* 8 教師導學 A */
+add({k:"教師導學 A",scene:{kind:"none"},render:()=>`
+  <h2>🛑 停！抬頭看老師</h2>
+  <div class="gate"><span>老師會畫出物質分類的樹狀圖（物質 → 純物質、混合物 → 元素、化合物），再整理元素符號的書寫規則和中文部首。請寫在活動指引的「教師導學 A」框裡。</span>
+  <b>老師講完後會在電腦上開放，這一頁會自動解鎖，不用輸入密碼。</b>
+  <div class="field" id="bk" style="max-width:220px" hidden><span class="lab">連不上網路時：輸入老師給的備用碼</span><input id="code" inputmode="numeric" aria-label="備用碼"></div></div>
+  <p class="fb${st.gA?" good":""}" id="fb" role="status">${st.gA?"老師已開放，可以繼續了！":"⏳ 等老師開放中……"}</p>`,
+  bind:()=>{if(!st.gA)pollGate();$("code").addEventListener("input",e=>{if(e.target.value.trim()===dayCode())openGate();});},
+  ok:()=>st.gA});
+/* 9 實驗回顧・金屬與非金屬 */
+add({k:"實驗回顧・金屬與非金屬",sec:"金屬與非金屬",scene:{kind:"lab"},render:()=>{
+  const ms=MET0.concat(pickN("met",METS,2)),done=ms.every(x=>st.q["T_"+x.id]);
+  return `<h2>上週的甲～戊，到底是什麼？</h2>
+  <p>左邊是 12/24 實驗 6-1 的結果。和你活動紀錄簿上的紀錄比一比，再回答問題。全部答完，左邊會揭曉答案。</p>
+  ${ms.map((x,i)=>qa("T_"+x.id,(i+1)+". "+x.q,L(x.o),"o0",x.why,{col:true})).join("")}
+  ${done?`<div class="card"><b>答案揭曉</b><span>甲 銅、乙 石墨、丙 鐵、丁 硫、戊 鋁。看看左邊，你們這組判斷對了幾個？</span></div>`:""}`;},
+  bind:()=>{bindQA();const chk=()=>{const ks=CUR;if(ks.every(k=>st.q[k])&&!st.labRev){st.labRev=true;save();draw();render();}};
+    document.querySelectorAll(".side .opts").forEach(g=>g.addEventListener("click",()=>setTimeout(chk,0)));},
+  ok:()=>CUR.every(k=>st.q[k])});
+/* 10 練習・生活中常見的元素 */
+add({k:"練習・生活中常見的元素",sec:"生活中的元素",scene:{kind:"none"},render:()=>{
+  const xs=pickN("use",USE,5);
+  return `<h2>這是哪一種元素？</h2>
+  <div class="tip"><b>翻開課本 6-2</b><span>「常見的金屬元素」和「常見的非金屬元素」裡都找得到答案。</span></div>
+  ${xs.map((x,i)=>qa("U_"+x.id,(i+1)+". "+x.q,L(x.o),"o0",x.why)).join("")}`;},
+  bind:()=>bindQA(),
+  ok:()=>CUR.every(k=>st.q[k])});
+/* 11 迷思題 */
+const OPEN_TXT=Object.fromEntries(OPEN);
+add({k:"迷思題",sec:"迷思題",scene:{kind:"none"},render:()=>{
+  const ms=[MYTH0].concat(pickN("myth",MYTHS,2));
+  return `<h2>想一想，選一個答案</h2>
+  ${st.q.open?`<div class="tip"><b>開場時你的想法</b><span>${OPEN_TXT[st.q.open]||""}</span></div>`:""}
+  ${ms.map((x,i)=>qa("M_"+x.id,(i+1)+". "+x.q,L(x.o),"o0",x.why,{col:true,lab:true})).join("")}`;},
+  bind:()=>bindQA(),
+  ok:()=>CUR.every(k=>st.q[k])});
+
+/* 11 完成 */
+const SECS=["元素與化合物","物質的分類","元素符號","金屬與非金屬","生活中的元素","迷思題"];
+
+/* 把成績送到老師自己的 Google 試算表（只送組別、座號、分數和各區答對題數） */
+let sending=false;
+function sendUI(){const el=$("sendSt");if(!el)return;
+  if(sending){el.className="fb";el.textContent="正在把成績送到老師的試算表……";return;}
+  if(st.sent==="ok"){el.className="fb good";el.textContent="✓ 成績已經送到老師的試算表。";return;}
+  if(st.sent==="fail"){el.className="fb bad";el.innerHTML='成績還沒有送出，可能是網路不穩。 <button type="button" class="btn sm" id="resend">再送一次</button>';$("resend").addEventListener("click",sendScore);}}
+function sendScore(){
+  if(!SHEET_URL||sending||st.sent==="ok")return;
+  const R=result(),t=new Date(st.done||Date.now()),z=n=>String(n).padStart(2,"0");
+  const cb="sq61cb"+Date.now(),p=new URLSearchParams({u:UNIT,id:st.seed,g:st.group,s:st.seat,sc:R.score,ok:R.ok,n:R.n,
+    t:`${t.getFullYear()}/${z(t.getMonth()+1)}/${z(t.getDate())} ${z(t.getHours())}:${z(t.getMinutes())}`,callback:cb});
+  SECS.forEach((x,i)=>{const b=R.by[x]||{ok:0,n:0};p.set("r"+i,b.ok+"/"+b.n);});
+  const el=document.createElement("script");let fin=false;
+  const end=ok=>{if(fin)return;fin=true;sending=false;window[cb]=()=>{};el.remove();st.sent=ok?"ok":"fail";save();sendUI();};
+  window[cb]=r=>end(!!(r&&r.ok));el.onerror=()=>end(false);setTimeout(()=>end(false),15000);
+  sending=true;sendUI();el.src=SHEET_URL+(SHEET_URL.includes("?")?"&":"?")+[...p].map(([k,v])=>k+"="+encodeURIComponent(v)).join("&");document.body.appendChild(el);}
+function result(){
+  const by={};SECS.forEach(s=>by[s]={ok:0,n:0});
+  Object.keys(st.first).forEach(k=>{const s=st.sec[k];if(!by[s])by[s]={ok:0,n:0};by[s].n++;if(st.first[k])by[s].ok++;});
+  let ok=0,n=0;Object.values(by).forEach(x=>{ok+=x.ok;n+=x.n;});
+  const score=n?Math.round(100*ok/n):0;
+  return {by,ok,n,score,stars:score>=85?"★★★":score>=60?"★★☆":"★☆☆"};
+}
+add({k:"完成",scene:{kind:"none"},render:()=>{
+  if(!st.done){st.done=new Date().toISOString();save();}
+  const R=result(),t=new Date(st.done);
+  const when=`${t.getMonth()+1}/${t.getDate()} ${String(t.getHours()).padStart(2,"0")}:${String(t.getMinutes()).padStart(2,"0")}`;
+  return `<h2>完成！</h2>
+  <div class="card" style="gap:10px">
+    <div class="row" style="justify-content:space-between"><b style="font-size:20px">${+st.seat===99?"老師測試":`${esc(st.seat&&who(st.seat)?grpLabel(who(st.seat)[0]):"？")}${st.seat?`・${esc(st.seat)} 號`:""}`}</b><span class="note">完成時間 ${when}</span></div>
+    <div class="row" style="align-items:baseline;gap:14px"><span style="font-size:44px;font-weight:900;line-height:1">${R.score}</span><span>分</span><span style="font-size:26px;letter-spacing:.1em">${R.stars}</span></div>
+    <span class="note">第一次就答對 ${R.ok} 題，共 ${R.n} 題</span>
+    <div class="tw"><table><thead><tr><th style="text-align:left">區塊</th><th>第一次就答對</th><th>答對率</th></tr></thead><tbody>
+    ${Object.entries(R.by).filter(([,x])=>x.n).map(([s,x])=>`<tr><td class="nm">${s}</td><td>${x.ok}／${x.n}</td><td>${Math.round(100*x.ok/x.n)}%</td></tr>`).join("")}
+    </tbody></table></div>
+  </div>
+  ${SHEET_URL?`<p class="fb" id="sendSt" role="status"></p>`:""}
+  <div class="tip"><b>請舉手給老師看這個畫面</b><span>老師也可能請你截圖上傳。</span></div>
+  <div class="card" style="font-size:17px;line-height:1.8"><b>今天的重點</b>
+  <span>元素：無法再用化學方法分解的純物質，例如氫氣、氧氣、汞。</span>
+  <span>化合物：由兩種或兩種以上元素，以一定比例組成的純物質，例如水、氧化汞、氯化鈉。化合物的性質和組成它的元素不同。</span>
+  <span>元素符號：第一個字母大寫；第一個字母相同時，再加一個小寫字母（Ca、Cr）。</span>
+  <span>中文名稱：固態用「金」「石」，液態用「水」「氵」，氣態用「气」。汞是液態金屬，所以是「水」部。</span>
+  <span>金屬：有金屬光澤、延展性，是電與熱的良導體。非金屬：沒有金屬光澤，大多不導電，但石墨會導電。</span>
+  <span>開場的答案：飲料裡的鈉是化合物的一部分，性質和金屬鈉完全不同，喝了不會起火。</span></div>
+  <p>回家把活動指引整理成康乃爾筆記。</p>
+  <p><button type="button" class="tiny" id="reset">重新開始（下一組使用時）</button></p>`;},
+  bind:()=>{sendUI();if(st.sent!=="ok")sendScore();let armed=false;$("reset").addEventListener("click",e=>{if(!armed){armed=true;e.target.textContent="再按一次確認清除";return;}
+    try{localStorage.removeItem(KEY);}catch(_){}location.reload();});},last:true});
+
+/* ===== 導學閘門：老師在教師頁按「開放」，學生頁自動解鎖 ===== */
+function dayCode(){const d=new Date(),t=UNIT+"|"+d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();let h=7;for(const c of t)h=(h*131+c.charCodeAt(0))>>>0;return String(1000+h%9000);}
+function openGate(){st.gA=true;save();navState();ping();const f=$("fb");if(f){f.className="fb good";f.textContent="老師已開放，可以繼續了！";}}
+let gateT=null,gateFail=0;
+function pollGate(){clearTimeout(gateT);
+  const here=()=>STEPS[st.i]&&STEPS[st.i].k==="教師導學 A"&&!st.gA;
+  if(!here())return;
+  if(+st.seat===99){openGate();const f=$("fb");if(f)f.textContent="老師測試模式：自動解鎖，可以繼續了！";return;}  /* 老師測試不用等開放 */
+  if(!SHEET_URL){const b=$("bk");if(b)b.hidden=false;return;}
+  const cb="gt"+Date.now(),el=document.createElement("script");let fin=false;
+  const end=ok=>{if(fin)return;fin=true;window[cb]=()=>{};el.remove();
+    if(!ok){gateFail++;if(gateFail>=10){const b=$("bk");if(b)b.hidden=false;}}
+    gateT=setTimeout(pollGate,3000);};
+  window[cb]=r=>{if(r&&r.open){fin=true;window[cb]=()=>{};el.remove();openGate();return;}end(!!(r&&r.ok));};
+  el.onerror=()=>end(false);setTimeout(()=>end(false),8000);
+  el.src=SHEET_URL+"?u="+encodeURIComponent(UNIT)+"&action=gate&callback="+cb+"&_="+Date.now();document.body.appendChild(el);}
+
+/* ===== 版面 ===== */
+function go(d){if(d>0)markLeft();st.i=Math.max(0,Math.min(STEPS.length-1,st.i+d));save();render();}
+function scoreChip(){const c=$("chip");if(!c)return;const ks=Object.keys(st.first);if(!ks.length||STEPS[st.i].last){c.textContent="";return;}
+  c.textContent=`${isAdv()?"顧問 PK":"我的得分"}：第一次就答對 ${ks.filter(k=>st.first[k]).length}／${ks.length} 題`;}
+function navState(){const s=STEPS[st.i],nx=$("next");if(nx)nx.disabled=!(s.ok?s.ok():true);}
+const BAR={dec:"能分解的找到一種方法就好；不能分解的，三種方法都要試過",lab:"12/24 實驗 6-1 的結果：磨過後的光澤與導電性"};
+function render(){
+  const s=STEPS[st.i];cancelAnimationFrame(anim);if(scene.run){scene.run=false;save();}
+  const showLeft=s.scene.kind!=="none";
+  document.querySelector(".split").classList.toggle("noleft",!showLeft);
+  $("paneSim").classList.toggle("on",showLeft);
+  scene=Object.assign({},s.scene);draw();
+  $("bar").innerHTML=`<span>${BAR[scene.kind]||""}</span>`;
+  CUR=[];
+  let h=`<div class="step"><div class="kicker">${s.k}<span class="chip" id="chip"></span></div>${s.render()}`;
+  h+=`<div class="nav"><button type="button" class="btn" id="prev"${st.i?"":" disabled"}>上一步</button>${s.last?"":`<button type="button" class="btn primary" id="next">下一步</button>`}</div></div>`;
+  $("side").innerHTML=h;$("side").scrollTop=0;
+  if(s.bind)s.bind();
+  $("prev").addEventListener("click",()=>go(-1));
+  if($("next"))$("next").addEventListener("click",()=>go(1));
+  navState();scoreChip();ping();
+  $("progTxt").textContent=`${st.i+1}／${STEPS.length}`;
+  $("progBar").style.width=(100*(st.i+1)/STEPS.length)+"%";
+}
+if(st.i>=STEPS.length)st.i=0;
+render();
+</script>
+</body>
+</html>
